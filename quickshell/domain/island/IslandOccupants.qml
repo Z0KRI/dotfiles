@@ -23,6 +23,7 @@ Singleton {
     readonly property bool keyboard: PreferencesRepository.islandKeyboard
     readonly property bool phone: PreferencesRepository.islandPhone
     readonly property bool brightness: PreferencesRepository.islandBrightness
+    readonly property bool battery: PreferencesRepository.islandBattery
     readonly property bool expandOnHover: PreferencesRepository.islandExpandOnHover
 
     // ¿hay una app en pantalla completa donde sale la isla (el monitor
@@ -45,6 +46,8 @@ Singleton {
             return root.phone;
         if (name === "brightness")
             return root.brightness;
+        if (name === "battery")
+            return root.battery;
         return true;
     }
 
@@ -70,6 +73,10 @@ Singleton {
 
     function setBrightness(on): void {
         PreferencesRepository.islandBrightness = on;
+    }
+
+    function setBattery(on): void {
+        PreferencesRepository.islandBattery = on;
     }
 
     function setExpandOnHover(on): void {

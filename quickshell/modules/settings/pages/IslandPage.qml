@@ -8,6 +8,7 @@ import qs.core.components.molecules
 import qs.core.components.organisms
 import qs.domain.island
 import qs.domain.notifications
+import qs.domain.power
 import qs.domain.settings
 
 SettingsPage {
@@ -18,7 +19,7 @@ SettingsPage {
         tint: "#1c1c1e"
         title: "Isla dinámica"
         description: "La píldora del borde de arriba: el volumen y el brillo al cambiarlos, "
-                     + "tus AirPods, tu teclado y tu iPhone, lo que suena y lo que te llega."
+                     + "tus AirPods, tu teclado y tu iPhone, la batería, lo que suena y lo que te llega."
     }
 
     SettingsGroup {
@@ -38,6 +39,17 @@ SettingsPage {
             subtitle: "Al usar las teclas de brillo (en el teclado Apple, F1 y F2)."
             checked: IslandOccupants.brightness
             onToggled: IslandOccupants.setBrightness(!IslandOccupants.brightness)
+        }
+
+        ToggleRow {
+            glyph: Theme.systemIcons.batteryLevel.full
+            title: "Batería"
+            subtitle: "Al conectar el cargador, y cuando baja del 20 %, del 10 % y del 5 %."
+            checked: IslandOccupants.battery
+            onToggled: IslandOccupants.setBattery(!IslandOccupants.battery)
+
+            // En una computadora de escritorio la fila no tiene sentido.
+            visible: Battery.present
         }
 
         ToggleRow {

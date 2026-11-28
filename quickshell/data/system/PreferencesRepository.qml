@@ -57,6 +57,7 @@ Singleton {
     property alias islandKeyboard: adapter.islandKeyboard
     property alias islandPhone: adapter.islandPhone
     property alias islandBrightness: adapter.islandBrightness
+    property alias islandBattery: adapter.islandBattery
     property alias islandExpandOnHover: adapter.islandExpandOnHover
 
     // ── Teclado ─────────────────────────────────────────────
@@ -121,6 +122,7 @@ Singleton {
             property bool islandKeyboard: true
             property bool islandPhone: true
             property bool islandBrightness: true
+            property bool islandBattery: true
             property bool islandExpandOnHover: true
 
             // ⌘ y ⌥ cambiadas en los teclados Apple (domain/keyboard/AppleKeyboard).

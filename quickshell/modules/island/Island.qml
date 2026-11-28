@@ -17,10 +17,14 @@ Scope {
     id: root
 
     // Añadir un ocupante es declararlo y sumarlo a esta lista.
-    readonly property list<QtObject> occupants: [notification, call, airpods, keyboard, phone, volume, brightness, player]
+    readonly property list<QtObject> occupants: [notification, call, battery, airpods, keyboard, phone, volume, brightness, player]
 
     NotificationOccupant {
         id: notification
+    }
+
+    BatteryOccupant {
+        id: battery
     }
 
     CallOccupant {
