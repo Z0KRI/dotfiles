@@ -167,6 +167,13 @@ hl.bind(mainMod .. " + V", function()
     ws.repasar()
 end)
 
+-- Escape manual para las emergentes de inicio de sesión que float_rules.lua
+-- no reconozca por el título: flota y centra la ventana activa de un golpe.
+hl.bind("CONTROL + " .. mainMod .. " + V", function()
+    require("theme.config.float_rules").flotarYCentrarActiva()
+    ws.repasar()
+end)
+
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())          -- dwindle
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle
 

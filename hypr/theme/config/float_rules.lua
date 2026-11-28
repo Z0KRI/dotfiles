@@ -50,14 +50,47 @@ local REGLAS = {
         estatica = true,
     },
 
+    -- Ventanas emergentes de inicio de sesión (Google y compañía).
+    --
+    -- POR QUÉ ESTA LISTA ES ASÍ DE LARGA
+    --
+    -- Google no pone un título fijo: usa el encabezado de cada paso del
+    -- flujo. Una misma ventana fue pasando por
+    --   "Hi Z0KRI"
+    --   "Get a code to sign in This extra step helps make sure it's really
+    --    you signing in"
+    -- así que no existe un solo patrón que valga para todo el recorrido.
+    --
+    -- Tampoco hay forma de reconocerla por su estructura: la clase es la
+    -- misma que la de la ventana principal, `xdg_tag` viene vacío, y el
+    -- match `modal` de Hyprland solo mira ventanas de XWayland (CWindow::
+    -- isModal comprueba m_xwaylandSurface), mientras que Zen es Wayland
+    -- nativo. El título es la única señal disponible.
+    --
+    -- Lo que salva la situación: basta con acertar UNA vez. En cuanto la
+    -- ventana flota, la guarda `w.floating` de más abajo hace que no se
+    -- vuelva a tocar, así que sigue flotando el resto de los pasos aunque
+    -- ninguno de los títulos siguientes coincida.
+    --
+    -- Si algún día ves un paso que se queda en mosaico, añade su título
+    -- aquí: con que salga una vez en el flujo, ya vale.
     {
-        nombre  = "google-auth",
+        nombre  = "login-popup",
         titulos = {
-            "Cuentas de Google",
-            "Google Accounts",
-            "Acceder con Google",
-            "Iniciar sesión con Google",
+            -- inglés
             "Sign in with Google",
+            "Sign in - Google Accounts",
+            "Get a code to sign in",
+            "Choose an account",
+            "2-Step Verification",
+            "Verify it's you",
+            -- español
+            "Iniciar sesión con Google",
+            "Acceder con Google",
+            "Cuentas de Google",
+            "Elige una cuenta",
+            "Verificación en dos pasos",
+            "Obtén un código para iniciar sesión",
         },
         -- NO usar excluir = { "Zen Browser" } aquí: resultó estar mal.
         -- Mirando una captura real de hyprctl, TODAS las ventanas de Zen
@@ -117,9 +150,14 @@ end
 
 -- Aquí se comparan textos literales con find(..., 1, true): el tercer
 -- argumento desactiva los patrones de Lua, así que no hay que escapar nada.
+--
+-- Se compara en minúsculas porque Google cambia las mayúsculas entre pasos
+-- y entre idiomas. Las letras acentuadas no les afecta lower(), que solo
+-- toca ASCII, pero como se aplica a los dos lados por igual, da lo mismo.
 local function contiene(texto, lista)
+    local t_min = texto:lower()
     for _, t in ipairs(lista) do
-        if texto:find(t, 1, true) then return true end
+        if t_min:find(t:lower(), 1, true) then return true end
     end
     return false
 end
@@ -178,5 +216,25 @@ hl.on("window.open",  aplicar)
 
 -- Expuesto por si quieres forzar un repaso desde otro módulo.
 M.aplicar = aplicar
+
+
+------------------------------
+---- 3. ESCAPE MANUAL --------
+------------------------------
+
+-- La lista de títulos nunca va a ser perfecta: Google puede estrenar un paso
+-- con un encabezado que no esté contemplado, y entonces esa emergente se
+-- queda en el mosaico. Para eso está esto: flota y centra la ventana activa,
+-- sea cual sea. Lo usa un bind desde keybindings.lua.
+function M.flotarYCentrarActiva()
+    local w = hl.get_active_window()
+    if not w then return end
+
+    if not w.floating then
+        hl.dispatch(hl.dsp.window.float({ action = "set", window = w }))
+    end
+
+    hl.dispatch(hl.dsp.window.center({ window = w }))
+end
 
 return M
