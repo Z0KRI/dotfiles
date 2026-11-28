@@ -174,8 +174,41 @@ local function reglaPara(titulo)
     return nil
 end
 
+-- SOLO VENTANAS RECIÉN ABIERTAS
+--
+-- El título por sí solo no basta: una ventana que YA existe también cambia
+-- de título cuando navegas, así que iniciar sesión con Google dentro de la
+-- ventana de siempre la haría flotar. Eso no es lo que se quiere: solo debe
+-- flotar la ventana NUEVA que abre el sitio (la que nace en about:blank).
+--
+-- Como Hyprland no expone si una ventana es emergente ni quién la abrió,
+-- el criterio es temporal: una ventana es "candidata" durante unos segundos
+-- desde que se abre, y solo entonces se le mira el título. Pasado ese rato
+-- queda establecida y sus cambios de título ya no la hacen flotar nunca.
+--
+-- [stable_id] = true
+local candidatas = {}
+
+local SEGUNDOS_DE_GRACIA = 15
+
+local function marcarNueva(w)
+    if not w then return end
+
+    local id = w.stable_id
+    if not id then return end
+
+    candidatas[id] = true
+
+    hl.timer(function()
+        candidatas[id] = nil
+    end, { timeout = SEGUNDOS_DE_GRACIA * 1000, type = "oneshot" })
+end
+
 local function aplicar(w)
     if not w then return end
+
+    -- La puerta de entrada: si la ventana no es nueva, no se toca.
+    if not candidatas[w.stable_id] then return end
 
     local titulo = w.title
     if not titulo or titulo == "" then return end
@@ -185,6 +218,9 @@ local function aplicar(w)
 
     -- Si la window rule estática ya hizo su trabajo, no repetimos nada.
     if w.floating then return end
+
+    -- Ya la atendimos: fuera de la lista, para no volver a entrar aquí.
+    candidatas[w.stable_id] = nil
 
     hl.dispatch(hl.dsp.window.float({ action = "set", window = w }))
 
@@ -209,10 +245,17 @@ local function aplicar(w)
     end
 end
 
+-- El orden de estos dos importa: window.open primero marca la ventana como
+-- candidata, y solo después se le mira el título.
+hl.on("window.open", function(w)
+    marcarNueva(w)
+    aplicar(w)        -- por si ya nace con el título puesto, como el PiP
+end)
+
 -- window.title es el evento clave: es el único que llega cuando el título
--- aparece después de mapearse. window.open cubre el resto.
+-- aparece después de mapearse, que es lo que pasa con la emergente de
+-- inicio de sesión (nace en about:blank y recibe el título al cargar).
 hl.on("window.title", aplicar)
-hl.on("window.open",  aplicar)
 
 -- Expuesto por si quieres forzar un repaso desde otro módulo.
 M.aplicar = aplicar
