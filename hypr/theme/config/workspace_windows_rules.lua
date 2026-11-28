@@ -9,6 +9,11 @@
 -- propio módulo, porque los hosts también necesitan declararlos.
 require("theme.config.workspaces")
 
+-- Las ventanas que siempre deben flotar (PiP, inicio de sesión de Google)
+-- viven en su propio módulo: algunas necesitan reaccionar a un título que
+-- llega tarde, y eso una window rule no lo puede hacer.
+require("theme.config.float_rules")
+
 
 -------------------------
 ---- WORKSPACE RULES ----
@@ -45,20 +50,9 @@ hl.window_rule({
     suppress_event = "maximize",
 })
 
--- Picture-in-Picture del navegador: flotante, fijado y en la esquina
-hl.window_rule({
-    name  = "browser-pip",
-    match = {
-        class = [[^app\.zen_browser\.zen$]],
-        title = [[^(Picture-in-Picture|Imagen sobre imagen)$]],
-    },
-
-    float        = true,
-    pin          = true,
-    size         = "640 360",
-    move         = "20 20",
-    border_color = "rgb(ff0000)",
-})
+-- El Picture-in-Picture se movió a theme/config/float_rules.lua, junto con
+-- las demás ventanas que deben flotar. Allí se declara una sola vez y sirve
+-- tanto para la window rule como para el respaldo por evento.
 
 -- Gestor de archivos siempre flotante y centrado
 hl.window_rule({
