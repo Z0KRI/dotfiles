@@ -7,8 +7,9 @@ pragma Singleton
 //
 // MODELO + MAPPERS: la forma común de un resultado de Spotlight.
 //
-// Una app, un archivo, un comando y una búsqueda web no se parecen en nada: cada fuente trae sus propios campos. La lista de Spotlight
-// solo sabe dibujar una cosa. Así que cada fuente pasa por su mapper (las
+// Una app, un archivo, un comando y una búsqueda web no se parecen en nada:
+// cada fuente trae sus propios campos. La lista de Spotlight solo sabe
+// dibujar una cosa. Así que cada fuente pasa por su mapper (las
 // funciones de abajo) y sale con la misma forma:
 //
 //   {

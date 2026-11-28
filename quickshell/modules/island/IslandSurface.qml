@@ -57,12 +57,12 @@ Item {
     // nada.
     readonly property rect targetRect: {
         if (!root.shown || !root.occupant)
-            return Qt.rect(0, 0, 0, 0)
+            return Qt.rect(0, 0, 0, 0);
 
-        const w = root.occupant.currentWidth + root.hitPadding * 2
-        const h = root.topInset + Math.max(root.occupant.currentHeight + root.hitPadding, 48)
+        const w = root.occupant.currentWidth + root.hitPadding * 2;
+        const h = root.topInset + Math.max(root.occupant.currentHeight + root.hitPadding, 48);
 
-        return Qt.rect(root.originX + Math.round((root.width - w) / 2), 0, w, h)
+        return Qt.rect(root.originX + Math.round((root.width - w) / 2), 0, w, h);
     }
 
     // Publicar es privilegio de la dueña. Y hay que publicar también al

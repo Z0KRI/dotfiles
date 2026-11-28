@@ -123,7 +123,7 @@ IslandOccupant {
                 anchors.verticalCenter: parent.verticalCenter
 
                 text: "\uf095"
-                color: "#30d158"
+                color: Theme.island.callGreen
                 font.family: Theme.font.mono
                 font.pixelSize: 15
 
@@ -236,7 +236,7 @@ IslandOccupant {
                         width: 132
                         height: 38
                         text: "Contestar"
-                        tint: "#30d158"
+                        tint: Theme.island.callGreen
                         textColor: "#06220f"
                         fontSize: 13
                         bold: true

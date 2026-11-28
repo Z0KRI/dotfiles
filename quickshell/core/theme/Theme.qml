@@ -114,6 +114,11 @@ Singleton {
         readonly property color track: Qt.rgba(1, 1, 1, 0.25)      // pista de deslizador
         readonly property int panelRadius: 28
         readonly property int tileRadius: 22
+
+        // Rojo de aviso o de "borrar", sobre el negro: más suave que el de la
+        // isla (#ff453a) porque aquí compite con fondos y texto blanco, no
+        // con un pill que es solo suyo.
+        readonly property color destructive: "#ff7b72"
     }
 
     // El marco: una sola figura negra alrededor de la pantalla, con dos
@@ -533,6 +538,10 @@ Singleton {
         readonly property color fg: "#f2f2f7"
         readonly property color muted: Qt.rgba(1, 1, 1, 0.55)
         readonly property color track: Qt.rgba(1, 1, 1, 0.22)
+
+        // El verde de la llamada en curso, como el ícono de Teléfono del
+        // iPhone (no el verde de acento de Ajustes: ese es el de macOS).
+        readonly property color callGreen: "#30d158"
 
         // Abrir rebasa un poco y vuelve; cerrar no rebasa nada. Son sus dos
         // muelles: amortiguación 0.8 al abrir, 1.0 al cerrar. El 0.65 de

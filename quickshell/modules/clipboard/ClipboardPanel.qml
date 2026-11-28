@@ -288,7 +288,7 @@ Item {
                 Label {
                     width: parent.width
                     text: row.modelData.text
-                    color: "#f2f2f7"
+                    color: Theme.glass.content
                     font.family: row.modelData.mono ? Theme.font.mono : Theme.font.ui
                     font.pixelSize: 12
                     font.weight: row.isImage ? Font.Medium : Font.Normal

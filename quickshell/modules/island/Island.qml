@@ -62,17 +62,17 @@ Scope {
     // teclado o iPhone) no compite: sigue vivo y sabiendo su estado, solo que no se le
     // da la isla.
     readonly property var winner: {
-        let best = null
-        const list = root.occupants
+        let best = null;
+        const list = root.occupants;
         for (let i = 0; i < list.length; ++i) {
-            const candidate = list[i]
+            const candidate = list[i];
             if (!candidate.active || !IslandOccupants.allows(candidate.name))
-                continue
+                continue;
             if (best === null
                     || candidate.effectivePriority > best.effectivePriority)
-                best = candidate
+                best = candidate;
         }
-        return best
+        return best;
     }
 
     // El que se DIBUJA va por detrás del que manda: cuando el ganador se va,

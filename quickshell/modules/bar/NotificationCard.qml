@@ -14,9 +14,9 @@
 // actualiza sin volver a crearse (y sin perder lo que llevas escrito).
 
 import QtQuick
-import Quickshell.Widgets
 import qs.core.theme
 import qs.core.components.atoms
+import qs.core.components.molecules
 import qs.domain.notifications
 import qs.domain.phone
 
@@ -37,9 +37,9 @@ Rectangle {
     // mismo blanco tenue de los mosaicos.
     readonly property color tint: {
         switch (root.entry ? root.entry.kind : "") {
-        case "phone-message": return Theme.accents.green.light;
+        case "phone-message": return Theme.accents.green.dark;
         case "missed-call":
-        case "call": return Theme.accents.red.light;
+        case "call": return Theme.accents.red.dark;
         case "phone-battery": return "#636366";
         default: return Theme.glass.tileHover;
         }
@@ -106,7 +106,7 @@ Rectangle {
             width: parent.width
             height: 26
 
-            ClippingRectangle {
+            CoverArt {
                 id: badge
 
                 width: 26
@@ -114,15 +114,13 @@ Rectangle {
                 radius: 13
                 color: root.tint
 
-                AppBadge {
-                    anchors.centerIn: parent
-                    image: root.picture
-                    icon: root.appIcon
-                    glyph: root.entry ? String(root.entry.glyph || "") : ""
-                    fontFamily: root.entry ? String(root.entry.glyphFamily || "") : ""
-                    color: "#ffffff"
-                    size: root.picture !== "" ? 26 : root.appIcon !== "" ? 18 : 15
-                }
+                source: root.picture
+                icon: root.appIcon
+                iconScale: 0.7
+                glyph: root.entry ? String(root.entry.glyph || "") : ""
+                glyphFamily: root.entry ? String(root.entry.glyphFamily || "") : ""
+                glyphSize: 12
+                glyphColor: "#ffffff"
             }
 
             Label {
@@ -325,7 +323,7 @@ Rectangle {
             width: parent.width - root.lead
             visible: composer.visible && composer.asked && !Phone.sending && Phone.lastError.length > 0
             text: Phone.lastError
-            color: "#ff7b72"
+            color: Theme.glass.destructive
             font.pixelSize: 11
             wrapMode: Text.Wrap
         }

@@ -58,7 +58,7 @@ Singleton {
             message: typed.title
         });
     }
-    
+
     readonly property bool replyable: root.typed.replyable
     readonly property bool holds: root.typed.holds
 
@@ -102,22 +102,22 @@ Singleton {
     // desaparece. Lo que entra lo decide `keep`, no `transient` — las del
     // iPhone llegan marcadas como transitorias y aquí sí se guardan.
     readonly property var history: {
-        const all = NotificationRepository.all
-        const out = []
+        const all = NotificationRepository.all;
+        const out = [];
 
         for (let i = all.length - 1; i >= 0; --i) {
-            const item = all[i]
+            const item = all[i];
             if (!item)
-                continue
+                continue;
 
-            const entry = NotificationTypes.classify(item)
+            const entry = NotificationTypes.classify(item);
             if (entry.keep)
                 out.push(Object.assign(entry, {
                     arrived: root.arrivals[item.id] || 0
-                }))
+                }));
         }
 
-        return out
+        return out;
     }
 
     // Cuándo llegó cada una, por su id del bus (en milisegundos, como

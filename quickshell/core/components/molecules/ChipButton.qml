@@ -27,7 +27,7 @@ Surface {
     signal clicked()
 
     readonly property color ink: root.chosen ? "#000000"
-                                 : root.warning ? "#ff7b72"
+                                 : root.warning ? Theme.glass.destructive
                                  : Theme.glass.content
 
     implicitHeight: 26

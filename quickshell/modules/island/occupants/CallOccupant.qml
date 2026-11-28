@@ -35,7 +35,7 @@ IslandOccupant {
     // Debajo de las alas quedan 149 px, como antes del marco.
     expandedHeight: 149 + Theme.island.openTopRadius
 
-    readonly property color green: "#30d158"
+    readonly property color green: Theme.island.callGreen
 
     // El reloj. Solo corre mientras hay llamada.
     property real now: Date.now()

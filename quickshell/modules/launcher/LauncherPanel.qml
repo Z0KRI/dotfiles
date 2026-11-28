@@ -147,7 +147,6 @@ Item {
 
             contentColor: Theme.glass.content
             selectionColor: Qt.alpha(Theme.colors.accent, 0.82)
-            selectedContent: "#ffffff"
             rowHeight: 48
             iconSize: 34
             titleSize: Theme.font.normal
