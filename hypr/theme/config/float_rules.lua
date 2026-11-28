@@ -59,11 +59,15 @@ local REGLAS = {
             "Iniciar sesión con Google",
             "Sign in with Google",
         },
-        -- La ventana principal del navegador lleva el nombre del navegador al
-        -- final del título; una emergente no. Sin esto, abrir
-        -- accounts.google.com en una pestaña normal haría flotar la ventana
-        -- principal entera.
-        excluir = { "Zen Browser" },
+        -- NO usar excluir = { "Zen Browser" } aquí: resultó estar mal.
+        -- Mirando una captura real de hyprctl, TODAS las ventanas de Zen
+        -- llevan ese texto al final del título, tanto la principal
+        --   "... - YouTube — Zen Browser"
+        -- como las emergentes
+        --   "Hi Z0KRI — Zen Browser Private Browsing"
+        -- así que esa exclusión bloqueaba la regla entera en vez de filtrar
+        -- solo la ventana principal. El mecanismo `excluir` sigue disponible
+        -- para otras reglas; lo que no sirve es ese texto como discriminante.
         tamano  = { 500, 650 },
         centrar = true,
         -- Sin `estatica`: el título llega tarde, una window rule no serviría.
