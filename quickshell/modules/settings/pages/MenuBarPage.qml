@@ -1,10 +1,12 @@
 // Ajustes › Barra de menús: cuándo se ocultan las pestañas del marco, en qué
-// escritorios nunca, y qué muestran (la app activa y el reloj).
+// escritorios nunca, y qué muestran (la app activa, el porcentaje de batería
+// y el reloj).
 
 import QtQuick
 import qs.core.components.molecules
 import qs.core.components.organisms
 import qs.domain.desktop
+import qs.domain.status
 import qs.domain.time
 
 SettingsPage {
@@ -69,6 +71,16 @@ SettingsPage {
             subtitle: "El nombre de la ventana enfocada, junto al logo de Arch."
             checked: BarVisibility.showActiveApp
             onToggled: BarVisibility.setShowActiveApp(!BarVisibility.showActiveApp)
+        }
+
+        // Solo en una computadora con batería: en el escritorio no hay ícono
+        // al que ponerle porcentaje.
+        ToggleRow {
+            visible: BarStatus.showBattery
+            title: "Mostrar el porcentaje de batería"
+            subtitle: "Junto al ícono de la batería, a la izquierda de la fecha."
+            checked: BarStatus.showBatteryPercent
+            onToggled: BarStatus.setShowBatteryPercent(!BarStatus.showBatteryPercent)
         }
     }
 

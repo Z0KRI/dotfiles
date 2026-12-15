@@ -3,7 +3,8 @@
 // template (FrameWindow); aquí se decide el contenido.
 //
 //   pestaña izquierda   logo de Arch (menú del sistema) · app activa
-//   pestaña derecha     Spotlight · Centro de control · reloj · notificaciones
+//   pestaña derecha     batería · Wi-Fi · Spotlight · Centro de control · reloj ·
+//                       notificaciones
 //   cajón derecho       Centro de control o calendario, desde la pestaña
 //   cajón izquierdo     menú del sistema, desde el borde, a media pantalla
 //   panel lateral       notificaciones: el borde derecho, de arriba abajo
@@ -18,6 +19,7 @@ import qs.domain.launcher
 import qs.domain.desktop
 import qs.domain.island
 import qs.domain.notifications
+import qs.domain.status
 import qs.domain.time
 
 FrameWindow {
@@ -55,6 +57,40 @@ FrameWindow {
 
     function toggle(name): void {
         root.drawer = root.drawer === name ? "" : name;
+    }
+
+    // El Centro de control se abre en una página: el inicio desde su ícono,
+    // la lista de redes desde el de Wi-Fi.
+    property string controlPage: "home"
+
+    // La página que se está viendo, si el Centro de control está abierto.
+    readonly property string controlShowing: root.drawer === "control" && rightLoader.item
+        ? (rightLoader.item.page ?? "")
+        : ""
+
+    // ¿El Centro de control está abierto en lo que le toca a ese botón? Al de
+    // Wi-Fi, su página; al del Centro de control, cualquier otra.
+    function controlOwns(page): bool {
+        if (page === "wifi")
+            return root.controlShowing === "wifi";
+        return root.controlShowing !== "" && root.controlShowing !== "wifi";
+    }
+
+    // Tocar el botón que lo tiene abierto lo cierra. Tocar el otro con el
+    // panel abierto no lo cierra: cambia de página, sin volver a crecer el
+    // cajón.
+    function toggleControl(page): void {
+        if (root.controlOwns(page)) {
+            root.drawer = "";
+            return;
+        }
+
+        root.controlPage = page;
+
+        if (root.controlShowing !== "")
+            rightLoader.item.page = page;
+
+        root.drawer = "control";
     }
 
     // El Centro de control y el calendario salen del mismo lado que las
@@ -124,6 +160,42 @@ FrameWindow {
     rightTab: Row {
         spacing: root.ui.glass.padding
 
+        // Batería: solo en una computadora que tenga (ver BarStatus).
+        // Informa y ya; no abre nada.
+        BarItem {
+            visible: BarStatus.showBattery
+            interactive: false
+
+            Label {
+                visible: BarStatus.showBatteryPercent
+                anchors.verticalCenter: parent.verticalCenter
+                text: BarStatus.batteryLabel
+                color: root.iconColor
+            }
+
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                icon: Theme.batteryIcon(BarStatus.batteryLevel, BarStatus.batteryCharging)
+                size: root.iconSize
+                color: BarStatus.batteryCritical ? Theme.colors.error : root.iconColor
+                font.family: Theme.font.icon
+            }
+        }
+
+        // Wi-Fi: abre el Centro de control directo en la lista de redes.
+        BarItem {
+            visible: BarStatus.showWifi
+            active: root.controlOwns("wifi")
+            onClicked: root.toggleControl("wifi")
+
+            Icon {
+                icon: Theme.systemIcons.wifi[BarStatus.wifiLevel]
+                size: root.iconSize
+                color: root.iconColor
+                font.family: Theme.font.icon
+            }
+        }
+
         BarItem {
             active: LauncherControl.shown
             onClicked: LauncherControl.toggle()
@@ -136,9 +208,11 @@ FrameWindow {
             }
         }
 
+        // Resaltado mientras el Centro de control está abierto en cualquier
+        // página que no sea la de Wi-Fi (esa la marca su propio ícono).
         BarItem {
-            active: root.drawer === "control"
-            onClicked: root.toggle("control")
+            active: root.controlOwns("home")
+            onClicked: root.toggleControl("home")
 
             Icon {
                 icon: Theme.systemIcons.controlCenter
@@ -220,6 +294,7 @@ FrameWindow {
 
         ControlCenter {
             open: root.drawer === "control"
+            startPage: root.controlPage
             onCloseRequested: root.drawer = ""
         }
     }

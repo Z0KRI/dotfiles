@@ -47,6 +47,7 @@ Singleton {
     property alias barAutoHide: adapter.barAutoHide
     property alias barPinnedWorkspaces: adapter.barPinnedWorkspaces
     property alias barShowActiveApp: adapter.barShowActiveApp
+    property alias barShowBatteryPercent: adapter.barShowBatteryPercent
     property alias clockShowDate: adapter.clockShowDate
     property alias clock24h: adapter.clock24h
 
@@ -117,6 +118,7 @@ Singleton {
             property string barAutoHide: "fullscreen" // always | fullscreen | never
             property var barPinnedWorkspaces: [1]
             property bool barShowActiveApp: true
+            property bool barShowBatteryPercent: true
             property bool clockShowDate: true
             property bool clock24h: false
 

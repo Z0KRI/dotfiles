@@ -42,6 +42,10 @@ FrameDrawer {
     // Página visible: "home", "wifi", "bluetooth", "sound" o "airpods".
     property string page: "home"
 
+    // En qué página se abre. Casi siempre el inicio; el ícono de Wi-Fi de la
+    // barra lo abre directo en la lista de redes.
+    property string startPage: "home"
+
     // A los AirPods se llega desde Bluetooth o desde Sonido: "‹" regresa a
     // la que te trajo.
     property string airpodsFrom: "bluetooth"
@@ -97,7 +101,7 @@ FrameDrawer {
     property bool watching: false
 
     onOpened: {
-        root.page = "home";
+        root.page = root.startPage;
         if (!root.watching) {
             PhoneService.watch();
             root.watching = true;
