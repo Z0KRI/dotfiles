@@ -67,8 +67,9 @@ SettingsPage {
 
     SettingsGroup {
         header: "Apps"
-        footer: "Una app aparece aquí la primera vez que te notifica. Apagada, lo que "
-                + "mande no sale ni se guarda."
+        footer: "Salen las apps de tus dotfiles, iguales en todas tus computadoras, y las "
+                + "que te notifican aquí por primera vez. Apagada, lo que mande no sale ni "
+                + "se guarda; eso se decide en cada computadora."
 
         Repeater {
             model: NotificationSettings.apps
@@ -87,7 +88,9 @@ SettingsPage {
                 checked: app.modelData.allowed !== false
                 onToggled: NotificationSettings.setAllowed(app.modelData.name, !app.checked)
 
+                // Las de los dotfiles no se quitan desde aquí.
                 Icon {
+                    visible: !app.modelData.shared
                     icon: Theme.systemIcons.trash
                     size: root.ui.px(13)
                     color: forgetHover.hovered ? Theme.colors.error : Theme.window.textMuted
@@ -107,6 +110,21 @@ SettingsPage {
         SettingsRow {
             visible: NotificationSettings.apps.length === 0
             title: "Todavía ninguna app te ha notificado."
+        }
+
+        // Lo que esta computadora conoce y las demás todavía no.
+        SettingsRow {
+            visible: NotificationSettings.pending.length > 0
+            glyph: Theme.systemIcons.mirror
+            title: NotificationSettings.pending.length === 1
+                ? "1 app solo está en esta computadora"
+                : NotificationSettings.pending.length + " apps solo están en esta computadora"
+            subtitle: "Guárdalas y sube el cambio para tenerlas en las demás."
+
+            PushButton {
+                text: "Guardar en dotfiles"
+                onClicked: NotificationSettings.share()
+            }
         }
     }
 

@@ -1,0 +1,18 @@
+{
+    "apps": [
+        { "name": "Amazon", "phone": true },
+        { "name": "BBVA", "phone": true },
+        { "name": "blueman", "phone": false },
+        { "name": "ChatGPT", "phone": true },
+        { "name": "Cinépolis GO", "phone": true },
+        { "name": "Claude", "phone": true },
+        { "name": "Coppel", "phone": true },
+        { "name": "Discord", "phone": true },
+        { "name": "Facebook", "phone": true },
+        { "name": "Find My", "phone": true },
+        { "name": "Fitness", "phone": true },
+        { "name": "Fortnite", "phone": true },
+        { "name": "Software", "phone": false },
+        { "name": "Zen", "phone": false }
+    ]
+}

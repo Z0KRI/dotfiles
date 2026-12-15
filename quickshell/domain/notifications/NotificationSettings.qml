@@ -15,13 +15,22 @@ pragma Singleton
 //      las que no se guardan, como las transitorias del escritorio).
 //   4. Todo lo demás → show.
 //
-// La lista de apps se arma sola: cada app que te notifica por primera vez se
-// apunta, como en macOS. Se apunta con su nombre ya tipado (el de
-// NotificationTypes), así "WhatsApp" del iPhone es la misma entrada siempre.
+// La lista de apps sale de dos lugares:
+//
+//   - El catálogo (AppCatalogRepository): viaja con los dotfiles, así que es
+//     el mismo en todas tus computadoras. Sus apps salen en Ajustes aunque
+//     aquí nunca hayan notificado.
+//   - Lo que esta computadora ha visto (preferences.json): cada app que
+//     notifica por primera vez se apunta sola, como en macOS, con su nombre
+//     ya tipado (el de NotificationTypes).
+//
+// Encendida o apagada es de cada computadora, no del catálogo. Las que solo
+// esta computadora conoce (`pending`) pasan al catálogo con `share()`.
 
 import QtQuick
 import Quickshell
 import qs.data.system
+import qs.data.notifications
 
 Singleton {
     id: root
@@ -29,10 +38,38 @@ Singleton {
     readonly property bool banners: PreferencesRepository.notificationBanners
     readonly property bool allowCalls: DoNotDisturb.allowCalls
 
-    // [{ name, phone, allowed }], en orden alfabético.
-    readonly property var apps: (PreferencesRepository.notificationApps ?? [])
-        .slice()
-        .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+    // [{ name, phone, allowed, shared }], en orden alfabético. `shared` = está
+    // en el catálogo.
+    readonly property var apps: {
+        const local = PreferencesRepository.notificationApps ?? [];
+        const catalog = AppCatalogRepository.apps;
+
+        const shared = catalog.map(app => {
+            const mine = local.find(entry => entry.name === app.name);
+            return {
+                name: app.name,
+                phone: app.phone,
+                allowed: mine ? mine.allowed !== false : true,
+                shared: true
+            };
+        });
+
+        const own = local
+            .filter(entry => !catalog.some(app => app.name === entry.name))
+            .map(entry => Object.assign({}, entry, { shared: false }));
+
+        return shared.concat(own)
+            .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    }
+
+    // Las que esta computadora conoce y el catálogo todavía no.
+    readonly property var pending: root.apps.filter(app => !app.shared)
+
+    // Las manda al catálogo. El archivo queda cambiado en tus dotfiles: falta
+    // que lo subas (commit y push) para que llegue a las demás.
+    function share(): void {
+        AppCatalogRepository.save(root.apps.map(app => ({ name: app.name, phone: !!app.phone })));
+    }
 
     function entryFor(name) {
         return root.apps.find(app => app.name === name) ?? null;
@@ -68,7 +105,9 @@ Singleton {
         // Suney"), y antes de saber leerlo se apuntó así cada conversación
         // como si fuera una app. Esas entradas se limpian aquí, de paso.
         const apps = saved.filter(app => !(app.phone && String(app.name).indexOf(" \u00b7 ") >= 0));
-        const known = !name || apps.some(app => app.name === name);
+        // Las del catálogo ya salen en la lista: no hace falta apuntarlas.
+        const known = !name || apps.some(app => app.name === name)
+                      || AppCatalogRepository.apps.some(app => app.name === name);
 
         if (known && apps.length === saved.length)
             return;
@@ -78,12 +117,25 @@ Singleton {
             : apps.concat([{ name: name, phone: !!phone, allowed: true }]);
     }
 
+    // Una app del catálogo puede no estar apuntada aquí todavía: se apunta
+    // al cambiarla.
     function setAllowed(name, on): void {
-        PreferencesRepository.notificationApps = (PreferencesRepository.notificationApps ?? [])
-            .map(app => app.name === name ? Object.assign({}, app, { allowed: on }) : app);
+        const saved = PreferencesRepository.notificationApps ?? [];
+
+        if (saved.some(app => app.name === name)) {
+            PreferencesRepository.notificationApps = saved
+                .map(app => app.name === name ? Object.assign({}, app, { allowed: on }) : app);
+            return;
+        }
+
+        const entry = root.entryFor(name);
+        PreferencesRepository.notificationApps = saved
+            .concat([{ name: name, phone: entry ? !!entry.phone : false, allowed: on }]);
     }
 
-    // La quita de la lista. Si vuelve a notificar, se apunta de nuevo.
+    // La quita de la lista. Si vuelve a notificar, se apunta de nuevo. Una
+    // del catálogo no se va de la lista (para eso se borra de apps.json):
+    // solo vuelve a quedar encendida.
     function forget(name): void {
         PreferencesRepository.notificationApps = (PreferencesRepository.notificationApps ?? [])
             .filter(app => app.name !== name);
