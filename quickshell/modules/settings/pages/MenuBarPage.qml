@@ -73,12 +73,22 @@ SettingsPage {
             onToggled: BarVisibility.setShowActiveApp(!BarVisibility.showActiveApp)
         }
 
-        // Solo en una computadora con batería: en el escritorio no hay ícono
-        // al que ponerle porcentaje.
+        // Solo en una computadora con batería: en el escritorio no hay nada
+        // que mostrar. Como en macOS: mostrar la batería y, si se ve, su
+        // porcentaje.
         ToggleRow {
-            visible: BarStatus.showBattery
-            title: "Mostrar el porcentaje de batería"
-            subtitle: "Junto al ícono de la batería, a la izquierda de la fecha."
+            visible: BarStatus.hasBattery
+            title: "Mostrar la batería"
+            subtitle: "El ícono de la batería, a la izquierda de la fecha."
+            checked: BarStatus.batteryEnabled
+            onToggled: BarStatus.setShowBattery(!BarStatus.batteryEnabled)
+        }
+
+        ToggleRow {
+            visible: BarStatus.hasBattery
+            enabled: BarStatus.batteryEnabled
+            title: "Mostrar el porcentaje"
+            subtitle: "Junto al ícono de la batería."
             checked: BarStatus.showBatteryPercent
             onToggled: BarStatus.setShowBatteryPercent(!BarStatus.showBatteryPercent)
         }

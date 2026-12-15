@@ -21,7 +21,10 @@ import qs.modules.settings.pages
 AppWindow {
     id: root
 
-    title: "Ajustes"
+    // El nombre de la ventana, como la app de macOS: "Ajustes del Sistema".
+    // Es lo que ves en la barra y en Mission Control (ver ActiveWindow), y
+    // con lo que la encuentra la regla de Hyprland que la hace flotar.
+    title: "Ajustes del Sistema"
 
     onCloseRequested: SettingsControl.close()
 

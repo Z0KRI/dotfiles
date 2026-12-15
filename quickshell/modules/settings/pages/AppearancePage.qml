@@ -1,9 +1,14 @@
-// Ajustes › Apariencia: modo, color de acento, fondo de pantalla y Liquid Glass.
+pragma ComponentBehavior: Bound
+
+// (Bound: los delegados de los Repeater pueden leer los id de afuera,
+// como `root`, y qmllint lo sabe. A cambio, lo de cada delegado se pide
+// con su id: `fila.modelData`, no `modelData` a secas desde un hijo.)
+
+// Ajustes › Apariencia: modo, color de acento, fondo de pantalla y el
+// tamaño de la shell.
 //
-// La vista previa del vidrio es una barra lateral de Ajustes en miniatura,
-// con el mismo color del tema (Theme.window.sidebar): mueves el deslizador y
-// la ves cambiar. Es lo único que sigue siendo vidrio; el marco y todo lo que
-// sale de él es negro, como la isla.
+// (Liquid Glass ya no se elige aquí: la barra lateral de Ajustes, que era lo
+// único de vidrio, se quedó fija en Theme.glassTint.)
 
 import QtQuick
 import qs.core.theme
@@ -14,6 +19,9 @@ import qs.domain.desktop
 
 SettingsPage {
     id: root
+
+    // El tamaño que Automático le da a la pantalla donde está Ajustes.
+    readonly property string autoSize: Appearance.autoSizeFor(Screen.width)
 
     readonly property var accentNames: ({
         blue: "Azul", purple: "Morado", pink: "Rosa", red: "Rojo",
@@ -112,105 +120,73 @@ SettingsPage {
         }
     }
 
+    // ── Tamaño de la shell ───────────────────────────────────
+    //
+    // Como "Tamaño" en Pantallas de macOS: ventanitas con "Aa", de más
+    // espacio a más grande. Automático deja que cada pantalla use el suyo.
+    // El cambio se ve al instante en toda la shell, Ajustes incluido.
     SettingsGroup {
-        header: "Liquid Glass"
-        footer: "Cambia qué tan transparente es esta barra lateral. En medio queda como "
-                + "siempre. El marco de la pantalla y lo que sale de él (los menús, el Centro "
-                + "de control, las notificaciones, Spotlight y el portapapeles) es negro, como la isla."
+        header: "Tamaño"
+        footer: Appearance.size === "auto"
+            ? "Cada pantalla usa el tamaño que va con su ancho; en esta, "
+              + Appearance.sizeLabel(root.autoSize) + ". Elige uno para usarlo en todas."
+            : "La barra, la isla, los menús y Ajustes se ven en " + Appearance.sizeLabel(Appearance.size)
+              + " en todas tus pantallas."
 
-        // Vista previa: un "fondo de pantalla" y una barra lateral encima.
+        ToggleRow {
+            title: "Automático"
+            subtitle: "Según el ancho de cada pantalla."
+            checked: Appearance.size === "auto"
+            onToggled: Appearance.setSize(Appearance.size === "auto" ? root.autoSize : "auto")
+        }
+
         Item {
             width: parent.width
-            height: root.ui.px(92)
+            height: sizeOptions.height + root.ui.px(46)
 
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: root.ui.px(12)
-                radius: root.ui.px(9)
+            Row {
+                id: sizeOptions
 
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#ff7a59" }
-                    GradientStop { position: 0.45; color: "#c74fd8" }
-                    GradientStop { position: 1.0; color: "#3a7bfd" }
-                }
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: root.ui.px(14)
+                spacing: root.ui.px(10)
 
-                // Unos círculos para que se note la transparencia.
-                Rectangle {
-                    x: parent.width * 0.18
-                    y: -root.ui.px(10)
-                    width: root.ui.px(70)
-                    height: root.ui.px(70)
-                    radius: root.ui.px(35)
-                    color: Qt.rgba(1, 1, 1, 0.35)
-                }
+                Repeater {
+                    model: Appearance.sizes
 
-                Rectangle {
-                    x: parent.width * 0.62
-                    y: root.ui.px(30)
-                    width: root.ui.px(54)
-                    height: root.ui.px(54)
-                    radius: root.ui.px(27)
-                    color: Qt.rgba(0, 0, 0, 0.25)
-                }
+                    ScaleOption {
+                        id: option
 
-                // Una barra lateral de Ajustes en miniatura, con su color.
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    width: root.ui.px(170)
-                    radius: root.ui.px(9)
-                    color: Theme.window.sidebar
+                        required property var modelData
+                        required property int index
 
-                    Column {
-                        x: root.ui.px(12)
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: root.ui.px(6)
-
-                        Repeater {
-                            model: [
-                                { glyph: Theme.systemIcons.settings, text: "Apariencia" },
-                                { glyph: Theme.systemIcons.bell, text: "Notificaciones" }
-                            ]
-
-                            Row {
-                                id: sample
-
-                                required property var modelData
-
-                                spacing: root.ui.px(8)
-
-                                Icon {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    icon: sample.modelData.glyph
-                                    size: root.ui.px(13)
-                                    color: Theme.window.text
-                                }
-
-                                Label {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: sample.modelData.text
-                                    color: Theme.window.text
-                                    font.pixelSize: root.ui.window.fontBody
-                                }
-                            }
-                        }
+                        weight: option.index / Math.max(1, Appearance.sizes.length - 1)
+                        text: option.modelData.label
+                        // En Automático se marca el que le toca a esta pantalla.
+                        selected: option.modelData.id === (Appearance.size === "auto"
+                                                           ? root.autoSize : Appearance.size)
+                        opacity: Appearance.size === "auto" && !option.selected ? 0.6 : 1
+                        onActivated: Appearance.setSize(option.modelData.id)
                     }
                 }
             }
-        }
 
-        SettingsRow {
-            title: "Vidrio"
+            Label {
+                anchors.left: sizeOptions.left
+                anchors.top: sizeOptions.bottom
+                anchors.topMargin: root.ui.px(6)
+                text: "Más espacio"
+                color: Theme.window.textMuted
+                font.pixelSize: root.ui.window.fontCaption
+            }
 
-            KnobSlider {
-                implicitWidth: root.ui.px(300)
-                value: Appearance.glass
-                ticks: 5
-                minLabel: "Transparente"
-                maxLabel: "Tintado"
-                onMoved: value => Appearance.setGlass(value)
+            Label {
+                anchors.right: sizeOptions.right
+                anchors.top: sizeOptions.bottom
+                anchors.topMargin: root.ui.px(6)
+                text: "Más grande"
+                color: Theme.window.textMuted
+                font.pixelSize: root.ui.window.fontCaption
             }
         }
     }

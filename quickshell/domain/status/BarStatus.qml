@@ -6,6 +6,8 @@ pragma Singleton
 // Reglas:
 //   - Batería: solo si esta computadora tiene una. En el escritorio no sale;
 //     en la laptop sí. Son los mismos dotfiles en las dos.
+//   - Y solo si la quieres ver: se puede quitar en Ajustes › Barra de menús.
+//     Sin ícono, tampoco hay porcentaje.
 //   - Batería en el cargador: el rayo, aunque ya esté llena (en macOS también
 //     se ve enchufada al 100 %).
 //   - Batería crítica (10 % o menos, sin cargador): se pinta de rojo.
@@ -29,7 +31,9 @@ Singleton {
 
     // ── batería ───────────────────────────────────────────────────
 
-    readonly property bool showBattery: Battery.present
+    // Esta computadora tiene batería (aunque no la quieras ver).
+    readonly property bool hasBattery: Battery.present
+    readonly property bool showBattery: Battery.present && PreferencesRepository.barShowBattery
 
     // De 0 a 1, y el rayo si está en el cargador.
     readonly property real batteryLevel: Math.max(0, Battery.level)
@@ -39,7 +43,12 @@ Singleton {
                                             && !Battery.plugged
                                             && Battery.level <= 0.1
 
+    readonly property bool batteryEnabled: PreferencesRepository.barShowBattery
     readonly property bool showBatteryPercent: PreferencesRepository.barShowBatteryPercent
+
+    function setShowBattery(on): void {
+        PreferencesRepository.barShowBattery = on;
+    }
     readonly property string batteryLabel: Battery.percent >= 0 ? Battery.percent + " %" : ""
 
     function setShowBatteryPercent(on): void {

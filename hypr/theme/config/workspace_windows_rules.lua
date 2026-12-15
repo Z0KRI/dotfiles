@@ -69,11 +69,12 @@ hl.window_rule({
 -- del Sistema de macOS. Quickshell abre sus ventanas con la clase
 -- org.quickshell; el título es lo que distingue a esta.
 -- Confírmalo con la ventana abierta: hyprctl clients | grep -A4 Ajustes
+-- (el título lo pone quickshell/modules/settings/SettingsWindow.qml).
 hl.window_rule({
     name  = "quickshell-settings",
     match = {
         class = [[^org\.quickshell$]],
-        title = [[^Ajustes$]],
+        title = [[^Ajustes del Sistema$]],
     },
 
     float  = true,

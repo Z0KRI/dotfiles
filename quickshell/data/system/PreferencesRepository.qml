@@ -25,7 +25,7 @@ Singleton {
     property alias dark: adapter.dark
     property alias autoAppearance: adapter.autoAppearance
     property alias accent: adapter.accent
-    property alias glass: adapter.glass
+    property alias shellSize: adapter.shellSize
 
     // ── Fondo de pantalla ───────────────────────────────────
     // La ruta del elegido. Si deja de estar en la carpeta, se usa el primero.
@@ -47,6 +47,7 @@ Singleton {
     property alias barAutoHide: adapter.barAutoHide
     property alias barPinnedWorkspaces: adapter.barPinnedWorkspaces
     property alias barShowActiveApp: adapter.barShowActiveApp
+    property alias barShowBattery: adapter.barShowBattery
     property alias barShowBatteryPercent: adapter.barShowBatteryPercent
     property alias clockShowDate: adapter.clockShowDate
     property alias clock24h: adapter.clock24h
@@ -99,7 +100,9 @@ Singleton {
             property bool dark: false
             property bool autoAppearance: false
             property string accent: "blue"
-            property real glass: 0.5            // 0 transparente · 1 tintado
+            // El tamaño de la shell: "auto" (según cada pantalla) o un breakpoint
+            // ("xl", "2xl", "3xl", "4xl"). Ajustes › Apariencia › Tamaño.
+            property string shellSize: "auto"
             property string wallpaper: ""       // ruta del fondo elegido
 
             property real brightness: 1.0
@@ -118,6 +121,7 @@ Singleton {
             property string barAutoHide: "fullscreen" // always | fullscreen | never
             property var barPinnedWorkspaces: [1]
             property bool barShowActiveApp: true
+            property bool barShowBattery: true         // el ícono de batería (si hay)
             property bool barShowBatteryPercent: true
             property bool clockShowDate: true
             property bool clock24h: false

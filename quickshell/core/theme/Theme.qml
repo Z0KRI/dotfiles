@@ -13,10 +13,18 @@ Singleton {
     // leen de aquí: los leen de su `ui` (un Metrics), que los trae escalados
     // para su pantalla. Ver "breakpoints", más abajo, y Metrics.qml.
 
-    // Los tres los escribe el dominio de apariencia (Appearance), igual que
-    // isDark. El tema solo pinta: no los edites a mano.
+    // Los escribe el dominio de apariencia (Appearance), igual que isDark.
+    // El tema solo pinta: no los edites a mano.
     property string accentName: "blue"
-    property real glassTint: 0.5   // 0 transparente · 0.5 como siempre · 1 tintado
+    // El tamaño de la shell que elegiste en Ajustes › Apariencia: un
+    // breakpoint ("xl", "2xl", "3xl", "4xl") para TODAS las pantallas, o ""
+    // para que cada una use el suyo según su ancho. Ver breakpoint().
+    property string sizeOverride: ""
+
+    // Qué tan tintado va el vidrio (la barra lateral de Ajustes): 0
+    // transparente, 0.5 el de siempre, 1 tintado. Ya no se elige en Ajustes:
+    // se quedó fijo en el punto que te gustó.
+    readonly property real glassTint: 0.25
 
     // Colores de acento, los de macOS. "blue" conserva tu acento de siempre.
     readonly property var accents: ({
@@ -304,10 +312,20 @@ Singleton {
     })
     readonly property var breakpointOrder: ["base", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl"]
 
-    // El breakpoint de una pantalla de `width` px. 0 (la pantalla todavía no
-    // se sabe, en el primer instante de una ventana) cuenta como 3xl: los
-    // tamaños de diseño, sin saltos raros mientras llega el dato.
+    // El breakpoint con el que se dibuja una pantalla de `width` px: el que
+    // elegiste en Ajustes (sizeOverride), o si está en Automático, el que le
+    // toca por su ancho.
     function breakpoint(width: real): string {
+        if (root.breakpointOrder.indexOf(root.sizeOverride) > 0)
+            return root.sizeOverride;
+        return root.autoBreakpoint(width);
+    }
+
+    // El que le toca a una pantalla de `width` px por su ancho. 0 (la
+    // pantalla todavía no se sabe, en el primer instante de una ventana)
+    // cuenta como 3xl: los tamaños de diseño, sin saltos raros mientras
+    // llega el dato.
+    function autoBreakpoint(width: real): string {
         if (!(width > 0))
             return "3xl";
         let name = "base";

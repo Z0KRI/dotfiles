@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Ajustes
-GenericName=Ajustes del sistema
+Name=Ajustes del Sistema
+GenericName=Ajustes
 Comment=Configura tu shell: apariencia, barra, isla, sonido, Wi-Fi y más
 Exec=qs ipc call settings open
 Icon=preferences-system

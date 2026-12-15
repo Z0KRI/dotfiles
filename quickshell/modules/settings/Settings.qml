@@ -39,7 +39,7 @@ Scope {
     }
 
     // Despierta al arrancar los dominios que APLICAN una preferencia guardada
-    // (modo oscuro, acento y vidrio; brillo; luz nocturna). Un singleton se
+    // (modo oscuro, acento y tamaño; brillo; luz nocturna). Un singleton se
     // crea la primera vez que alguien lo toca: si nadie los tocara hasta abrir
     // Ajustes, tu luz nocturna no volvería sola después de reiniciar.
     //

@@ -37,7 +37,7 @@ Singleton {
                 return {
                     address: toplevel.address ?? "",
                     appId: appId,
-                    name: appId !== "" ? ActiveWindow.nameOf(appId) : "Ventana",
+                    name: appId !== "" ? ActiveWindow.nameOf(appId, toplevel.title ?? "") : "Ventana",
                     icon: entry ? String(entry.icon || "") : ""
                 };
             });
