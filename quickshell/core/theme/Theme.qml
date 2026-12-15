@@ -637,6 +637,16 @@ Singleton {
         readonly property int peekIconGap: 6      // ícono → texto, a la derecha
         readonly property int peekText: 12
         readonly property int peekMaxWidth: 476   // más allá, el nombre se corta (alas incluidas)
+        // ── partida en dos ────────────────────────────────────
+        // Cuando dos ocupantes la quieren a la vez: a la izquierda el que
+        // manda, a la derecha una pastilla con el símbolo del otro. El ancho
+        // es hueco + ala a cada lado (36 + 14 + 14): la parte útil sale
+        // cuadrada contra los 32 de alto, que es lo que la hace leerse como
+        // un botón redondo y no como una isla chiquita.
+        readonly property int splitGap: 12
+        readonly property int compactWidth: 64
+        readonly property int compactGlyph: 15
+        readonly property int splitDuration: 440
 
         readonly property color bg: "#000000"
         readonly property color fg: "#f2f2f7"

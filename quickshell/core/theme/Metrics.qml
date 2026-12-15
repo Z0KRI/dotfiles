@@ -176,6 +176,10 @@ QtObject {
         readonly property int peekIconGap: root.px(Theme.island.peekIconGap)
         readonly property int peekText: root.text(Theme.island.peekText)
         readonly property int peekMaxWidth: root.px(Theme.island.peekMaxWidth)
+
+        readonly property int splitGap: root.px(Theme.island.splitGap)
+        readonly property int compactWidth: root.px(Theme.island.compactWidth)
+        readonly property int compactGlyph: root.px(Theme.island.compactGlyph)
     }
 
     // El logo de Arch se mide por lo que mide el dibujo (ver Icon.qml).

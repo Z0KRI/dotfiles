@@ -20,6 +20,9 @@ IslandOccupant {
     name: "brightness"
     priority: 60
 
+    // De acompañante, en la pastilla de la derecha: el sol.
+    compactGlyph: Theme.systemIcons.sun
+
     ephemeral: true
     timeout: 1800
 

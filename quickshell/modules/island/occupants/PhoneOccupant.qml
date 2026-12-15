@@ -34,6 +34,9 @@ IslandOccupant {
     name: "phone"
     priority: 70
 
+    // De acompañante, en la pastilla de la derecha: el teléfono.
+    compactGlyph: Theme.systemIcons.device.phone
+
     ephemeral: true
     timeout: 3200
 

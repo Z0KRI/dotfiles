@@ -1,9 +1,24 @@
-// El cuerpo de la island: la silueta, la vista del ocupante y las animaciones
-// que lo son todo — el tamaño, la entrada desde el borde y el relevo de una
-// vista por otra.
+// El cuerpo de la island: las siluetas, las vistas y las animaciones que lo
+// son todo — el tamaño, la entrada desde el borde, el relevo de una vista por
+// otra y el partirse en dos.
 //
 // Ocupa la ventana entera (que mide lo justo para la isla desplegada) para
 // poder centrar el cuerpo, pero lo único que recibe el ratón es `body`.
+//
+// ── la isla partida ───────────────────────────────────────────────
+//
+// Cuando dos ocupantes quieren la isla a la vez, la isla se parte: a la
+// izquierda el que manda con su vista de siempre, a la derecha una pastilla
+// chica con el símbolo del otro. Es lo mismo que hace la Dynamic Island con
+// dos actividades.
+//
+// Son DOS siluetas, no una con un agujero. Un agujero obligaría a recalcular
+// el trazado entero en cada fotograma mientras se abre; dos siluetas se mueven
+// con dos números y cada una conserva sus alas, que es lo que hace que las dos
+// parezcan colgar del mismo borde.
+//
+// Y cada una tiene su propia zona de ratón. Sin eso, pasar por la pastilla de
+// la derecha desplegaría la tarjeta de la izquierda.
 
 import QtQuick
 import qs.core.theme
@@ -20,6 +35,13 @@ Item {
     // la salida tenga algo que dibujar mientras se va.
     property var occupant: null
 
+    // El acompañante que se DIBUJA, por lo mismo.
+    property var partner: null
+
+    // ¿debe estar partida AHORA? Es la verdad en vivo, sin el retraso de
+    // `partner`: es lo que le dice a la pastilla que empiece a encogerse.
+    property bool splitting: false
+
     // ¿está dentro de la pantalla?
     property bool shown: false
 
@@ -34,7 +56,8 @@ Item {
 
     readonly property bool expanded: root.occupant ? root.occupant.isExpanded : false
 
-    // Lo que la feature usa de máscara: la zona, no la silueta.
+    // Lo que la feature usa de máscara: la zona entera, los dos cuerpos y el
+    // hueco de en medio.
     readonly property Item body: hitArea
 
     // Cuánto se estira la zona sensible por debajo del notch. El notch cerrado
@@ -53,6 +76,40 @@ Item {
     // las pestañas. En pantalla completa, sin marco, es 0: cuelga del borde.
     property real topInset: 0
 
+    // ── cuánto ocupa el acompañante ───────────────────────────────
+    //
+    // Un solo número manda sobre partirse y volver a juntarse: de 0 a 1. Con
+    // él se mueven a la vez el hueco, el ancho de la pastilla y el recentrado
+    // del conjunto, y por eso parece un gesto y no tres animaciones.
+    //
+    // La pastilla se dibuja SIEMPRE de su ancho entero y entra escalándose, no
+    // ensanchándose. Una silueta de notch necesita caber sus cuatro radios
+    // (dos alas más dos esquinas); por debajo de esa anchura el trazado se
+    // dobla sobre sí mismo y lo que se ve es un borrón. Escalándola, la forma
+    // siempre es válida.
+    readonly property int gap: root.ui.island.splitGap
+
+    // El ancho lo declara el ocupante, pero lo escala la PANTALLA: su
+    // `compactWidth` es el valor base (el contrato no importa el tema), y aquí
+    // pasa por `px()` como todas las medidas. Sin esto, en un monitor con otra
+    // densidad la pastilla sería la única pieza de la isla que no crece.
+    readonly property int tailFull: root.partner ? root.ui.px(root.partner.compactWidth) : 0
+
+    readonly property real splitTarget: (root.splitting && root.partner && !root.expanded) ? 1 : 0
+
+    property real splitProgress: root.splitTarget
+
+    Behavior on splitProgress {
+        NumberAnimation {
+            duration: Theme.island.splitDuration
+            easing.type: root.splitTarget > 0 ? Easing.OutBack : Easing.OutCubic
+            easing.overshoot: Theme.island.openOvershoot
+        }
+    }
+
+    // Lo que el conjunto crece a la derecha: el hueco más la pastilla.
+    readonly property int tailSpan: Math.round(root.splitProgress * (root.gap + root.tailFull))
+
     // ── el hueco que la barra tiene que respetar ──────────────────
     //
     // Se calcula con el tamaño de DESTINO y no con el animado: si siguiera la
@@ -62,7 +119,11 @@ Item {
         if (!root.shown || !root.occupant)
             return Qt.rect(0, 0, 0, 0);
 
-        const w = root.occupant.currentWidth + root.hitPadding * 2;
+        const tail = (root.splitting && root.partner && !root.expanded)
+            ? root.gap + root.tailFull
+            : 0;
+
+        const w = root.occupant.currentWidth + tail + root.hitPadding * 2;
         const h = root.topInset + Math.max(root.occupant.currentHeight + root.hitPadding, 48);
 
         return Qt.rect(root.originX + Math.round((root.width - w) / 2), 0, w, h);
@@ -83,169 +144,310 @@ Item {
 
     // ── la zona ───────────────────────────────────────────────────
     //
-    // Es el PADRE de la silueta, y eso no es capricho de orden. Un detector de
-    // hover ANCESTRO recibe el ratón aunque el contenido ponga cosas por
-    // encima; uno hermano, no. Cuando el detector estaba dentro del contenido,
-    // al desplegarse cambiaba la vista, el MouseArea perdía el ratón y la
-    // tarjeta se cerraba sola — y al ir hacia un botón, igual.
+    // Agrupa los dos cuerpos y el hueco. Es lo que la barra se resta y lo que
+    // la ventana usa de máscara; el hover no se detecta aquí sino en cada
+    // mitad.
     Item {
         id: hitArea
 
         x: Math.round((root.width - width) / 2)
         y: 0
 
-        width: shape.width + root.hitPadding * 2
-        height: root.topInset + shape.height + root.hitPadding
+        width: lead.width + root.tailSpan + root.hitPadding * 2
+        height: Math.max(leadZone.height, tailZone.height)
 
-        HoverHandler {
-            id: zoneHover
+        // ── la mitad del que manda ────────────────────────────────
+        //
+        // La zona es el PADRE de la silueta, y eso no es capricho de orden. Un
+        // detector de hover ANCESTRO recibe el ratón aunque el contenido ponga
+        // cosas por encima; uno hermano, no. Cuando el detector estaba dentro
+        // del contenido, al desplegarse cambiaba la vista, el MouseArea perdía
+        // el ratón y la tarjeta se cerraba sola — y al ir hacia un botón,
+        // igual.
+        //
+        // Partida, las dos zonas se reparten el hueco de en medio por la
+        // mitad: así no queda una franja muerta entre las dos donde el ratón
+        // no sea de nadie.
+        Item {
+            id: leadZone
 
-            onHoveredChanged: IslandState.hovered = zoneHover.hovered
+            x: 0
+            y: 0
+
+            width: root.hitPadding + lead.width
+                   + (root.tailSpan > 0 ? Math.round(root.gap / 2) : root.hitPadding)
+            height: root.topInset + lead.height + root.hitPadding
+
+            HoverHandler {
+                id: leadHover
+
+                onHoveredChanged: {
+                    if (leadHover.hovered)
+                        IslandState.hoveredOccupant = root.occupant ? root.occupant.name : "";
+                    else if (!tailHover.hovered)
+                        IslandState.hoveredOccupant = "";
+                }
+            }
+
+            IslandShape {
+                id: lead
+
+                x: root.hitPadding
+
+                // Escondida, se va por arriba fuera de la pantalla (por detrás
+                // del marco, que es del mismo negro: parece que se mete en
+                // él). Este es el estado POR DEFECTO de esta island: no hay
+                // píldora de reposo, así que nadie la ocupa la mayor parte del
+                // tiempo.
+                y: root.shown ? root.topInset : -(height + root.ui.px(8))
+
+                // El item mide el notch entero, alas incluidas.
+                width: root.occupant ? root.occupant.currentWidth : root.ui.island.minWidth
+                height: root.occupant ? root.occupant.currentHeight : root.ui.island.closedHeight
+
+                fill: Theme.island.bg
+
+                topRadius: root.expanded ? root.ui.island.openTopRadius
+                                         : root.ui.island.closedTopRadius
+                bottomRadius: root.expanded ? root.ui.island.openBottomRadius
+                                            : root.ui.island.closedBottomRadius
+
+                opacity: root.shown ? 1 : 0
+
+                Behavior on y {
+                    NumberAnimation {
+                        duration: root.shown ? Theme.island.enterDuration
+                                             : Theme.island.exitDuration
+                        easing.type: root.shown ? Easing.OutBack : Easing.InQuad
+                        easing.overshoot: Theme.island.openOvershoot
+                    }
+                }
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Theme.island.exitDuration
+                    }
+                }
+
+                // ── el estirón ────────────────────────────────────
+                //
+                // Abrir y cerrar NO usan la misma curva, y eso es lo que más
+                // se nota. Boring Notch abre con un muelle de amortiguación
+                // 0.8 —rebasa un pelo y vuelve— y cierra con 1.0, que es justo
+                // el límite sin rebote.
+                Behavior on width {
+                    NumberAnimation {
+                        duration: root.expanded ? Theme.island.openDuration
+                                                : Theme.island.closeDuration
+                        easing.type: root.expanded ? Easing.OutBack : Easing.OutCubic
+                        easing.overshoot: Theme.island.openOvershoot
+                    }
+                }
+
+                Behavior on height {
+                    NumberAnimation {
+                        duration: root.expanded ? Theme.island.openDuration
+                                                : Theme.island.closeDuration
+                        easing.type: root.expanded ? Easing.OutBack : Easing.OutCubic
+                        easing.overshoot: Theme.island.openOvershoot
+                    }
+                }
+
+                Behavior on topRadius {
+                    NumberAnimation {
+                        duration: root.expanded ? Theme.island.openDuration
+                                                : Theme.island.closeDuration
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                Behavior on bottomRadius {
+                    NumberAnimation {
+                        duration: root.expanded ? Theme.island.openDuration
+                                                : Theme.island.closeDuration
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                // El hueco sin las alas. Recortado, para que una vista que
+                // todavía no ha terminado de encogerse no se salga por los
+                // lados.
+                Item {
+                    id: viewport
+
+                    x: lead.contentX
+                    y: 0
+                    width: lead.contentWidth
+                    height: lead.height
+                    clip: true
+
+                    // Solo para el clic y el cursor. SIN `hoverEnabled`: de
+                    // eso se encarga el detector de la zona, y dos detectores
+                    // compitiendo por el mismo ratón es justo lo que estaba
+                    // fallando. Va antes que el Loader para quedar debajo, así
+                    // que los botones del contenido se llevan sus clics
+                    // primero.
+                    MouseArea {
+                        anchors.fill: parent
+
+                        cursorShape: root.occupant && root.occupant.expandable
+                            ? Qt.PointingHandCursor
+                            : Qt.ArrowCursor
+
+                        // El clic solo sirve para quien NO se abre al pasar el
+                        // ratón.
+                        onClicked: {
+                            if (root.occupant && !root.occupant.expandOnHover)
+                                root.occupant.toggleExpanded();
+                        }
+                    }
+
+                    // El relevo de una vista por otra. Sin esto, el contenido
+                    // nuevo aparece entero y de golpe mientras la silueta
+                    // todavía está creciendo, y eso es justo lo que delata que
+                    // son dos cosas.
+                    Loader {
+                        id: content
+
+                        anchors.fill: parent
+                        sourceComponent: root.occupant ? root.occupant.currentView : null
+
+                        opacity: 0
+                        scale: 0.94
+
+                        onSourceComponentChanged: {
+                            content.opacity = 0;
+                            content.scale = 0.94;
+                        }
+
+                        onLoaded: {
+                            content.opacity = 1;
+                            content.scale = 1;
+                        }
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Theme.island.contentDuration
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: Theme.island.contentDuration
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                    }
+                }
+            }
         }
 
-        IslandShape {
-            id: shape
+        // ── la mitad del acompañante ──────────────────────────────
+        Item {
+            id: tailZone
 
-            x: root.hitPadding
+            x: leadZone.width
+            y: 0
 
-            // Escondida, se va por arriba fuera de la pantalla (por detrás
-            // del marco, que es del mismo negro: parece que se mete en él).
-            // Este es el estado POR DEFECTO de esta island: no hay píldora de
-            // reposo, así que nadie la ocupa la mayor parte del tiempo.
-            y: root.shown ? root.topInset : -(height + root.ui.px(8))
+            width: Math.max(0, hitArea.width - leadZone.width)
+            height: root.topInset + tail.height + root.hitPadding
 
-            // El item mide el notch entero, alas incluidas.
-            width: root.occupant ? root.occupant.currentWidth : root.ui.island.minWidth
-            height: root.occupant ? root.occupant.currentHeight : root.ui.island.closedHeight
+            // Sin pastilla no hay zona: si no, un trozo invisible al lado de
+            // la isla seguiría comiéndose el ratón y la tarjeta de al lado no
+            // se desplegaría al acercarse por la derecha.
+            visible: root.tailSpan > 0
 
-            fill: Theme.island.bg
+            HoverHandler {
+                id: tailHover
 
-            topRadius: root.expanded ? root.ui.island.openTopRadius
-                                     : root.ui.island.closedTopRadius
-            bottomRadius: root.expanded ? root.ui.island.openBottomRadius
-                                        : root.ui.island.closedBottomRadius
-
-            opacity: root.shown ? 1 : 0
-
-            Behavior on y {
-                NumberAnimation {
-                    duration: root.shown ? Theme.island.enterDuration
-                                         : Theme.island.exitDuration
-                    easing.type: root.shown ? Easing.OutBack : Easing.InQuad
-                    easing.overshoot: Theme.island.openOvershoot
+                onHoveredChanged: {
+                    if (tailHover.hovered)
+                        IslandState.hoveredOccupant = root.partner ? root.partner.name : "";
+                    else if (!leadHover.hovered)
+                        IslandState.hoveredOccupant = "";
                 }
             }
 
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Theme.island.exitDuration
+            IslandShape {
+                id: tail
+
+                x: Math.round(root.gap / 2)
+                y: root.shown ? root.topInset : -(height + root.ui.px(8))
+
+                width: root.tailFull > 0 ? root.tailFull : root.ui.island.compactWidth
+                height: root.ui.island.closedHeight
+
+                fill: Theme.island.bg
+                topRadius: root.ui.island.closedTopRadius
+                bottomRadius: root.ui.island.closedBottomRadius
+
+                // Crece desde su borde izquierdo, que es el lado por el que
+                // sale de debajo del cuerpo que manda.
+                //
+                // Solo a lo ANCHO: con `scale` se encogería también a lo alto
+                // y la pastilla se vería flotando despegada del borde durante
+                // la animación, cuando lo que tiene que parecer es que sale
+                // de debajo de la otra.
+                transform: Scale {
+                    origin.x: 0
+                    origin.y: 0
+                    xScale: root.splitProgress
+                    yScale: 1
                 }
-            }
 
-            // ── el estirón ────────────────────────────────────────
-            //
-            // Abrir y cerrar NO usan la misma curva, y eso es lo que más se
-            // nota. Boring Notch abre con un muelle de amortiguación 0.8
-            // —rebasa un pelo y vuelve— y cierra con 1.0, que es justo el
-            // límite sin rebote.
-            Behavior on width {
-                NumberAnimation {
-                    duration: root.expanded ? Theme.island.openDuration
-                                            : Theme.island.closeDuration
-                    easing.type: root.expanded ? Easing.OutBack : Easing.OutCubic
-                    easing.overshoot: Theme.island.openOvershoot
-                }
-            }
+                opacity: root.shown ? Math.min(1, root.splitProgress * 1.6) : 0
 
-            Behavior on height {
-                NumberAnimation {
-                    duration: root.expanded ? Theme.island.openDuration
-                                            : Theme.island.closeDuration
-                    easing.type: root.expanded ? Easing.OutBack : Easing.OutCubic
-                    easing.overshoot: Theme.island.openOvershoot
-                }
-            }
-
-            Behavior on topRadius {
-                NumberAnimation {
-                    duration: root.expanded ? Theme.island.openDuration
-                                            : Theme.island.closeDuration
-                    easing.type: Easing.OutCubic
-                }
-            }
-
-            Behavior on bottomRadius {
-                NumberAnimation {
-                    duration: root.expanded ? Theme.island.openDuration
-                                            : Theme.island.closeDuration
-                    easing.type: Easing.OutCubic
-                }
-            }
-
-            // El hueco sin las alas. Recortado, para que una vista que todavía
-            // no ha terminado de encogerse no se salga por los lados.
-            Item {
-                id: viewport
-
-                x: shape.contentX
-                y: 0
-                width: shape.contentWidth
-                height: shape.height
-                clip: true
-
-                // Solo para el clic y el cursor. SIN `hoverEnabled`: de eso se
-                // encarga el detector de la zona, y dos detectores compitiendo
-                // por el mismo ratón es justo lo que estaba fallando. Va antes
-                // que el Loader para quedar debajo, así que los botones del
-                // contenido se llevan sus clics primero.
-                MouseArea {
-                    anchors.fill: parent
-
-                    cursorShape: root.occupant && root.occupant.expandable
-                        ? Qt.PointingHandCursor
-                        : Qt.ArrowCursor
-
-                    // El clic solo sirve para quien NO se abre al pasar el ratón.
-                    onClicked: {
-                        if (root.occupant && !root.occupant.expandOnHover)
-                            root.occupant.toggleExpanded();
+                Behavior on y {
+                    NumberAnimation {
+                        duration: root.shown ? Theme.island.enterDuration
+                                             : Theme.island.exitDuration
+                        easing.type: root.shown ? Easing.OutBack : Easing.InQuad
+                        easing.overshoot: Theme.island.openOvershoot
                     }
                 }
 
-                // El relevo de una vista por otra. Sin esto, el contenido nuevo
-                // aparece entero y de golpe mientras la silueta todavía está
-                // creciendo, y eso es justo lo que delata que son dos cosas.
-                Loader {
-                    id: content
+                Item {
+                    id: tailViewport
 
-                    anchors.fill: parent
-                    sourceComponent: root.occupant ? root.occupant.currentView : null
+                    x: tail.contentX
+                    y: 0
+                    width: tail.contentWidth
+                    height: tail.height
+                    clip: true
 
-                    opacity: 0
-                    scale: 0.94
+                    MouseArea {
+                        anchors.fill: parent
 
-                    onSourceComponentChanged: {
-                        content.opacity = 0;
-                        content.scale = 0.94;
-                    }
+                        cursorShape: root.partner && root.partner.expandable
+                            ? Qt.PointingHandCursor
+                            : Qt.ArrowCursor
 
-                    onLoaded: {
-                        content.opacity = 1;
-                        content.scale = 1;
-                    }
-
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: Theme.island.contentDuration
-                            easing.type: Easing.OutCubic
+                        onClicked: {
+                            if (root.partner && !root.partner.expandOnHover)
+                                root.partner.toggleExpanded();
                         }
                     }
 
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: Theme.island.contentDuration
-                            easing.type: Easing.OutCubic
-                        }
+                    // Quien trae vista propia (el reproductor, con su
+                    // carátula) la usa; el resto, su símbolo.
+                    Loader {
+                        anchors.fill: parent
+                        active: root.partner !== null && root.partner.compactView !== null
+                        sourceComponent: root.partner ? root.partner.compactView : null
+                    }
+
+                    Icon {
+                        anchors.centerIn: parent
+
+                        visible: root.partner !== null && root.partner.compactView === null
+                        icon: root.partner ? root.partner.compactGlyph : ""
+                        size: root.ui.island.compactGlyph
+                        color: Theme.island.fg
+
+                        font.family: (root.partner && root.partner.compactGlyphFamily !== "")
+                            ? root.partner.compactGlyphFamily
+                            : Theme.font.icon
                     }
                 }
             }

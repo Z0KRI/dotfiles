@@ -37,6 +37,11 @@ IslandOccupant {
     // Una llamada no la desbanca nada.
     priority: root.isCall ? 120 : 80
 
+    // De acompañante, en la pastilla de la derecha: el símbolo de la app que
+    // notificó. Su fuente también, porque puede no ser la del tema.
+    compactGlyph: Notifications.glyph
+    compactGlyphFamily: Notifications.glyphFamily
+
     active: Notifications.hasCurrent
 
     readonly property bool isCall: Notifications.kind === "call"

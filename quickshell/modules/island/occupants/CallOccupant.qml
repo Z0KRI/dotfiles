@@ -28,6 +28,9 @@ IslandOccupant {
     name: "call"
     priority: 75
 
+    // De acompañante, en la pastilla de la derecha: el auricular.
+    compactGlyph: Theme.systemIcons.call.phone
+
     active: Calls.ongoing
 
     // El cuerpo más las dos alas: si cambian las alas (Theme.island), el

@@ -30,6 +30,10 @@ IslandOccupant {
     name: "battery"
     priority: 75
 
+    // De acompañante, en la pastilla de la derecha: el mismo que enseña
+    // entera, el nivel o el aviso.
+    compactGlyph: root.detailIcon
+
     ephemeral: true
 
     // El aviso de poca batería se queda más: es una decisión ("ve por el

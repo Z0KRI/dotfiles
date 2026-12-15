@@ -46,6 +46,29 @@ IslandOccupant {
     expandedWidth: root.ui.island.openWidth
     expandedHeight: root.ui.island.openHeight
 
+    // ── de acompañante: solo la carátula ──────────────────────────
+    //
+    // El único que no se conforma con un símbolo. En la pastilla de la
+    // derecha cabe justo una carátula, y una carátula dice qué suena mejor
+    // que cualquier ícono de nota musical.
+    compactView: Component {
+        Item {
+            anchors.fill: parent
+
+            CoverArt {
+                anchors.centerIn: parent
+
+                width: root.ui.island.artClosed
+                height: root.ui.island.artClosed
+                radius: root.ui.island.artClosedRadius
+
+                source: Player.artUrl
+                glyph: Theme.systemIcons.cover[Player.kind]
+                glyphSize: root.ui.px(11)
+            }
+        }
+    }
+
     // ── cerrado: carátula a la izquierda, visualizador a la derecha ──
     view: Component {
         Item {

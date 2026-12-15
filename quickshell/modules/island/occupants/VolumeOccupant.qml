@@ -19,6 +19,9 @@ IslandOccupant {
     name: "volume"
     priority: 60
 
+    // De acompañante, en la pastilla de la derecha: el altavoz, con el nivel que toque.
+    compactGlyph: Theme.systemIcons.volume[Audio.level]
+
     ephemeral: true
     timeout: 1800
 

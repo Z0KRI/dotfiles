@@ -28,6 +28,9 @@ IslandOccupant {
     name: "keyboard"
     priority: 70
 
+    // De acompañante, en la pastilla de la derecha: el teclado.
+    compactGlyph: Theme.systemIcons.device.keyboard
+
     ephemeral: true
     timeout: 3200
 
