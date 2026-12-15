@@ -317,6 +317,16 @@ Singleton {
     property var _metricsCache: ({})
 
     function metrics(width: real): Metrics {
+        // Sin ancho (Screen.width llega en 0 dentro de algunas ventanas de
+        // capa), se usa la pantalla que reporta Quickshell: la más angosta,
+        // para que en una laptop nunca se quede con las medidas de 1080p.
+        if (!(width > 0)) {
+            const screens = Quickshell.screens;
+            for (let i = 0; i < screens.length; ++i) {
+                if (screens[i].width > 0 && (!(width > 0) || screens[i].width < width))
+                    width = screens[i].width;
+            }
+        }
         const name = root.breakpoint(width);
         let cached = root._metricsCache[name];
         if (!cached) {

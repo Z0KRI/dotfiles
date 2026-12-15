@@ -48,6 +48,10 @@ Scope {
             // reserva lo que mide su propio marco.
             readonly property Metrics ui: Theme.metrics(perScreen.modelData.width)
 
+            // Aparece en `qs log`: qué breakpoint le tocó a cada pantalla.
+            Component.onCompleted: console.info("[medidas]", perScreen.modelData.name,
+                                                perScreen.modelData.width + " px →", perScreen.ui.breakpoint)
+
             // Lo que se aparta en cada borde. Con marco, su grosor en los
             // cuatro lados; arriba, además, la barra, salvo cuando se esconde
             // sola (entonces se encima sobre las ventanas, como antes).
