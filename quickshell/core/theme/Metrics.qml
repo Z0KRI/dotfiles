@@ -48,7 +48,7 @@ QtObject {
     // Cuánto se escalan las cajas (alto, ancho, radios, aire) y el texto.
     // El texto se encoge menos que las cajas: en una laptop de 1366 la barra
     // tiene que caber, pero las letras se tienen que seguir leyendo.
-    readonly property real scale: root.at({ base: 0.8, xl: 0.875, "2xl": 0.9375, "3xl": 1, "4xl": 1.125 })
+    readonly property real scale: root.at({ base: 0.8, xl: 0.75, "2xl": 0.9375, "3xl": 1, "4xl": 1.125 })
     readonly property real textScale: root.at({ base: 0.875, xl: 0.92, "2xl": 0.96, "3xl": 1, "4xl": 1.1 })
 
     // Un número de diseño (px a 1920) llevado a esta pantalla. Redondea a
