@@ -13,6 +13,7 @@ import qs.core.components.templates
 import qs.domain.desktop
 import qs.domain.session
 import qs.domain.settings
+import qs.domain.system
 
 FrameDrawer {
     id: root
@@ -38,11 +39,14 @@ FrameDrawer {
 
     Separator {}
 
+    // Como en el menú Apple: con una actualización de tus dotfiles esperando,
+    // lleva la píldora "1 actualización" y abre directo en ella.
     Entry {
         icon: Theme.systemIcons.settings
         text: "Ajustes del sistema…"
-        shortcut: "Super ,"
-        onTriggered: root.run(() => SettingsControl.open(""))
+        shortcut: SoftwareUpdate.available ? "" : "Super ,"
+        badge: SoftwareUpdate.available ? "1 actualización" : ""
+        onTriggered: root.run(() => SettingsControl.open(SoftwareUpdate.available ? "update" : ""))
     }
 
     // El selector sale del borde de abajo; lo que estuviera ahí se cierra.

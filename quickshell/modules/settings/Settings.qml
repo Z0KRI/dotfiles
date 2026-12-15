@@ -13,6 +13,7 @@ import Quickshell.Io
 import qs.domain.settings
 import qs.domain.desktop
 import qs.domain.keyboard
+import qs.domain.system
 
 Scope {
     id: root
@@ -44,8 +45,11 @@ Scope {
     //
     // AppleKeyboard por lo mismo: le pone ⌘ y ⌥ cambiadas a un teclado Apple
     // que conectes por primera vez (o por cable), aunque Ajustes no se abra.
+    //
+    // SoftwareUpdate: busca actualizaciones de tus dotfiles sola, y tras un
+    // update reabre Ajustes para enseñarte cómo salió.
     readonly property var awake: [Appearance.dark, Brightness.value, NightLight.enabled,
-                                  AppleKeyboard.swapCommandOption]
+                                  AppleKeyboard.swapCommandOption, SoftwareUpdate.available]
 
     LazyLoader {
         active: SettingsControl.shown

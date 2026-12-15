@@ -35,6 +35,23 @@ hace falta y se puede correr las veces que quieras. Lo que encuentra en
 Cada paquete de `install.sh` lleva al lado el archivo que lo usa. Si quitas algo
 de la config, quita su paquete.
 
+## Actualizar
+
+Lo que subas a GitHub llega a tus otros equipos desde **Ajustes › General ›
+Actualización de software** (también avisa debajo de tu perfil y en el menú de
+Arch), o desde una terminal:
+
+```bash
+./update.sh            # busca, te enseña los cambios y pregunta
+./update.sh --yes      # sin preguntar
+```
+
+Solo avanza (`git merge --ff-only`): si tu copia tiene commits sin subir, o
+cambios sin guardar en archivos que llegan nuevos, se detiene y dice por qué.
+Después corre `./install.sh --links`, recarga Hyprland si cambió `hypr/` y
+reinicia la shell (`pkill qs; qs -d`). Los paquetes nuevos piden `sudo`, así
+que no los instala: Ajustes te dice cuáles faltan y te copia el comando.
+
 ## Estructura
 
 ```

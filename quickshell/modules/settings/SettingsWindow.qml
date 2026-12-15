@@ -51,7 +51,9 @@ AppWindow {
         island: islandPage,
         airpods: airPodsPage,
         spotlight: spotlightPage,
-        about: aboutPage
+        general: generalPage,
+        about: aboutPage,
+        update: updatePage
     })
 
     sidebar: SettingsSidebar {
@@ -187,6 +189,11 @@ AppWindow {
             destructive: true
             onAccepted: WifiControl.confirmForget()
             onRejected: WifiControl.cancelForget()
+        },
+
+        // "Más información…" de Actualización de software.
+        UpdateDetailsSheet {
+            anchors.fill: parent
         }
     ]
 
@@ -203,5 +210,7 @@ AppWindow {
     Component { id: islandPage; IslandPage {} }
     Component { id: airPodsPage; AirPodsPage {} }
     Component { id: spotlightPage; SpotlightPage {} }
+    Component { id: generalPage; GeneralPage {} }
     Component { id: aboutPage; AboutPage {} }
+    Component { id: updatePage; UpdatePage {} }
 }

@@ -69,6 +69,10 @@ Singleton {
     property alias launcherFiles: adapter.launcherFiles
     property alias launcherPaste: adapter.launcherPaste
 
+    // ── Actualización de software ───────────────────────────
+    property alias updateAutoCheck: adapter.updateAutoCheck
+    property alias updateSeenAt: adapter.updateSeenAt
+
     FileView {
         id: file
 
@@ -132,6 +136,11 @@ Singleton {
             property string launcherSearchEngine: "google" // google | duckduckgo | bing
             property bool launcherFiles: true    // archivos en la búsqueda general
             property bool launcherPaste: true    // el portapapeles pega, no solo copia
+
+            property bool updateAutoCheck: true  // buscar actualizaciones de los dotfiles solo
+            // El `at` (hora unix) del último resultado de update.sh que ya te
+            // enseñó Ajustes: para reabrirse una sola vez tras reiniciar la shell.
+            property real updateSeenAt: 0
         }
     }
 

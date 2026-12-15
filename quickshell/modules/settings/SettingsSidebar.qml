@@ -1,6 +1,9 @@
 // La barra lateral de Ajustes: buscador, tu perfil y las secciones en grupos.
 // Mientras buscas, los grupos se cambian por una lista plana de resultados,
 // como en macOS. Enter abre el primero; Ctrl+F lleva al buscador.
+//
+// Debajo del perfil salen los avisos, como en macOS: "Actualización de
+// software disponible" con su contador, mientras haya una.
 
 import QtQuick
 import Quickshell
@@ -120,6 +123,14 @@ Item {
                 }
             }
 
+            // ── Avisos ──
+            SidebarNotice {
+                visible: !root.searching && SoftwareUpdate.available
+                text: "Actualización de software disponible"
+                count: 1
+                onActivated: root.choose("update")
+            }
+
             // ── Secciones, en grupos ──
             Repeater {
                 model: root.searching ? [] : SettingsCatalog.groups
@@ -141,7 +152,8 @@ Item {
                             icon: modelData.icon
                             tint: modelData.tint
                             text: modelData.title
-                            selected: SettingsControl.section === modelData.id
+                            // En Acerca de o en Actualización se marca General.
+                            selected: SettingsCatalog.sidebarId(SettingsControl.section) === modelData.id
                             onActivated: root.choose(modelData.id)
                         }
                     }

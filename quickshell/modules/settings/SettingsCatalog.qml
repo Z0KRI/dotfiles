@@ -9,6 +9,10 @@ pragma Singleton
 //
 // Agregar una sección es una entrada aquí más una página en pages/.
 //
+// Las que van DENTRO de otra, como en macOS Acerca de y Actualización de
+// software van dentro de General, no salen en la barra lateral: viven en
+// `inside` con su `parent`. Mientras ves una, en la barra se marca su padre.
+//
 // AirPods es la única que va y viene, como en macOS: sale arriba de todo
 // mientras están conectados. Aun sin ellos, `find` y el buscador la
 // encuentran (su página explica cómo conectarlas).
@@ -68,6 +72,11 @@ Singleton {
         ],
         [
             {
+                id: "general", title: "General", tint: "#8e8e93",
+                icon: Theme.systemIcons.settings,
+                keywords: "general acerca equipo actualizacion actualizar software dotfiles git github"
+            },
+            {
                 id: "appearance", title: "Apariencia", tint: "#1c1c1e",
                 icon: Theme.systemIcons.darkMode,
                 keywords: "oscuro claro modo acento color liquid glass vidrio transparencia fondo pantalla wallpaper"
@@ -104,20 +113,32 @@ Singleton {
                 icon: Theme.systemIcons.search,
                 keywords: "buscar launcher apps historial atajo archivos plocate portapapeles cliphist pegar web buscador google duckduckgo"
             }
-        ],
-        [
-            {
-                id: "about", title: "Acerca de", tint: "#8e8e93",
-                icon: Theme.systemIcons.info,
-                keywords: "sistema equipo procesador memoria kernel version hyprland quickshell"
-            }
         ]
     ]
 
+    readonly property var inside: [
+        {
+            id: "about", title: "Acerca de", tint: "#8e8e93", parent: "general",
+            icon: Theme.systemIcons.laptop,
+            keywords: "sistema equipo procesador memoria kernel version hyprland quickshell"
+        },
+        {
+            id: "update", title: "Actualización de software", tint: "#8e8e93", parent: "general",
+            icon: Theme.systemIcons.softwareUpdate,
+            keywords: "actualizar actualizaciones update dotfiles git github pull rama main reiniciar shell paquetes"
+        }
+    ]
+
     readonly property var all: root.fixed.reduce((list, group) => list.concat(group), [root.airpods])
+                                   .concat(root.inside)
 
     function find(id) {
         return root.all.find(section => section.id === id) ?? null;
+    }
+
+    // La que se marca en la barra lateral: la misma, o su padre.
+    function sidebarId(id) {
+        return root.find(id)?.parent ?? id;
     }
 
     // Minúsculas y sin acentos: "pantalla" encuentra "Pantallas" y "menus"

@@ -6,6 +6,7 @@
 #   ./install.sh               todo: paquetes + enlaces + servicios
 #   ./install.sh --links       solo los enlaces y la fuente (no usa sudo)
 #   ./install.sh --check       solo revisa qué falta; no cambia nada
+#   ./install.sh --missing     solo los paquetes que faltan, uno por línea (lo usa update.sh)
 #   ./install.sh --blueferry   además instala o actualiza BlueFerry (iPhone)
 #   ./install.sh --calls       además prepara las llamadas del iPhone (oFono)
 #   ./install.sh --airpods     además LibrePods (AirPods); te pregunta por el modo Apple
@@ -468,6 +469,19 @@ check_calls() {
     esac
 }
 
+# Lo que falta de PACKAGES y AUR_PACKAGES, uno por línea y sin colores:
+# "repo nombre" o "aur nombre". Es para otro programa (update.sh y, a
+# través de él, Ajustes › Actualización de software), no para leerlo tú.
+print_missing() {
+    local package
+    for package in $(missing_packages "${PACKAGES[@]}"); do
+        echo "repo $package"
+    done
+    for package in $(missing_packages "${AUR_PACKAGES[@]}"); do
+        echo "aur $package"
+    done
+}
+
 check() {
     say "Revisión"
     local problems=0
@@ -580,19 +594,20 @@ check() {
 }
 
 usage() {
-    sed -n '3,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 
 # ── Principal ─────────────────────────────────────────────────────────
 
 main() {
-    local only_links=false only_check=false with_blueferry=false with_calls=false
+    local only_links=false only_check=false only_missing=false with_blueferry=false with_calls=false
     local with_airpods=false arg
     for arg in "$@"; do
         case "$arg" in
             --links)     only_links=true ;;
             --check)     only_check=true ;;
+            --missing)   only_missing=true ;;
             --blueferry) with_blueferry=true ;;
             --calls)     with_calls=true ;;
             --airpods)   with_airpods=true ;;
@@ -606,6 +621,11 @@ main() {
 
     if $only_check; then
         check
+        return
+    fi
+
+    if $only_missing; then
+        print_missing
         return
     fi
 

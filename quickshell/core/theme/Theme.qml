@@ -408,6 +408,12 @@ Singleton {
         // Red (cable): el servicio, la sección y el botón de ayuda.
         readonly property string ethernet: "\ue61f"       // chevrons-left-right-ellipsis
         readonly property string globe: "\ue0e8"          // globe
+        // General › Acerca de y Actualización de software.
+        readonly property string laptop: "\ue1cd"         // laptop
+        readonly property string softwareUpdate: "\ue145" // refresh-cw
+        readonly property string upToDate: "\ue226"       // check-circle-2
+        readonly property string gitBranch: "\ue0e2"      // git-branch
+        readonly property string copy: "\ue09e"           // copy
         readonly property string upDown: "\ue211"         // chevrons-up-down
         readonly property string xMark: "\ue1b2"          // x
         readonly property string minus: "\ue11c"          // minus

@@ -1,0 +1,361 @@
+#!/usr/bin/env bash
+#
+# Pone estos dotfiles al día con GitHub, en esta máquina. Es lo mismo que
+# Ajustes › General › Actualización de software, y también se corre a mano:
+#
+#   ./update.sh            busca, te enseña qué cambió y pregunta antes de instalar
+#   ./update.sh --yes      igual, sin preguntar
+#   ./update.sh --status   solo busca; contesta clave=valor (lo lee la shell)
+#   ./update.sh --apply    instala sin preguntar (lo usa Ajustes)
+#
+# Instalar son cuatro pasos:
+#   1. git merge --ff-only con tu rama de GitHub. "Fast-forward" quiere decir
+#      que solo avanza: nunca mezcla ni reescribe. Si tu copia tiene commits
+#      que GitHub no tiene, o cambios sin guardar en un archivo que llega
+#      nuevo, se detiene y te dice por qué.
+#   2. ./install.sh --links: enlaces y fuente nuevos (no usa sudo).
+#   3. hyprctl reload, si cambió algo de hypr/.
+#   4. pkill qs; qs -d: la shell nueva, desde cero. Quickshell se recarga
+#      sola al ver archivos nuevos, pero a medias (lo que ya estaba vivo se
+#      queda vivo) y de ahí salen errores raros. Reiniciarla es lo seguro.
+#
+# Los paquetes nuevos que pida install.sh NO se instalan aquí, porque piden
+# sudo: se avisa cuáles faltan y tú corres ./install.sh.
+#
+# El avance se escribe en ~/.local/state/dotfiles/update (clave=valor). La
+# shell lo vigila; como el paso 4 la cierra, la shell nueva lo lee al
+# arrancar y así sabe cómo terminó.
+
+set -uo pipefail
+
+DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
+STATE_FILE="$STATE_DIR/update"
+LOG_FILE="$STATE_DIR/update.log"
+
+# Sin preguntas de usuario y contraseña: si el remoto las pide, mejor que
+# falle (y se diga) a que se quede esperando una terminal que no existe.
+export GIT_TERMINAL_PROMPT=0
+export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes}"
+# Los textos de git en inglés: los errores se reconocen por su texto.
+export LC_ALL=C
+
+say()  { printf '\033[1;34m::\033[0m %s\n' "$*"; }
+ok()   { printf '\033[1;32m ✓\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m !\033[0m %s\n' "$*"; }
+fail() { printf '\033[1;31m ✗\033[0m %s\n' "$*" >&2; }
+
+emit() { printf '%s=%s\n' "$1" "$2"; }
+
+git_() { git -C "$DOTFILES" "$@"; }
+
+# ── Dónde estamos ─────────────────────────────────────────────────────
+#
+# Llena REPO, BRANCH, UPSTREAM y REMOTE. Si algo impide actualizar, deja en
+# ERROR una palabra (la entiende la shell) y en ERROR_TEXT la explicación.
+ERROR="" ERROR_TEXT=""
+REPO="" BRANCH="" UPSTREAM="" REMOTE=""
+
+locate() {
+    if ! REPO="$(git_ rev-parse --show-toplevel 2>/dev/null)"; then
+        ERROR="not-a-repo"
+        ERROR_TEXT="$DOTFILES no es un repositorio de git: no hay de dónde actualizar."
+        return 1
+    fi
+
+    if ! BRANCH="$(git_ symbolic-ref --quiet --short HEAD)"; then
+        ERROR="detached"
+        ERROR_TEXT="Tu copia no está en ninguna rama (HEAD suelto). Cámbiate a main: git switch main"
+        return 1
+    fi
+
+    if ! UPSTREAM="$(git_ rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null)"; then
+        ERROR="no-upstream"
+        ERROR_TEXT="La rama $BRANCH no sigue a ninguna de GitHub. Para que siga a main: git branch -u origin/main"
+        return 1
+    fi
+
+    REMOTE="$(git_ config "branch.$BRANCH.remote" || echo origin)"
+}
+
+# Trae lo nuevo de GitHub. Deja en FETCH_ERROR la última línea de git si
+# falla (sin internet, el remoto pide contraseña...).
+FETCH_ERROR=""
+fetch() {
+    local output
+    if output="$(timeout 60 git -C "$REPO" fetch --quiet --no-tags "$REMOTE" 2>&1)"; then
+        return 0
+    fi
+    # La primera línea "fatal:" o "error:" es la que dice qué pasó; las de
+    # después son consejos genéricos de git.
+    FETCH_ERROR="$(printf '%s\n' "$output" | grep -m1 -E '^(fatal|error):' | sed -E 's/^(fatal|error): //')"
+    [[ -n "$FETCH_ERROR" ]] || FETCH_ERROR="$(printf '%s\n' "$output" | grep -v '^\s*$' | tail -n1)"
+    [[ -n "$FETCH_ERROR" ]] || FETCH_ERROR="git fetch no contestó en 60 segundos"
+    return 1
+}
+
+# Los archivos con cambios sin guardar que el update también cambia: con
+# ellos, el merge se negaría a pisarlos.
+conflicts() {
+    comm -12 \
+        <(git_ diff --name-only "$(git_ merge-base HEAD '@{u}')" '@{u}' | sort) \
+        <(git_ status --porcelain --untracked-files=no | cut -c4- | sort)
+}
+
+# A qué partes de tu escritorio les toca el update, por carpeta.
+areas_of() {
+    local from="$1" to="$2"
+    git_ diff --name-only "$from" "$to" | cut -d/ -f1 | sort -u | while read -r top; do
+        case "$top" in
+            quickshell)                        echo shell ;;
+            hypr)                              echo hyprland ;;
+            install.sh|applications|fonts)     echo install ;;
+            blueferry)                         echo blueferry ;;
+            *)                                 echo other ;;
+        esac
+    done | sort -u
+}
+
+# ── --status ──────────────────────────────────────────────────────────
+#
+# Una línea por dato. Lo que se repite (commits, áreas, conflictos y
+# paquetes que faltan) va en varias líneas con la misma clave. Un commit es:
+#   commit=<hash corto>␉<fecha unix>␉<autor>␉<asunto>
+status() {
+    emit checked "$(date +%s)"
+
+    if ! locate; then
+        emit error "$ERROR"
+        emit error_text "$ERROR_TEXT"
+        return 0
+    fi
+
+    emit repo "$REPO"
+    emit branch "$BRANCH"
+    emit upstream "$UPSTREAM"
+    emit remote_url "$(git_ remote get-url "$REMOTE" 2>/dev/null)"
+
+    if fetch; then
+        emit fetch ok
+    else
+        # Se sigue: lo de abajo es lo que se sabía de la última búsqueda.
+        emit fetch failed
+        emit fetch_error "$FETCH_ERROR"
+    fi
+
+    emit current "$(git_ rev-parse --short HEAD)"
+    emit current_date "$(git_ log -1 --format=%ct HEAD)"
+    emit current_subject "$(git_ log -1 --format=%s HEAD)"
+    emit latest "$(git_ rev-parse --short '@{u}')"
+    emit latest_date "$(git_ log -1 --format=%ct '@{u}')"
+    emit behind "$(git_ rev-list --count 'HEAD..@{u}')"
+    emit ahead "$(git_ rev-list --count '@{u}..HEAD')"
+
+    git_ log --format='commit=%h%x09%ct%x09%an%x09%s' 'HEAD..@{u}' | head -n 100
+    # Desde donde se separaron: si tu copia tuviera commits propios, sus
+    # archivos no cuentan como "lo que llega".
+    areas_of "$(git_ merge-base HEAD '@{u}')" '@{u}' | sed 's/^/area=/'
+    conflicts | sed 's/^/conflict=/'
+
+    # Lo que pide el install.sh de AHORA y no tienes (tras un update que
+    # agregó paquetes, hasta que corras ./install.sh). "repo x" o "aur x".
+    "$DOTFILES/install.sh" --missing 2>/dev/null | sed 's/^/missing=/'
+}
+
+# ── --apply ───────────────────────────────────────────────────────────
+
+# El avance, para la shell. Se escribe encima (no con un archivo nuevo y
+# mv): FileView vigila el archivo, y un mv lo cambiaría por otro que ya no
+# vigila.
+write_state() {
+    mkdir -p "$STATE_DIR"
+    printf '%s\n' "$@" > "$STATE_FILE"
+}
+
+# Se queda en "failed" con el motivo (una palabra) y la explicación.
+abort() {
+    local reason="$1" text="$2"
+    write_state "state=failed" "reason=$reason" "text=$text" "at=$(date +%s)" "reopen=$REOPEN"
+    fail "$text"
+    exit 1
+}
+
+shell_running() {
+    pgrep -x qs >/dev/null || pgrep -x quickshell >/dev/null
+}
+
+# pkill qs; qs -d, con dos cuidados: esperar a que la vieja de verdad se
+# cierre (si no, la nueva arranca junto a ella) y solo si había una
+# corriendo en una sesión gráfica.
+restart_shell() {
+    if ! shell_running || [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
+        return 0
+    fi
+
+    say "Reiniciando la shell (pkill qs; qs -d)"
+    pkill -x qs; pkill -x quickshell
+
+    for _ in $(seq 50); do
+        shell_running || break
+        sleep 0.1
+    done
+    if shell_running; then
+        pkill -9 -x qs; pkill -9 -x quickshell
+        sleep 0.3
+    fi
+
+    if qs -d >/dev/null 2>&1; then
+        ok "shell reiniciada"
+    else
+        warn "qs -d falló: arráncala a mano con qs -d"
+    fi
+}
+
+REOPEN=0
+
+apply() {
+    mkdir -p "$STATE_DIR"
+
+    # Un update a la vez: si ya hay uno (dos clics, o la terminal y Ajustes),
+    # el segundo se va sin tocar nada.
+    exec 9>"$STATE_DIR/lock"
+    if ! flock -n 9; then
+        fail "ya hay una actualización en curso"
+        exit 3
+    fi
+
+    write_state "state=fetching" "at=$(date +%s)" "reopen=$REOPEN"
+    locate || abort "$ERROR" "$ERROR_TEXT"
+
+    say "Buscando en $REMOTE ($UPSTREAM)"
+    fetch || abort fetch "No se pudo conectar con GitHub: $FETCH_ERROR"
+
+    local behind ahead
+    behind="$(git_ rev-list --count 'HEAD..@{u}')"
+    ahead="$(git_ rev-list --count '@{u}..HEAD')"
+
+    if (( ahead > 0 )); then
+        abort diverged "Tu copia tiene $ahead commit(s) que no están en GitHub. Súbelos (git push) o descártalos antes de actualizar."
+    fi
+
+    if (( behind == 0 )); then
+        write_state "state=current" "at=$(date +%s)" "reopen=$REOPEN"
+        ok "ya estás al día"
+        return 0
+    fi
+
+    local blocked
+    blocked="$(conflicts | paste -sd ' ' -)"
+    if [[ -n "$blocked" ]]; then
+        abort local-changes "Tienes cambios sin guardar en archivos que el update también cambia: $blocked. Guárdalos con git stash o súbelos antes."
+    fi
+
+    local from to
+    from="$(git_ rev-parse --short HEAD)"
+    write_state "state=installing" "from=$from" "count=$behind" "at=$(date +%s)" "reopen=$REOPEN"
+
+    say "Instalando $behind cambio(s)"
+    local output
+    if ! output="$(git_ merge --ff-only --quiet '@{u}' 2>&1)"; then
+        abort merge "git no pudo avanzar: $(printf '%s\n' "$output" | grep -v '^\s*$' | tail -n1)"
+    fi
+    to="$(git_ rev-parse --short HEAD)"
+    ok "$from → $to"
+
+    local areas
+    areas="$(areas_of "$from" "$to")"
+
+    # El install.sh de aquí ya es el NUEVO: si agregó enlaces, se crean.
+    if "$DOTFILES/install.sh" --links >/dev/null 2>&1; then
+        ok "enlaces"
+    else
+        warn "install.sh --links falló: córrelo a mano para ver por qué"
+    fi
+
+    local missing=()
+    mapfile -t missing < <("$DOTFILES/install.sh" --missing 2>/dev/null)
+    (( ${#missing[@]} )) && warn "faltan paquetes: ${missing[*]} (corre ./install.sh)"
+
+    if grep -qx hyprland <<<"$areas" && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+        hyprctl reload >/dev/null 2>&1 && ok "Hyprland recargado"
+    fi
+
+    local lines=("state=done" "from=$from" "to=$to" "count=$behind" "at=$(date +%s)" "reopen=$REOPEN")
+    local entry
+    for entry in $areas; do lines+=("area=$entry"); done
+    for entry in "${missing[@]}"; do lines+=("missing=$entry"); done
+
+    # "restarting" primero: es lo último que ve la shell vieja.
+    write_state "state=restarting" "${lines[@]:1}"
+    restart_shell
+    write_state "${lines[@]}"
+    ok "listo"
+}
+
+# ── Sin opciones: en la terminal ──────────────────────────────────────
+
+interactive() {
+    local yes="$1"
+
+    locate || { fail "$ERROR_TEXT"; exit 1; }
+    say "Buscando en $REMOTE ($UPSTREAM)"
+    fetch || { fail "No se pudo conectar con GitHub: $FETCH_ERROR"; exit 1; }
+
+    local behind
+    behind="$(git_ rev-list --count 'HEAD..@{u}')"
+    if (( behind == 0 )); then
+        ok "ya estás al día ($(git_ rev-parse --short HEAD))"
+        exit 0
+    fi
+
+    say "$behind cambio(s) nuevo(s):"
+    git_ log --format='   %C(yellow)%h%Creset %s %C(dim)(%cr)%Creset' 'HEAD..@{u}' | head -n 30
+    echo
+
+    if ! $yes; then
+        local answer=""
+        read -r -p "$(printf '\033[1;35m ?\033[0m ¿Instalar? [s/N] ')" answer || true
+        [[ "$answer" =~ ^[sSyY] ]] || exit 0
+    fi
+
+    apply
+}
+
+main() {
+    local mode="interactive" yes=false arg
+    for arg in "$@"; do
+        case "$arg" in
+            --status)  mode=status ;;
+            --apply)   mode=apply ;;
+            --reopen)  REOPEN=1 ;;     # lo pone Ajustes: reabrirse al terminar
+            --yes|-y)  yes=true ;;
+            -h|--help) sed -n '3,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+            *)         fail "opción desconocida: $arg"; exit 2 ;;
+        esac
+    done
+
+    case "$mode" in
+        status)
+            status
+            ;;
+        apply)
+            # Sin terminal (lo lanzó la shell), todo va a un log: la shell se
+            # cierra a medio camino, y escribir en su tubo ya cerrado mataría
+            # este script con SIGPIPE.
+            if [[ ! -t 1 ]]; then
+                mkdir -p "$STATE_DIR"
+                exec >>"$LOG_FILE" 2>&1
+                echo "── $(date '+%F %T')"
+            fi
+            trap '' HUP PIPE
+            apply
+            ;;
+        *)
+            interactive "$yes"
+            ;;
+    esac
+}
+
+# En una sola línea, y con exit: bash lee los scripts poco a poco, y el
+# merge puede cambiar ESTE archivo mientras corre. Así ya leyó todo antes.
+main "$@"; exit $?
