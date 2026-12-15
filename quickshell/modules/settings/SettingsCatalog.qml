@@ -13,14 +13,18 @@ pragma Singleton
 // software van dentro de General, no salen en la barra lateral: viven en
 // `inside` con su `parent`. Mientras ves una, en la barra se marca su padre.
 //
-// AirPods es la única que va y viene, como en macOS: sale arriba de todo
-// mientras están conectados. Aun sin ellos, `find` y el buscador la
-// encuentran (su página explica cómo conectarlas).
+// AirPods va y viene, como en macOS: sale arriba de todo mientras están
+// conectados. Aun sin ellos, `find` y el buscador la encuentran (su página
+// explica cómo conectarlas).
+//
+// Batería solo existe en una computadora con batería: en el escritorio no
+// sale en ningún lado, ni en el buscador. Va después de Red, como en macOS.
 
 import QtQuick
 import Quickshell
 import qs.core.theme
 import qs.domain.airpods
+import qs.domain.power
 
 Singleton {
     id: root
@@ -32,7 +36,22 @@ Singleton {
                   + "conversacion bateria estuche librepods"
     })
 
-    readonly property var groups: AirPods.connected ? [[root.airpods]].concat(root.fixed) : root.fixed
+    readonly property var battery: ({
+        id: "battery", title: "Batería", tint: "#30d158",
+        icon: Theme.systemIcons.batteryLevel.full,
+        keywords: "bateria salud capacidad ciclos carga optimizada bajo consumo energia "
+                  + "ahorro uso pantalla laptop cargador"
+    })
+
+    // Las de la barra lateral: las fijas, más Batería (tras Red) si hay.
+    readonly property var withBattery: !BatteryHealth.present ? root.fixed : root.fixed.map((group, index) => {
+        if (index !== 0)
+            return group;
+        const after = group.findIndex(section => section.id === "network") + 1;
+        return group.slice(0, after).concat([root.battery], group.slice(after));
+    })
+
+    readonly property var groups: AirPods.connected ? [[root.airpods]].concat(root.withBattery) : root.withBattery
 
     readonly property var fixed: [
         [
@@ -129,7 +148,7 @@ Singleton {
         }
     ]
 
-    readonly property var all: root.fixed.reduce((list, group) => list.concat(group), [root.airpods])
+    readonly property var all: root.withBattery.reduce((list, group) => list.concat(group), [root.airpods])
                                    .concat(root.inside)
 
     function find(id) {

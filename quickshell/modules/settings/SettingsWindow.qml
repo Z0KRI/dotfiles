@@ -16,6 +16,7 @@ import qs.core.components.templates
 import qs.domain.settings
 import qs.domain.desktop
 import qs.domain.network
+import qs.domain.power
 import qs.modules.settings.pages
 
 AppWindow {
@@ -40,10 +41,15 @@ AppWindow {
     readonly property string heading: root.current.id === "network" && EthernetControl.current
         ? EthernetControl.current.name : root.current.title
 
+    // Debajo del título, chiquito, como en Batería de macOS ("▭ Nivel de
+    // batería: 55 %"). Vacío en las demás secciones.
+    readonly property string subheading: root.current.id === "battery" ? BatteryHealth.statusText : ""
+
     readonly property var pages: ({
         wifi: wifiPage,
         bluetooth: bluetoothPage,
         network: networkPage,
+        battery: batteryPage,
         iphone: phonePage,
         notifications: notificationsPage,
         sound: soundPage,
@@ -79,17 +85,39 @@ AppWindow {
             onForward: SettingsControl.forward()
         }
 
-        Label {
+        Column {
             anchors.left: nav.right
             anchors.leftMargin: root.ui.px(12)
             anchors.right: parent.right
             anchors.rightMargin: root.ui.px(14)
             anchors.verticalCenter: parent.verticalCenter
 
-            text: root.heading
-            color: Theme.window.text
-            font.pixelSize: root.ui.window.fontTitle
-            font.weight: Font.Bold
+            Label {
+                width: parent.width
+                text: root.heading
+                color: Theme.window.text
+                font.pixelSize: root.subheading !== "" ? root.ui.window.fontBody + 1 : root.ui.window.fontTitle
+                font.weight: Font.Bold
+            }
+
+            Row {
+                visible: root.subheading !== ""
+                spacing: root.ui.px(5)
+
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    icon: Theme.batteryIcon(Battery.level, Battery.charging)
+                    size: root.ui.px(13)
+                    color: Theme.window.textMuted
+                }
+
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.subheading
+                    color: Theme.window.textMuted
+                    font.pixelSize: root.ui.window.fontCaption
+                }
+            }
         }
     }
 
@@ -197,12 +225,18 @@ AppWindow {
         // "Más información…" de Actualización de software.
         UpdateDetailsSheet {
             anchors.fill: parent
+        },
+
+        // El (i) de "Salud de la batería".
+        BatteryHealthSheet {
+            anchors.fill: parent
         }
     ]
 
     Component { id: wifiPage; WifiPage {} }
     Component { id: bluetoothPage; BluetoothPage {} }
     Component { id: networkPage; NetworkPage {} }
+    Component { id: batteryPage; BatteryPage {} }
     Component { id: phonePage; PhonePage {} }
     Component { id: notificationsPage; NotificationsPage {} }
     Component { id: soundPage; SoundPage {} }

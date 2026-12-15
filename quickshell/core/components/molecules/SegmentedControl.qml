@@ -5,6 +5,9 @@
 // texto más un margen. Para saber cuánto mide un texto sin crear un Label
 // por cada uno se usa FontMetrics.advanceWidth(); con eso salen los anchos y
 // dónde empieza cada segmento, y el resaltado solo tiene que ir ahí.
+//
+// Con `stretch`, los segmentos se reparten el ancho que le des, a partes
+// iguales (el "Últimas 24 horas | Últimos 10 días" de Batería).
 
 import QtQuick
 import qs.core.theme
@@ -18,19 +21,26 @@ Rectangle {
 
     property var options: []
     property var current
+    property bool stretch: false
 
     signal selected(var value)
 
     readonly property int currentIndex: root.options.findIndex(option => option.value === root.current)
 
-    readonly property var widths: root.options.map(option =>
+    // Lo que mide cada uno por su texto. De aquí sale implicitWidth, que así
+    // no depende del ancho (si dependiera, con `stretch` se perseguirían).
+    readonly property var naturalWidths: root.options.map(option =>
         Math.ceil(metrics.advanceWidth(option.label)) + 24)
+
+    readonly property var widths: root.stretch
+        ? root.options.map(() => (root.width - root.ui.px(4)) / Math.max(1, root.options.length))
+        : root.naturalWidths
 
     // offsets[i] = dónde empieza el segmento i.
     readonly property var offsets: root.widths.reduce((list, width) =>
         list.concat([list[list.length - 1] + width]), [0])
 
-    implicitWidth: root.offsets[root.offsets.length - 1] + root.ui.px(4)
+    implicitWidth: root.naturalWidths.reduce((sum, width) => sum + width, 0) + root.ui.px(4)
     implicitHeight: root.ui.px(26)
     radius: root.ui.px(7)
     color: Theme.window.control

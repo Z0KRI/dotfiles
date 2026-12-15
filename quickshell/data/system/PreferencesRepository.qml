@@ -48,6 +48,7 @@ Singleton {
     property alias barPinnedWorkspaces: adapter.barPinnedWorkspaces
     property alias barShowActiveApp: adapter.barShowActiveApp
     property alias barShowBattery: adapter.barShowBattery
+    property alias lowPowerMode: adapter.lowPowerMode
     property alias barShowBatteryPercent: adapter.barShowBatteryPercent
     property alias clockShowDate: adapter.clockShowDate
     property alias clock24h: adapter.clock24h
@@ -122,6 +123,9 @@ Singleton {
             property var barPinnedWorkspaces: [1]
             property bool barShowActiveApp: true
             property bool barShowBattery: true         // el ícono de batería (si hay)
+            // Modo de bajo consumo: "never", "always", "battery" (solo con la
+            // batería) o "adapter" (solo con el cargador). Ajustes › Batería.
+            property string lowPowerMode: "never"
             property bool barShowBatteryPercent: true
             property bool clockShowDate: true
             property bool clock24h: false
