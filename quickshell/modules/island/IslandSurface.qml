@@ -17,10 +17,17 @@
 // con dos números y cada una conserva sus alas, que es lo que hace que las dos
 // parezcan colgar del mismo borde.
 //
+// Y se separan como dos gotas, no como dos piezas. La pastilla no aparece ni
+// se estira: sale de DEBAJO del cuerpo, que la tapa entera mientras está
+// junta, y se desliza a su sitio. Entre las dos, un cuello del mismo negro
+// las mantiene unidas por abajo y se va adelgazando hasta romperse. Al volver,
+// lo mismo al revés. Ver "el acompañante", más abajo.
+//
 // Y cada una tiene su propia zona de ratón. Sin eso, pasar por la pastilla de
 // la derecha desplegaría la tarjeta de la izquierda.
 
 import QtQuick
+import QtQuick.Shapes
 import qs.core.theme
 import qs.core.components.atoms
 import qs.domain.island
@@ -99,10 +106,13 @@ Item {
 
     property real splitProgress: root.splitTarget
 
+    // Separarse rebasa un pelo y vuelve, como abrir la isla. Volver a juntarse
+    // acelera al final: la gota se deja jalar por el cuerpo.
     Behavior on splitProgress {
         NumberAnimation {
-            duration: Theme.island.splitDuration
-            easing.type: root.splitTarget > 0 ? Easing.OutBack : Easing.OutCubic
+            duration: root.splitTarget > 0 ? Theme.island.splitDuration
+                                            : Theme.island.closeDuration
+            easing.type: root.splitTarget > 0 ? Easing.OutBack : Easing.InOutCubic
             easing.overshoot: Theme.island.openOvershoot
         }
     }
@@ -155,6 +165,195 @@ Item {
 
         width: lead.width + root.tailSpan + root.hitPadding * 2
         height: Math.max(leadZone.height, tailZone.height)
+
+        // ── el acompañante ────────────────────────────────────────
+        //
+        // Va ANTES que el cuerpo que manda para quedar detrás: así, con
+        // splitProgress en 0, el cuerpo la tapa entera (mismo alto, mismos
+        // radios, mismo negro) y no hay nada que ocultar ni que hacer aparecer.
+        //
+        //   splitProgress 0   escondida bajo la orilla derecha del cuerpo
+        //   splitProgress 1   en su sitio, `gap` a la derecha
+        //
+        // Se DESLIZA, no se escala: su silueta siempre es la de una isla
+        // entera, con sus alas, y nunca se ve aplastada.
+
+        // El cuello: lo que une las dos gotas mientras se separan. Un puente
+        // del mismo negro entre el cuerpo y la pastilla, pegado arriba (al
+        // marco, o al borde de la pantalla) y con el borde de abajo en curva.
+        // Esa curva sube conforme se alejan —`thin` va de 0 a 1— hasta tocar
+        // arriba: ahí el cuello se rompe y quedan dos islas.
+        //
+        // Empieza y termina un radio DENTRO de cada cuerpo, justo donde su
+        // esquina de abajo empieza a redondearse. Así la curva sale de la
+        // orilla plana de cada uno y no queda un piquito entre la esquina y el
+        // puente.
+        Shape {
+            id: neck
+
+            readonly property real x0: root.hitPadding + lead.contentX + lead.contentWidth
+            readonly property real x1: tail.x + tail.contentX
+            readonly property real apart: neck.x1 - neck.x0
+            readonly property real reach: root.gap + lead.topRadius + tail.topRadius
+            readonly property real thin: Math.max(0, Math.min(1, neck.apart / (neck.reach * 0.8)))
+            readonly property real r: tail.bottomRadius
+
+            x: 0
+            y: tail.y
+            width: hitArea.width
+            height: tail.height
+
+            visible: root.shown && neck.apart > 0 && neck.thin < 0.98
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                fillColor: Theme.island.bg
+                strokeColor: "transparent"
+                strokeWidth: 0
+
+                startX: neck.x0 - neck.r
+                startY: 0
+
+                PathLine { x: neck.x1 + neck.r; y: 0 }
+                PathLine { x: neck.x1 + neck.r; y: neck.height }
+
+                // El punto medio de esta curva queda a `height * (1 - thin)`:
+                // con thin 0 el borde de abajo es recto (un solo bloque), con
+                // thin 1 toca arriba (cortado).
+                PathQuad {
+                    x: neck.x0 - neck.r
+                    y: neck.height
+                    controlX: (neck.x0 + neck.x1) / 2
+                    controlY: neck.height * (1 - 2 * neck.thin)
+                }
+
+                PathLine { x: neck.x0 - neck.r; y: 0 }
+            }
+        }
+
+        IslandShape {
+            id: tail
+
+            x: root.hitPadding + lead.width
+               + root.gap * root.splitProgress
+               - tail.width * (1 - root.splitProgress)
+            y: root.shown ? root.topInset : -(height + root.ui.px(8))
+
+            width: root.tailFull > 0 ? root.tailFull : root.ui.island.compactWidth
+            height: root.ui.island.closedHeight
+
+            // Junta del todo, el cuerpo la tapa: ni se dibuja.
+            visible: root.splitProgress > 0.001
+
+            fill: Theme.island.bg
+            topRadius: root.ui.island.closedTopRadius
+            bottomRadius: root.ui.island.closedBottomRadius
+
+            opacity: root.shown ? 1 : 0
+
+            Behavior on y {
+                NumberAnimation {
+                    duration: root.shown ? Theme.island.enterDuration
+                                         : Theme.island.exitDuration
+                    easing.type: root.shown ? Easing.OutBack : Easing.InQuad
+                    easing.overshoot: Theme.island.openOvershoot
+                }
+            }
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.island.exitDuration
+                }
+            }
+
+            Item {
+                id: tailViewport
+
+                x: tail.contentX
+                y: 0
+                width: tail.contentWidth
+                height: tail.height
+                clip: true
+
+                MouseArea {
+                    anchors.fill: parent
+
+                    cursorShape: root.partner && root.partner.expandable
+                        ? Qt.PointingHandCursor
+                        : Qt.ArrowCursor
+
+                    onClicked: {
+                        if (root.partner && !root.partner.expandOnHover)
+                            root.partner.toggleExpanded();
+                    }
+                }
+
+                // El símbolo llega cuando la gota ya salió (no se ve aplastado
+                // contra el cuerpo) y, si cambia el acompañante —por ejemplo,
+                // al intercambiarse con el que manda—, el nuevo entra con el
+                // mismo relevo que la vista grande: desde tenue y un poco chico.
+                Item {
+                    id: tailContent
+
+                    anchors.fill: parent
+
+                    readonly property string key: root.partner ? root.partner.name : ""
+                    onKeyChanged: tailSwap.restart()
+
+                    opacity: Math.max(0, Math.min(1, (root.splitProgress - 0.45) / 0.4))
+
+                    Item {
+                        id: tailFace
+
+                        anchors.fill: parent
+
+                        // Quien trae vista propia (el reproductor, con su
+                        // carátula) la usa; el resto, su símbolo.
+                        Loader {
+                            anchors.fill: parent
+                            active: root.partner !== null && root.partner.compactView !== null
+                            sourceComponent: root.partner ? root.partner.compactView : null
+                        }
+
+                        Icon {
+                            anchors.centerIn: parent
+
+                            visible: root.partner !== null && root.partner.compactView === null
+                            icon: root.partner ? root.partner.compactGlyph : ""
+                            size: root.ui.island.compactGlyph
+                            color: Theme.island.fg
+
+                            font.family: (root.partner && root.partner.compactGlyphFamily !== "")
+                                ? root.partner.compactGlyphFamily
+                                : Theme.font.icon
+                        }
+                    }
+
+                    ParallelAnimation {
+                        id: tailSwap
+
+                        NumberAnimation {
+                            target: tailFace
+                            property: "opacity"
+                            from: 0
+                            to: 1
+                            duration: Theme.island.contentDuration
+                            easing.type: Easing.OutCubic
+                        }
+
+                        NumberAnimation {
+                            target: tailFace
+                            property: "scale"
+                            from: 0.8
+                            to: 1
+                            duration: Theme.island.contentDuration
+                            easing.type: Easing.OutBack
+                            easing.overshoot: Theme.island.openOvershoot
+                        }
+                    }
+                }
+            }
+        }
 
         // ── la mitad del que manda ────────────────────────────────
         //
@@ -343,7 +542,10 @@ Item {
             }
         }
 
-        // ── la mitad del acompañante ──────────────────────────────
+        // ── la zona del acompañante ───────────────────────────────
+        //
+        // Solo el ratón: la silueta va arriba, detrás del cuerpo. Cubre la
+        // pastilla en su sitio y la mitad del hueco que le toca.
         Item {
             id: tailZone
 
@@ -366,89 +568,6 @@ Item {
                         IslandState.hoveredOccupant = root.partner ? root.partner.name : "";
                     else if (!leadHover.hovered)
                         IslandState.hoveredOccupant = "";
-                }
-            }
-
-            IslandShape {
-                id: tail
-
-                x: Math.round(root.gap / 2)
-                y: root.shown ? root.topInset : -(height + root.ui.px(8))
-
-                width: root.tailFull > 0 ? root.tailFull : root.ui.island.compactWidth
-                height: root.ui.island.closedHeight
-
-                fill: Theme.island.bg
-                topRadius: root.ui.island.closedTopRadius
-                bottomRadius: root.ui.island.closedBottomRadius
-
-                // Crece desde su borde izquierdo, que es el lado por el que
-                // sale de debajo del cuerpo que manda.
-                //
-                // Solo a lo ANCHO: con `scale` se encogería también a lo alto
-                // y la pastilla se vería flotando despegada del borde durante
-                // la animación, cuando lo que tiene que parecer es que sale
-                // de debajo de la otra.
-                transform: Scale {
-                    origin.x: 0
-                    origin.y: 0
-                    xScale: root.splitProgress
-                    yScale: 1
-                }
-
-                opacity: root.shown ? Math.min(1, root.splitProgress * 1.6) : 0
-
-                Behavior on y {
-                    NumberAnimation {
-                        duration: root.shown ? Theme.island.enterDuration
-                                             : Theme.island.exitDuration
-                        easing.type: root.shown ? Easing.OutBack : Easing.InQuad
-                        easing.overshoot: Theme.island.openOvershoot
-                    }
-                }
-
-                Item {
-                    id: tailViewport
-
-                    x: tail.contentX
-                    y: 0
-                    width: tail.contentWidth
-                    height: tail.height
-                    clip: true
-
-                    MouseArea {
-                        anchors.fill: parent
-
-                        cursorShape: root.partner && root.partner.expandable
-                            ? Qt.PointingHandCursor
-                            : Qt.ArrowCursor
-
-                        onClicked: {
-                            if (root.partner && !root.partner.expandOnHover)
-                                root.partner.toggleExpanded();
-                        }
-                    }
-
-                    // Quien trae vista propia (el reproductor, con su
-                    // carátula) la usa; el resto, su símbolo.
-                    Loader {
-                        anchors.fill: parent
-                        active: root.partner !== null && root.partner.compactView !== null
-                        sourceComponent: root.partner ? root.partner.compactView : null
-                    }
-
-                    Icon {
-                        anchors.centerIn: parent
-
-                        visible: root.partner !== null && root.partner.compactView === null
-                        icon: root.partner ? root.partner.compactGlyph : ""
-                        size: root.ui.island.compactGlyph
-                        color: Theme.island.fg
-
-                        font.family: (root.partner && root.partner.compactGlyphFamily !== "")
-                            ? root.partner.compactGlyphFamily
-                            : Theme.font.icon
-                    }
                 }
             }
         }
