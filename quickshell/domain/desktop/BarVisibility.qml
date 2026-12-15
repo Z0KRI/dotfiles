@@ -48,6 +48,10 @@ Singleton {
     // Lo mismo en el monitor enfocado, que es donde se abren Spotlight y el
     // portapapeles (sus ventanas no saben de antemano en qué pantalla salen:
     // las pone el compositor donde está el foco).
+    // El monitor enfocado: ahí salen Spotlight, el portapapeles, Mission
+    // Control y los fondos, y de él toman sus medidas.
+    readonly property string focusedScreenName: HyprlandRepository.focusedMonitorName
+
     readonly property bool focusedFramed: !HyprlandRepository.focusedHasFullscreen
 
     function autoHide(screen) {

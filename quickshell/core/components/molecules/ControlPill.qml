@@ -9,6 +9,9 @@ import qs.core.components.atoms
 Surface {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string icon: ""
     property string title: ""
     property string subtitle: ""
@@ -18,8 +21,8 @@ Surface {
     signal toggled()
     signal opened()
 
-    implicitWidth: 150
-    implicitHeight: 60
+    implicitWidth: root.ui.px(150)
+    implicitHeight: root.ui.px(60)
     radius: height / 2
     border.width: 1
     border.color: Theme.glass.border
@@ -40,9 +43,9 @@ Surface {
         id: circle
 
         anchors.left: parent.left
-        anchors.leftMargin: 10
+        anchors.leftMargin: root.ui.px(10)
         anchors.verticalCenter: parent.verticalCenter
-        width: root.height - 20
+        width: root.height - root.ui.px(20)
         height: width
         radius: width / 2
         color: root.active ? Theme.glass.controlOn : Theme.glass.control
@@ -63,7 +66,7 @@ Surface {
         Icon {
             anchors.centerIn: parent
             icon: root.icon
-            size: 17
+            size: root.ui.px(17)
             color: root.active ? Theme.colors.accent : Theme.glass.content
         }
 
@@ -80,9 +83,9 @@ Surface {
     // Texto: abre el detalle (o enciende/apaga si no hay detalle).
     Item {
         anchors.left: circle.right
-        anchors.leftMargin: 10
+        anchors.leftMargin: root.ui.px(10)
         anchors.right: parent.right
-        anchors.rightMargin: 14
+        anchors.rightMargin: root.ui.px(14)
         anchors.top: parent.top
         anchors.bottom: parent.bottom
 
@@ -95,7 +98,7 @@ Surface {
                 width: parent.width
                 text: root.title
                 color: Theme.glass.content
-                font.pixelSize: Theme.font.normal
+                font.pixelSize: root.ui.font.normal
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
@@ -105,7 +108,7 @@ Surface {
                 visible: root.subtitle !== ""
                 text: root.subtitle
                 color: Theme.glass.contentMuted
-                font.pixelSize: Theme.font.small
+                font.pixelSize: root.ui.font.small
                 elide: Text.ElideRight
             }
         }

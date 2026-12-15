@@ -17,7 +17,7 @@ Sheet {
     id: root
 
     shown: WifiControl.asking !== null
-    cardWidth: 400
+    cardWidth: root.ui.px(400)
 
     // Se guarda lo último que se pidió: mientras la hoja se desvanece ya no
     // hay red (asking es null) y los textos no deben quedarse en blanco.
@@ -69,19 +69,19 @@ Sheet {
 
     Row {
         width: parent.width
-        spacing: 12
+        spacing: root.ui.px(12)
 
         SymbolTile {
             id: tile
 
-            size: 36
+            size: root.ui.px(36)
             icon: Theme.systemIcons.wifi.high
             tint: "#0a84ff"
         }
 
         Column {
             width: parent.width - tile.width - parent.spacing
-            spacing: 3
+            spacing: root.ui.px(3)
 
             Label {
                 width: parent.width
@@ -89,7 +89,7 @@ Sheet {
                 text: "La red Wi-Fi «" + root.asked.name + "» requiere una contraseña"
                       + (root.asked.security !== "" ? " " + root.asked.security : "") + "."
                 color: Theme.window.text
-                font.pixelSize: Theme.window.fontBody
+                font.pixelSize: root.ui.window.fontBody
                 font.weight: Font.DemiBold
             }
 
@@ -98,7 +98,7 @@ Sheet {
                 wrapMode: Text.WordWrap
                 text: "Se guarda en NetworkManager: la próxima vez se conecta sola."
                 color: Theme.window.textMuted
-                font.pixelSize: Theme.window.fontCaption
+                font.pixelSize: root.ui.window.fontCaption
             }
         }
     }
@@ -113,13 +113,13 @@ Sheet {
                 id: field
 
                 // Va dentro del RowLayout de la fila: el tamaño se pide así.
-                Layout.preferredWidth: 210
-                Layout.preferredHeight: 24
+                Layout.preferredWidth: root.ui.px(210)
+                Layout.preferredHeight: root.ui.px(24)
 
                 enabled: !WifiControl.joining
                 placeholder: "Obligatoria"
                 color: Theme.window.text
-                font.pixelSize: Theme.window.fontBody
+                font.pixelSize: root.ui.window.fontBody
                 horizontalAlignment: TextInput.AlignRight
                 echoMode: reveal.checked ? TextInput.Normal : TextInput.Password
                 maximumLength: 63
@@ -144,27 +144,27 @@ Sheet {
         wrapMode: Text.WordWrap
         text: WifiControl.joinError
         color: Theme.window.destructive
-        font.pixelSize: Theme.window.fontCaption + 1
+        font.pixelSize: root.ui.window.fontCaption + 1
     }
 
     Item {
         width: 1
-        height: 2
+        height: root.ui.px(2)
     }
 
     Row {
         anchors.right: parent.right
-        spacing: 10
+        spacing: root.ui.px(10)
 
         PushButton {
-            width: 96
+            width: root.ui.px(96)
             text: root.asked.enterprise ? "Cerrar" : "Cancelar"
             onClicked: WifiControl.cancelPassword()
         }
 
         PushButton {
             visible: !root.asked.enterprise
-            width: 110
+            width: root.ui.px(110)
             primary: true
             enabled: root.ready
             text: WifiControl.joining ? "Conectando…" : "Conectar"

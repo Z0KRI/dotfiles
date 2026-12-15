@@ -24,6 +24,11 @@ import qs.domain.island
 IslandOccupant {
     id: root
 
+    // Las medidas del monitor donde sale la isla (el enfocado). El ocupante
+    // pide su tamaño antes de que exista la vista, así que no puede leerlo de
+    // una ventana (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metricsFor(IslandState.screenName)
+
     name: "player"
     priority: 40
 
@@ -33,13 +38,13 @@ IslandOccupant {
 
     active: Player.hasTrack && root.allowed
 
-    contentWidth: Theme.island.minWidth
-    contentHeight: Theme.island.closedHeight
+    contentWidth: root.ui.island.minWidth
+    contentHeight: root.ui.island.closedHeight
 
     expandable: true
     expandOnHover: true
-    expandedWidth: Theme.island.openWidth
-    expandedHeight: Theme.island.openHeight
+    expandedWidth: root.ui.island.openWidth
+    expandedHeight: root.ui.island.openHeight
 
     // ── cerrado: carátula a la izquierda, visualizador a la derecha ──
     view: Component {
@@ -49,16 +54,16 @@ IslandOccupant {
             // Chica, sin halo: en 32 px de alto se saldría de la isla.
             CoverArt {
                 anchors.left: parent.left
-                anchors.leftMargin: 6
+                anchors.leftMargin: root.ui.px(6)
                 anchors.verticalCenter: parent.verticalCenter
 
-                width: Theme.island.artClosed
-                height: Theme.island.artClosed
-                radius: Theme.island.artClosedRadius
+                width: root.ui.island.artClosed
+                height: root.ui.island.artClosed
+                radius: root.ui.island.artClosedRadius
 
                 source: Player.artUrl
                 glyph: Theme.systemIcons.cover[Player.kind]
-                glyphSize: 11
+                glyphSize: root.ui.px(11)
             }
 
             // Cuatro barras que suben y bajan desfasadas. Cada una va dentro de
@@ -66,9 +71,9 @@ IslandOccupant {
             // el positionador, pero sí contra un padre propio.
             Row {
                 anchors.right: parent.right
-                anchors.rightMargin: 10
+                anchors.rightMargin: root.ui.px(10)
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 3
+                spacing: root.ui.px(3)
 
                 Repeater {
                     model: 4
@@ -78,8 +83,8 @@ IslandOccupant {
 
                         required property int index
 
-                        width: 3
-                        height: 16
+                        width: root.ui.px(3)
+                        height: root.ui.px(16)
 
                         Rectangle {
                             id: bar
@@ -93,7 +98,7 @@ IslandOccupant {
                             color: Theme.island.fg
 
                             // Quieto, cuatro puntos. Sonando, un visualizador.
-                            height: Player.isPlaying ? 4 + bar.level * 10 : 4
+                            height: root.ui.px(Player.isPlaying ? 4 + bar.level * 10 : 4)
 
                             SequentialAnimation on level {
                                 running: Player.isPlaying
@@ -134,10 +139,10 @@ IslandOccupant {
             // La carátula cerca del borde, como en macOS, pero con aire para
             // que su halo asome también por la izquierda. El cuerpo de la isla
             // empieza después de las alas (openTopRadius).
-            anchors.topMargin: Theme.island.openTopRadius
-            anchors.leftMargin: Theme.island.openStart
-            anchors.rightMargin: Theme.island.openEnd
-            anchors.bottomMargin: Theme.island.openBottom
+            anchors.topMargin: root.ui.island.openTopRadius
+            anchors.leftMargin: root.ui.island.openStart
+            anchors.rightMargin: root.ui.island.openEnd
+            anchors.bottomMargin: root.ui.island.openBottom
 
             // `position` no se actualiza sola. Mientras esta vista exista,
             // alguien tiene que pedirle al reproductor que lo diga.
@@ -151,14 +156,14 @@ IslandOccupant {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
 
-                width: Theme.island.artOpen
-                height: Theme.island.artOpen
-                radius: Theme.island.artOpenRadius
-                decodeSize: Theme.island.artOpen * 2
+                width: root.ui.island.artOpen
+                height: root.ui.island.artOpen
+                radius: root.ui.island.artOpenRadius
+                decodeSize: root.ui.island.artOpen * 2
 
                 source: Player.artUrl
                 glyph: Theme.systemIcons.cover[Player.kind]
-                glyphSize: 48
+                glyphSize: root.ui.px(48)
                 glow: true
             }
 
@@ -167,7 +172,7 @@ IslandOccupant {
                 id: side
 
                 anchors.left: bigCover.right
-                anchors.leftMargin: Theme.island.openGap
+                anchors.leftMargin: root.ui.island.openGap
                 anchors.right: parent.right
                 anchors.top: bigCover.top
                 anchors.bottom: bigCover.bottom
@@ -179,14 +184,14 @@ IslandOccupant {
 
                 anchors.right: side.right
                 anchors.top: side.top
-                anchors.topMargin: 2
+                anchors.topMargin: root.ui.px(2)
 
                 visible: Player.source.length > 0
-                spacing: 6
+                spacing: root.ui.px(6)
 
                 Row {
                     anchors.bottom: sourceName.baseline
-                    spacing: 1.5
+                    spacing: root.ui.px(1.5)
 
                     Repeater {
                         model: [4, 7, 10]
@@ -195,8 +200,8 @@ IslandOccupant {
                             required property int modelData
 
                             anchors.bottom: parent.bottom
-                            width: 2.5
-                            height: modelData
+                            width: root.ui.px(2.5)
+                            height: root.ui.px(modelData)
                             radius: 1
                             color: Theme.island.muted
                         }
@@ -208,7 +213,7 @@ IslandOccupant {
 
                     text: Player.source
                     color: Theme.island.muted
-                    font.pixelSize: Theme.island.openCaption
+                    font.pixelSize: root.ui.island.openCaption
                 }
             }
 
@@ -217,16 +222,16 @@ IslandOccupant {
 
                 anchors.left: side.left
                 anchors.right: source.visible ? source.left : side.right
-                anchors.rightMargin: source.visible ? 14 : 0
+                anchors.rightMargin: source.visible ? root.ui.px(14) : 0
                 anchors.top: side.top
 
-                spacing: 3
+                spacing: root.ui.px(3)
 
                 Label {
                     width: parent.width
                     text: Player.title
                     color: Theme.island.fg
-                    font.pixelSize: Theme.island.openTitle
+                    font.pixelSize: root.ui.island.openTitle
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
@@ -236,7 +241,7 @@ IslandOccupant {
                     visible: Player.subtitle.length > 0
                     text: Player.subtitle
                     color: Theme.island.muted
-                    font.pixelSize: Theme.island.openSubtitle
+                    font.pixelSize: root.ui.island.openSubtitle
                     elide: Text.ElideRight
                 }
             }
@@ -248,43 +253,43 @@ IslandOccupant {
 
                 anchors.horizontalCenter: side.horizontalCenter
                 anchors.bottom: timeline.visible ? timeline.top : side.bottom
-                anchors.bottomMargin: timeline.visible ? 10 : 0
+                anchors.bottomMargin: timeline.visible ? root.ui.px(10) : 0
 
-                spacing: 18
+                spacing: root.ui.px(18)
 
                 IslandButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 40
-                    height: 40
+                    width: root.ui.px(40)
+                    height: root.ui.px(40)
                     flat: true
                     enabled: Player.canGoPrevious
                     icon: Theme.systemIcons.transport.previous
                     iconFamily: Theme.font.mono
-                    iconSize: 17
+                    iconSize: root.ui.px(17)
                     onTapped: Player.previous()
                 }
 
                 IslandButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 44
-                    height: 44
+                    width: root.ui.px(44)
+                    height: root.ui.px(44)
                     enabled: Player.canControl
                     icon: Player.isPlaying ? Theme.systemIcons.transport.pause
                                            : Theme.systemIcons.transport.play
                     iconFamily: Theme.font.mono
-                    iconSize: 17
+                    iconSize: root.ui.px(17)
                     onTapped: Player.togglePlaying()
                 }
 
                 IslandButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 40
-                    height: 40
+                    width: root.ui.px(40)
+                    height: root.ui.px(40)
                     flat: true
                     enabled: Player.canGoNext
                     icon: Theme.systemIcons.transport.next
                     iconFamily: Theme.font.mono
-                    iconSize: 17
+                    iconSize: root.ui.px(17)
                     onTapped: Player.next()
                 }
             }
@@ -297,7 +302,7 @@ IslandOccupant {
                 anchors.right: side.right
                 anchors.bottom: side.bottom
 
-                height: 14
+                height: root.ui.px(14)
                 visible: Player.hasTimeline
 
                 Label {
@@ -306,10 +311,10 @@ IslandOccupant {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
 
-                    width: 34
+                    width: root.ui.px(34)
                     text: Player.elapsed
                     color: Theme.island.muted
-                    font.pixelSize: Theme.island.openCaption
+                    font.pixelSize: root.ui.island.openCaption
                     font.features: { "tnum": 1 }
                 }
 
@@ -319,19 +324,19 @@ IslandOccupant {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
 
-                    width: 34
+                    width: root.ui.px(34)
                     text: Player.duration
                     color: Theme.island.muted
-                    font.pixelSize: Theme.island.openCaption
+                    font.pixelSize: root.ui.island.openCaption
                     font.features: { "tnum": 1 }
                     horizontalAlignment: Text.AlignRight
                 }
 
                 ScrubBar {
                     anchors.left: elapsed.right
-                    anchors.leftMargin: 8
+                    anchors.leftMargin: root.ui.px(8)
                     anchors.right: duration.left
-                    anchors.rightMargin: 8
+                    anchors.rightMargin: root.ui.px(8)
                     anchors.verticalCenter: parent.verticalCenter
 
                     value: Player.progress

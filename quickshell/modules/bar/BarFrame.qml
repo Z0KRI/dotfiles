@@ -87,11 +87,11 @@ FrameWindow {
 
     // Íconos y texto sobre el negro: blancos en ambos modos.
     readonly property color iconColor: Theme.glass.content
-    readonly property int iconSize: 14
+    readonly property int iconSize: root.ui.px(14)
 
     // ── Pestaña izquierda ─────────────────────────────────────────────
     leftTab: Row {
-        spacing: Theme.glass.padding
+        spacing: root.ui.glass.padding
 
         BarItem {
             active: root.drawer === "system"
@@ -99,7 +99,7 @@ FrameWindow {
 
             Icon {
                 icon: Theme.systemIcons.arch.icon
-                ink: Theme.systemIcons.arch.ink
+                ink: root.ui.archInk
                 color: root.iconColor
                 font.family: Theme.systemIcons.arch.family
             }
@@ -122,7 +122,7 @@ FrameWindow {
 
     // ── Pestaña derecha ───────────────────────────────────────────────
     rightTab: Row {
-        spacing: Theme.glass.padding
+        spacing: root.ui.glass.padding
 
         BarItem {
             active: LauncherControl.shown
@@ -172,11 +172,11 @@ FrameWindow {
                 font.family: Theme.font.icon
 
                 Rectangle {
-                    x: parent.width - 3
-                    y: -2
-                    width: 6
-                    height: 6
-                    radius: 3
+                    x: parent.width - root.ui.px(3)
+                    y: -root.ui.px(2)
+                    width: root.ui.px(6)
+                    height: root.ui.px(6)
+                    radius: root.ui.px(3)
                     color: Theme.colors.accent
                     visible: NotificationCenter.unread
                 }

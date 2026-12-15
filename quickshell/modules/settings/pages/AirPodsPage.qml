@@ -56,13 +56,13 @@ SettingsPage {
 
         Item {
             width: parent.width
-            height: gauges.height + 24
+            height: gauges.height + root.ui.px(24)
 
             Row {
                 id: gauges
 
                 anchors.centerIn: parent
-                spacing: 36
+                spacing: root.ui.px(36)
 
                 Repeater {
                     model: AirPods.pieces
@@ -161,7 +161,7 @@ SettingsPage {
             id: actions
 
             anchors.right: parent.right
-            spacing: 8
+            spacing: root.ui.px(8)
 
             PushButton {
                 visible: !AirPods.connected

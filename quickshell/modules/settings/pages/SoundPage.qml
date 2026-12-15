@@ -20,7 +20,7 @@ SettingsPage {
             title: "Volumen"
 
             KnobSlider {
-                implicitWidth: 260
+                implicitWidth: root.ui.px(260)
                 value: Audio.muted ? 0 : Audio.volume
                 leadingIcon: Theme.systemIcons.volume.low
                 trailingIcon: Theme.systemIcons.volume.high
@@ -28,11 +28,11 @@ SettingsPage {
             }
 
             Label {
-                Layout.preferredWidth: 36
+                Layout.preferredWidth: root.ui.px(36)
                 horizontalAlignment: Text.AlignRight
                 text: Audio.muted ? "—" : Audio.percent + "%"
                 color: Theme.window.textMuted
-                font.pixelSize: Theme.window.fontCaption + 1
+                font.pixelSize: root.ui.window.fontCaption + 1
             }
         }
 
@@ -62,7 +62,7 @@ SettingsPage {
                 Icon {
                     visible: output.modelData.selected
                     icon: Theme.systemIcons.check
-                    size: 15
+                    size: root.ui.px(15)
                     color: Theme.colors.accent
                 }
             }
@@ -82,7 +82,7 @@ SettingsPage {
             title: "Volumen del micrófono"
 
             KnobSlider {
-                implicitWidth: 260
+                implicitWidth: root.ui.px(260)
                 value: Microphone.shownVolume
                 leadingIcon: Theme.systemIcons.micOff
                 trailingIcon: Theme.systemIcons.mic
@@ -90,11 +90,11 @@ SettingsPage {
             }
 
             Label {
-                Layout.preferredWidth: 36
+                Layout.preferredWidth: root.ui.px(36)
                 horizontalAlignment: Text.AlignRight
                 text: Microphone.muted ? "—" : Math.round(Microphone.volume * 100) + "%"
                 color: Theme.window.textMuted
-                font.pixelSize: Theme.window.fontCaption + 1
+                font.pixelSize: root.ui.window.fontCaption + 1
             }
         }
 
@@ -127,7 +127,7 @@ SettingsPage {
                 Icon {
                     visible: input.modelData.selected
                     icon: Theme.systemIcons.check
-                    size: 15
+                    size: root.ui.px(15)
                     color: Theme.colors.accent
                 }
             }

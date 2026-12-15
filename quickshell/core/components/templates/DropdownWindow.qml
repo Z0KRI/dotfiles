@@ -10,11 +10,14 @@ import qs.core.components.atoms
 PopupWindow {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(root.screen ? root.screen.width : 0)
+
     default property alias content: column.data
 
-    property int menuWidth: 260
-    property int gap: 6        // separación entre el botón y el menú
-    property int padding: 5
+    property int menuWidth: root.ui.px(260)
+    property int gap: root.ui.px(6)        // separación entre el botón y el menú
+    property int padding: root.ui.px(5)
 
     // Para botones del lado derecho de la barra: el menú se alinea al
     // borde derecho del botón y crece hacia la izquierda.
@@ -23,7 +26,7 @@ PopupWindow {
     // Apariencia del panel. Por defecto, la de tus menús (sigue a Liquid Glass).
     property color panelColor: Theme.glass.menu
     property color panelBorder: Theme.glass.border
-    property int panelRadius: 10
+    property int panelRadius: root.ui.px(10)
 
     // "¿Está abierto?" es visible y nada más: una sola fuente de verdad.
     function open(): void { root.visible = true; }
@@ -53,7 +56,7 @@ PopupWindow {
         implicitHeight: column.implicitHeight + root.padding * 2
 
         // Aparece bajando un poco y desvaneciéndose hacia dentro.
-        y: root.visible ? root.gap : root.gap - 4
+        y: root.visible ? root.gap : root.gap - root.ui.px(4)
         opacity: root.visible ? 1 : 0
 
         Behavior on y {

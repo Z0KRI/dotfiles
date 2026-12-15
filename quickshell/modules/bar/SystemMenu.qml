@@ -17,16 +17,16 @@ import qs.domain.settings
 FrameDrawer {
     id: root
 
-    panelWidth: 250
-    padding: 10
+    panelWidth: root.ui.px(250)
+    padding: root.ui.px(10)
 
     // root.run(acción) cierra el menú y luego la ejecuta (viene de FrameDrawer).
 
     // Las filas de este menú: más altas que las de un menú normal (como en el
     // lienzo) y en blanco, sobre el negro del marco.
     component Entry: MenuItem {
-        implicitHeight: 32
-        radius: 9
+        implicitHeight: ui.px(32)
+        radius: ui.px(9)
         contentColor: Theme.glass.content
     }
 

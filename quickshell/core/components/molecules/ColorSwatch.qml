@@ -7,13 +7,16 @@ import qs.core.theme
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property color tint
     property bool selected: false
 
     signal activated()
 
-    implicitWidth: 22
-    implicitHeight: 22
+    implicitWidth: root.ui.px(22)
+    implicitHeight: root.ui.px(22)
 
     Rectangle {
         anchors.fill: parent
@@ -25,9 +28,9 @@ Item {
 
     Rectangle {
         anchors.centerIn: parent
-        width: 16
-        height: 16
-        radius: 8
+        width: root.ui.px(16)
+        height: root.ui.px(16)
+        radius: root.ui.px(8)
         color: root.tint
         border.width: 1
         border.color: Qt.rgba(0, 0, 0, 0.12)
@@ -44,9 +47,9 @@ Item {
         Rectangle {
             anchors.centerIn: parent
             visible: root.selected
-            width: 6
-            height: 6
-            radius: 3
+            width: root.ui.px(6)
+            height: root.ui.px(6)
+            radius: root.ui.px(3)
             color: "white"
         }
     }

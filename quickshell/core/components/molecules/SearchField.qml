@@ -30,6 +30,9 @@ import qs.core.components.atoms
 Surface {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property alias text: input.text
     property alias placeholder: input.placeholder
     property int debounceDelay: 10
@@ -37,7 +40,7 @@ Surface {
     property alias glyph: searchIcon.icon
     property color contentColor: Theme.colors.baseContent
     property alias fontSize: input.font.pixelSize
-    property int padding: Theme.spacing.md
+    property int padding: root.ui.spacing.md
 
     signal accepted()
     signal alternateAccepted()
@@ -49,7 +52,7 @@ Surface {
     signal removeRequested()
     signal backspacedEmpty()
 
-    implicitHeight: 42
+    implicitHeight: root.ui.px(42)
     color: "transparent"
 
     function focusInput(): void {
@@ -98,7 +101,7 @@ Surface {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.leftMargin: Theme.spacing.md
+        anchors.leftMargin: root.ui.spacing.md
         anchors.rightMargin: root.padding + root.rightInset
 
         color: root.contentColor

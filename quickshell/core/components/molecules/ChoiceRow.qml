@@ -10,6 +10,9 @@ import qs.core.components.atoms
 Surface {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string icon: ""
     property string text: ""
     property string subtitle: ""
@@ -22,9 +25,9 @@ Surface {
     signal triggered()
 
     width: parent ? parent.width : implicitWidth
-    implicitWidth: 240
-    implicitHeight: root.subtitle !== "" ? 44 : 36
-    radius: 10
+    implicitWidth: root.ui.px(240)
+    implicitHeight: root.subtitle !== "" ? root.ui.px(44) : root.ui.px(36)
+    radius: root.ui.px(10)
 
     color: hover.hovered
            ? Qt.alpha(root.contentColor, 0.1)
@@ -39,11 +42,11 @@ Surface {
         id: badge
 
         anchors.left: parent.left
-        anchors.leftMargin: Theme.spacing.sm
+        anchors.leftMargin: root.ui.spacing.sm
         anchors.verticalCenter: parent.verticalCenter
-        width: 26
-        height: 26
-        radius: 13
+        width: root.ui.px(26)
+        height: root.ui.px(26)
+        radius: root.ui.px(13)
         color: root.selected ? Theme.colors.accent : Qt.alpha(root.contentColor, 0.15)
 
         Behavior on color {
@@ -53,16 +56,16 @@ Surface {
         Icon {
             anchors.centerIn: parent
             icon: root.icon
-            size: 13
+            size: root.ui.px(13)
             color: root.selected ? Theme.glass.controlOn : root.contentColor
         }
     }
 
     Column {
         anchors.left: badge.right
-        anchors.leftMargin: Theme.spacing.sm
+        anchors.leftMargin: root.ui.spacing.sm
         anchors.right: trailing.visible ? trailing.left : parent.right
-        anchors.rightMargin: Theme.spacing.sm
+        anchors.rightMargin: root.ui.spacing.sm
         anchors.verticalCenter: parent.verticalCenter
 
         Label {
@@ -79,7 +82,7 @@ Surface {
             text: root.subtitle
             color: root.contentColor
             opacity: 0.6
-            font.pixelSize: Theme.font.small
+            font.pixelSize: root.ui.font.small
             elide: Text.ElideRight
         }
     }
@@ -89,10 +92,10 @@ Surface {
 
         visible: root.trailingIcon !== ""
         anchors.right: parent.right
-        anchors.rightMargin: Theme.spacing.sm
+        anchors.rightMargin: root.ui.spacing.sm
         anchors.verticalCenter: parent.verticalCenter
         icon: root.trailingIcon
-        size: 12
+        size: root.ui.px(12)
         color: root.contentColor
         opacity: 0.5
     }

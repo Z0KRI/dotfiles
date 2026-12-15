@@ -23,6 +23,9 @@ import qs.domain.desktop
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     signal dismissed()
 
     property int selected: MissionControl.activeIndex
@@ -71,16 +74,16 @@ Item {
     ListView {
         id: cards
 
-        x: Theme.frame.deckSide - 4
-        y: Theme.frame.deckEnd - 4
-        width: parent.width - (Theme.frame.deckSide - 4) * 2
-        height: Theme.frame.cardHeight + 10 + Theme.frame.cardLabel + 8
+        x: root.ui.frame.deckSide - root.ui.px(4)
+        y: root.ui.frame.deckEnd - root.ui.px(4)
+        width: parent.width - (root.ui.frame.deckSide - root.ui.px(4)) * 2
+        height: root.ui.frame.cardHeight + root.ui.px(10) + root.ui.frame.cardLabel + root.ui.px(8)
 
         orientation: ListView.Horizontal
-        spacing: Theme.frame.cardGap
-        leftMargin: 4
-        rightMargin: 4
-        topMargin: 4
+        spacing: root.ui.frame.cardGap
+        leftMargin: root.ui.px(4)
+        rightMargin: root.ui.px(4)
+        topMargin: root.ui.px(4)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         currentIndex: -1
@@ -106,12 +109,12 @@ Item {
 
                 readonly property int count: card.modelData.windows.length
                 readonly property real each: windows.count > 0
-                    ? Math.min(74, (Theme.frame.cardHeight - 20 - (windows.count - 1) * 8) / windows.count)
+                    ? Math.min(root.ui.px(74), (root.ui.frame.cardHeight - root.ui.px(20) - (windows.count - 1) * root.ui.px(8)) / windows.count)
                     : 0
 
                 anchors.centerIn: parent
-                width: parent.width - 20
-                spacing: 8
+                width: parent.width - root.ui.px(20)
+                spacing: root.ui.px(8)
 
                 Repeater {
                     model: card.modelData.windows
@@ -123,7 +126,7 @@ Item {
 
                         width: windows.width
                         height: windows.each
-                        radius: 6
+                        radius: root.ui.px(6)
                         color: Qt.rgba(0.05, 0.06, 0.08, 0.94)
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.08)
@@ -134,13 +137,13 @@ Item {
 
                         Column {
                             anchors.centerIn: parent
-                            spacing: 4
+                            spacing: root.ui.px(4)
 
                             IconImage {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 visible: mini.iconPath !== ""
                                 source: mini.iconPath
-                                implicitSize: Math.min(24, mini.height - 22)
+                                implicitSize: Math.min(root.ui.px(24), mini.height - root.ui.px(22))
                                 asynchronous: true
                             }
 
@@ -148,7 +151,7 @@ Item {
                             Rectangle {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 visible: mini.iconPath === ""
-                                width: Math.min(24, mini.height - 22)
+                                width: Math.min(root.ui.px(24), mini.height - root.ui.px(22))
                                 height: width
                                 radius: width / 2
                                 color: Qt.rgba(1, 1, 1, 0.16)
@@ -157,7 +160,7 @@ Item {
                                     anchors.centerIn: parent
                                     text: mini.modelData.name.charAt(0).toUpperCase()
                                     color: Theme.glass.content
-                                    font.pixelSize: 11
+                                    font.pixelSize: root.ui.text(11)
                                     font.weight: Font.Bold
                                 }
                             }
@@ -166,11 +169,11 @@ Item {
                                 id: appName
 
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                visible: mini.height >= 40
-                                width: Math.min(appName.implicitWidth, windows.width - 12)
+                                visible: mini.height >= root.ui.px(40)
+                                width: Math.min(appName.implicitWidth, windows.width - root.ui.px(12))
                                 text: mini.modelData.name
                                 color: Theme.glass.contentMuted
-                                font.pixelSize: 10
+                                font.pixelSize: root.ui.text(10)
                                 elide: Text.ElideRight
                             }
                         }

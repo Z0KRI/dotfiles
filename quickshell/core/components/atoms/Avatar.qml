@@ -6,15 +6,19 @@
 // por eso el fondo es un Rectangle hijo.
 
 import QtQuick
+import qs.core.theme
 import Quickshell.Widgets
 
 ClippingRectangle {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string source: ""
     property string name: ""
     property string fallbackIcon: ""
-    property int size: 36
+    property int size: root.ui.px(36)
 
     implicitWidth: root.size
     implicitHeight: root.size

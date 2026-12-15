@@ -16,6 +16,9 @@ import qs.core.theme
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property real value: 0          // de 0 a 1
     property bool seekable: false
 
@@ -33,7 +36,7 @@ Item {
 
     onValueChanged: root.held = -1
 
-    implicitHeight: 12
+    implicitHeight: root.ui.px(12)
 
     Rectangle {
         id: track
@@ -42,7 +45,7 @@ Item {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
 
-        height: 3
+        height: root.ui.px(3)
         radius: height / 2
         color: root.trackColor
 
@@ -64,7 +67,7 @@ Item {
     Rectangle {
         id: knob
 
-        readonly property int size: root.scrubbing ? 12 : 9
+        readonly property int size: root.scrubbing ? root.ui.px(12) : root.ui.px(9)
 
         anchors.verticalCenter: parent.verticalCenter
         x: Math.round(track.width * root.shown - width / 2)
@@ -91,8 +94,8 @@ Item {
 
         // Un poco más alto que la pista: atinarle a 3 px es difícil.
         anchors.fill: parent
-        anchors.topMargin: -6
-        anchors.bottomMargin: -6
+        anchors.topMargin: -root.ui.px(6)
+        anchors.bottomMargin: -root.ui.px(6)
 
         enabled: root.seekable
         cursorShape: root.seekable ? Qt.PointingHandCursor : Qt.ArrowCursor

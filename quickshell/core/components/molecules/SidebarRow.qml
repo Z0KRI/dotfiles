@@ -8,6 +8,9 @@ import qs.core.components.atoms
 Rectangle {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string icon: ""
     property color tint: Theme.colors.accent
     property string iconFamily: Theme.font.icon
@@ -17,9 +20,9 @@ Rectangle {
     signal activated()
 
     width: parent ? parent.width : implicitWidth
-    implicitWidth: 200
-    implicitHeight: 30
-    radius: 7
+    implicitWidth: root.ui.px(200)
+    implicitHeight: root.ui.px(30)
+    radius: root.ui.px(7)
 
     // "Apagado" es el mismo color con alfa 0: así la transición no pasa por negro.
     color: {
@@ -38,9 +41,9 @@ Rectangle {
         id: tile
 
         anchors.left: parent.left
-        anchors.leftMargin: 7
+        anchors.leftMargin: root.ui.px(7)
         anchors.verticalCenter: parent.verticalCenter
-        size: 20
+        size: root.ui.px(20)
         icon: root.icon
         tint: root.tint
         fontFamily: root.iconFamily
@@ -48,14 +51,14 @@ Rectangle {
 
     Label {
         anchors.left: tile.right
-        anchors.leftMargin: 9
+        anchors.leftMargin: root.ui.px(9)
         anchors.right: parent.right
-        anchors.rightMargin: 8
+        anchors.rightMargin: root.ui.px(8)
         anchors.verticalCenter: parent.verticalCenter
 
         text: root.text
         color: root.selected ? "white" : Theme.window.text
-        font.pixelSize: Theme.window.fontBody
+        font.pixelSize: root.ui.window.fontBody
         font.weight: root.selected ? Font.Medium : Font.Normal
     }
 

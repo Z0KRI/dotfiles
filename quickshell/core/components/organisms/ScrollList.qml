@@ -18,14 +18,17 @@ import qs.core.theme
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     default property alias content: column.data
     property alias spacing: column.spacing
 
-    property int maxHeight: Theme.frame.drawerMaxList
+    property int maxHeight: root.ui.frame.drawerMaxList
     property color contentColor: Theme.glass.content
 
     width: parent ? parent.width : implicitWidth
-    implicitWidth: 240
+    implicitWidth: root.ui.px(240)
     implicitHeight: Math.min(column.implicitHeight, root.maxHeight)
 
     // Al volver a la página, la lista empieza arriba.
@@ -52,7 +55,7 @@ Item {
             id: column
 
             width: flick.width
-            spacing: 2
+            spacing: root.ui.px(2)
         }
     }
 
@@ -61,8 +64,8 @@ Item {
         visible: flick.contentHeight > flick.height
         x: root.width - width
         y: flick.visibleArea.yPosition * flick.height
-        width: 3
-        height: Math.max(24, flick.visibleArea.heightRatio * flick.height)
+        width: root.ui.px(3)
+        height: Math.max(root.ui.px(24), flick.visibleArea.heightRatio * flick.height)
         radius: width / 2
         color: root.contentColor
         opacity: flick.moving ? 0.45 : 0

@@ -66,7 +66,7 @@ SettingsPage {
             title: "Servicio"
 
             Row {
-                spacing: 4
+                spacing: root.ui.px(4)
 
                 Repeater {
                     model: EthernetControl.services
@@ -130,7 +130,7 @@ SettingsPage {
                     text: field.modelData.value !== "" ? field.modelData.value : field.modelData.hint
                     color: Theme.window.textMuted
                     opacity: field.modelData.value !== "" ? 1 : 0.55
-                    font.pixelSize: Theme.window.fontBody
+                    font.pixelSize: root.ui.window.fontBody
                 }
             }
         }
@@ -145,7 +145,7 @@ SettingsPage {
         Row {
             id: actions
 
-            spacing: 8
+            spacing: root.ui.px(8)
 
             PushButton {
                 text: "Eliminar servicio…"

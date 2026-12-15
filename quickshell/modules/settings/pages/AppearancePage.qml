@@ -27,10 +27,10 @@ SettingsPage {
 
         SettingsRow {
             title: "Apariencia"
-            implicitHeight: 96
+            implicitHeight: root.ui.px(96)
 
             Row {
-                spacing: 6
+                spacing: root.ui.px(6)
 
                 AppearanceOption {
                     look: "light"
@@ -60,7 +60,7 @@ SettingsPage {
             subtitle: root.accentNames[Appearance.accent] ?? ""
 
             Row {
-                spacing: 4
+                spacing: root.ui.px(4)
 
                 Repeater {
                     model: Appearance.accentIds
@@ -95,7 +95,7 @@ SettingsPage {
                 : Wallpapers.list.length + (Wallpapers.list.length === 1 ? " fondo" : " fondos")
 
             Row {
-                spacing: 6
+                spacing: root.ui.px(6)
 
                 PushButton {
                     text: "Abrir la carpeta"
@@ -121,12 +121,12 @@ SettingsPage {
         // Vista previa: un "fondo de pantalla" y una barra lateral encima.
         Item {
             width: parent.width
-            height: 92
+            height: root.ui.px(92)
 
             Rectangle {
                 anchors.fill: parent
-                anchors.margins: 12
-                radius: 9
+                anchors.margins: root.ui.px(12)
+                radius: root.ui.px(9)
 
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
@@ -138,19 +138,19 @@ SettingsPage {
                 // Unos círculos para que se note la transparencia.
                 Rectangle {
                     x: parent.width * 0.18
-                    y: -10
-                    width: 70
-                    height: 70
-                    radius: 35
+                    y: -root.ui.px(10)
+                    width: root.ui.px(70)
+                    height: root.ui.px(70)
+                    radius: root.ui.px(35)
                     color: Qt.rgba(1, 1, 1, 0.35)
                 }
 
                 Rectangle {
                     x: parent.width * 0.62
-                    y: 30
-                    width: 54
-                    height: 54
-                    radius: 27
+                    y: root.ui.px(30)
+                    width: root.ui.px(54)
+                    height: root.ui.px(54)
+                    radius: root.ui.px(27)
                     color: Qt.rgba(0, 0, 0, 0.25)
                 }
 
@@ -159,14 +159,14 @@ SettingsPage {
                     anchors.left: parent.left
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    width: 170
-                    radius: 9
+                    width: root.ui.px(170)
+                    radius: root.ui.px(9)
                     color: Theme.window.sidebar
 
                     Column {
-                        x: 12
+                        x: root.ui.px(12)
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 6
+                        spacing: root.ui.px(6)
 
                         Repeater {
                             model: [
@@ -179,12 +179,12 @@ SettingsPage {
 
                                 required property var modelData
 
-                                spacing: 8
+                                spacing: root.ui.px(8)
 
                                 Icon {
                                     anchors.verticalCenter: parent.verticalCenter
                                     icon: sample.modelData.glyph
-                                    size: 13
+                                    size: root.ui.px(13)
                                     color: Theme.window.text
                                 }
 
@@ -192,7 +192,7 @@ SettingsPage {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: sample.modelData.text
                                     color: Theme.window.text
-                                    font.pixelSize: Theme.window.fontBody
+                                    font.pixelSize: root.ui.window.fontBody
                                 }
                             }
                         }
@@ -205,7 +205,7 @@ SettingsPage {
             title: "Vidrio"
 
             KnobSlider {
-                implicitWidth: 300
+                implicitWidth: root.ui.px(300)
                 value: Appearance.glass
                 ticks: 5
                 minLabel: "Transparente"

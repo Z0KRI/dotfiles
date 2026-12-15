@@ -17,6 +17,7 @@
 // (PeekWidth).
 
 import QtQuick
+import qs.domain.island
 import qs.core.theme
 import qs.core.components.molecules
 import qs.core.utils
@@ -25,13 +26,18 @@ import qs.domain.phone
 IslandOccupant {
     id: root
 
+    // Las medidas del monitor donde sale la isla (el enfocado). El ocupante
+    // pide su tamaño antes de que exista la vista, así que no puede leerlo de
+    // una ventana (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metricsFor(IslandState.screenName)
+
     name: "phone"
     priority: 70
 
     ephemeral: true
     timeout: 3200
 
-    contentHeight: Theme.island.closedHeight
+    contentHeight: root.ui.island.closedHeight
 
     // El iPhone del aviso, tal como estaba al llegar.
     property var phone: null
@@ -76,6 +82,7 @@ IslandOccupant {
 
     PeekWidth {
         id: measure
+        ui: root.ui
         title: root.title
         detailText: root.detailText
         hasDetailIcon: root.detailIcon !== ""

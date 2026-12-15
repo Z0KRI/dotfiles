@@ -9,6 +9,7 @@
 // texto con la misma cuenta (PeekWidth).
 
 import QtQuick
+import qs.domain.island
 import qs.core.theme
 import qs.core.components.molecules
 import qs.core.utils
@@ -17,13 +18,18 @@ import qs.domain.airpods
 IslandOccupant {
     id: root
 
+    // Las medidas del monitor donde sale la isla (el enfocado). El ocupante
+    // pide su tamaño antes de que exista la vista, así que no puede leerlo de
+    // una ventana (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metricsFor(IslandState.screenName)
+
     name: "airpods"
     priority: 70
 
     ephemeral: true
     timeout: 3200
 
-    contentHeight: Theme.island.closedHeight
+    contentHeight: root.ui.island.closedHeight
 
     // Qué enseña a la derecha: "battery" al conectarse, "mode" al cambiar de
     // modo.
@@ -110,6 +116,7 @@ IslandOccupant {
 
     PeekWidth {
         id: measure
+        ui: root.ui
         title: AirPods.name
         detailText: root.detailText
         hasDetailIcon: root.detailIcon !== ""

@@ -15,17 +15,20 @@ import qs.core.theme
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     default property alias content: column.data
 
     property bool shown: false
-    property int cardWidth: 360
+    property int cardWidth: root.ui.px(360)
     // Una hoja con grupos adentro (los detalles de una red) usa el color del
     // fondo de la ventana, para que los grupos se distingan de la tarjeta.
     property color cardColor: Theme.window.group
     // El aire entre la tarjeta y lo de adentro. Con 0, lo de adentro llega a
     // los bordes (una hoja con su propia barra lateral); la tarjeta recorta
     // sus esquinas redondeadas.
-    property int padding: 20
+    property int padding: root.ui.px(20)
 
     signal returnPressed()
     signal escapePressed()
@@ -65,7 +68,7 @@ Item {
         anchors.centerIn: parent
         width: root.cardWidth
         height: column.implicitHeight + root.padding * 2
-        radius: 16
+        radius: root.ui.px(16)
         color: root.cardColor
         border.width: 1
         border.color: Theme.window.groupBorder
@@ -88,7 +91,7 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.margins: root.padding
-            spacing: 10
+            spacing: root.ui.px(10)
         }
     }
 

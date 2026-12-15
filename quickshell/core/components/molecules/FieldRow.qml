@@ -17,7 +17,7 @@ SettingsRow {
     property string text: ""
     property string placeholder: ""
     property bool editable: true
-    property int fieldWidth: 200
+    property int fieldWidth: root.ui.px(200)
 
     signal edited(string text)
 
@@ -26,13 +26,13 @@ SettingsRow {
 
         // Va dentro del RowLayout de la fila: el tamaño se pide así.
         Layout.preferredWidth: root.fieldWidth
-        Layout.preferredHeight: 24
+        Layout.preferredHeight: root.ui.px(24)
 
         text: root.text
         placeholder: root.editable ? root.placeholder : ""
         readOnly: !root.editable
         color: root.editable ? Theme.window.text : Theme.window.textMuted
-        font.pixelSize: Theme.window.fontBody
+        font.pixelSize: root.ui.window.fontBody
         horizontalAlignment: TextInput.AlignRight
         inputMethodHints: Qt.ImhNoPredictiveText
 

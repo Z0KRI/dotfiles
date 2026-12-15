@@ -8,6 +8,9 @@ import qs.core.components.atoms
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property real value: 0
     property string leadingIcon: ""
     property string trailingIcon: ""
@@ -17,8 +20,8 @@ Item {
     signal moved(real value)
     signal actionClicked()
 
-    implicitWidth: 280
-    implicitHeight: 24
+    implicitWidth: root.ui.px(280)
+    implicitHeight: root.ui.px(24)
 
     // Mientras arrastras, se muestra tu posición, no la del sistema.
     property real dragValue: 0
@@ -35,7 +38,7 @@ Item {
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         icon: root.leadingIcon
-        size: 13
+        size: root.ui.px(13)
         color: Theme.glass.content
     }
 
@@ -58,7 +61,7 @@ Item {
         Icon {
             anchors.centerIn: parent
             icon: root.actionIcon
-            size: 13
+            size: root.ui.px(13)
             color: Theme.glass.content
         }
 
@@ -77,19 +80,19 @@ Item {
 
         visible: root.trailingIcon !== ""
         anchors.right: action.visible ? action.left : parent.right
-        anchors.rightMargin: action.visible ? 10 : 0
+        anchors.rightMargin: action.visible ? root.ui.px(10) : 0
         anchors.verticalCenter: parent.verticalCenter
         icon: root.trailingIcon
-        size: 17
+        size: root.ui.px(17)
         color: Theme.glass.content
     }
 
     // Zona de la pista; también es la que recibe el mouse.
     Item {
         anchors.left: leading.visible ? leading.right : parent.left
-        anchors.leftMargin: leading.visible ? 10 : 0
+        anchors.leftMargin: leading.visible ? root.ui.px(10) : 0
         anchors.right: trailing.visible ? trailing.left : (action.visible ? action.left : parent.right)
-        anchors.rightMargin: (trailing.visible || action.visible) ? 10 : 0
+        anchors.rightMargin: (trailing.visible || action.visible) ? root.ui.px(10) : 0
         anchors.top: parent.top
         anchors.bottom: parent.bottom
 
@@ -97,7 +100,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width
             // Al tocarla engrosa un poco, como en macOS.
-            height: mouse.pressed ? 8 : 5
+            height: mouse.pressed ? root.ui.px(8) : root.ui.px(5)
             radius: height / 2
             color: Theme.glass.track
 

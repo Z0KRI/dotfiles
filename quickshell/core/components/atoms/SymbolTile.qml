@@ -11,9 +11,12 @@ import qs.core.theme
 Rectangle {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string icon: ""
     property color tint: Theme.colors.accent
-    property int size: 20
+    property int size: root.ui.px(20)
     property string fontFamily: Theme.font.icon
     property real iconScale: 0.6
 

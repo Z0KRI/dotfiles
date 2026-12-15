@@ -52,13 +52,13 @@ SettingsPage {
             Icon {
                 visible: !(WifiControl.current?.open ?? true)
                 icon: Theme.systemIcons.lock
-                size: 13
+                size: root.ui.px(13)
                 color: Theme.window.text
             }
 
             Icon {
                 icon: Theme.systemIcons.wifi[WifiControl.current?.level ?? "none"]
-                size: 15
+                size: root.ui.px(15)
                 color: Theme.window.text
             }
 
@@ -99,7 +99,7 @@ SettingsPage {
     Column {
         visible: WifiControl.powered
         width: parent.width
-        spacing: 7
+        spacing: root.ui.px(7)
 
         Item {
             width: parent.width
@@ -108,21 +108,21 @@ SettingsPage {
             Label {
                 id: othersTitle
 
-                leftPadding: 4
+                leftPadding: root.ui.px(4)
                 text: "Otras redes"
                 color: Theme.window.text
-                font.pixelSize: Theme.window.fontBody
+                font.pixelSize: root.ui.window.fontBody
                 font.weight: Font.DemiBold
             }
 
             // La ruedita de macOS: gira mientras se buscan redes.
             Icon {
                 anchors.right: parent.right
-                anchors.rightMargin: 12
+                anchors.rightMargin: root.ui.px(12)
                 anchors.verticalCenter: parent.verticalCenter
                 visible: WifiControl.scanning
                 icon: Theme.systemIcons.spinner
-                size: 14
+                size: root.ui.px(14)
                 color: Theme.window.textMuted
 
                 RotationAnimation on rotation {

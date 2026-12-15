@@ -13,6 +13,9 @@ import qs.domain.system
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     readonly property string query: search.text
     readonly property var results: SettingsCatalog.search(root.query)
     readonly property bool searching: root.query.trim() !== ""
@@ -32,8 +35,8 @@ Item {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: 12
-        anchors.rightMargin: 12
+        anchors.leftMargin: root.ui.px(12)
+        anchors.rightMargin: root.ui.px(12)
 
         onAccepted: {
             if (root.results.length > 0)
@@ -45,14 +48,14 @@ Item {
         id: list
 
         anchors.top: search.bottom
-        anchors.topMargin: 12
+        anchors.topMargin: root.ui.px(12)
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.leftMargin: 10
-        anchors.rightMargin: 10
+        anchors.leftMargin: root.ui.px(10)
+        anchors.rightMargin: root.ui.px(10)
 
-        contentHeight: column.implicitHeight + 12
+        contentHeight: column.implicitHeight + root.ui.px(12)
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
@@ -60,32 +63,32 @@ Item {
             id: column
 
             width: list.width
-            spacing: 12
+            spacing: root.ui.px(12)
 
             // ── Perfil: tu usuario y el equipo. Lleva a "Acerca de". ──
             Rectangle {
                 visible: !root.searching
                 width: parent.width
-                height: 50
-                radius: 8
+                height: root.ui.px(50)
+                radius: root.ui.px(8)
                 color: profileHover.hovered ? Theme.window.hover : "transparent"
 
                 Avatar {
                     id: avatar
 
                     anchors.left: parent.left
-                    anchors.leftMargin: 6
+                    anchors.leftMargin: root.ui.px(6)
                     anchors.verticalCenter: parent.verticalCenter
-                    size: 34
+                    size: root.ui.px(34)
                     name: AboutThisComputer.userName
                     source: "file://" + Quickshell.env("HOME") + "/.face"
                 }
 
                 Column {
                     anchors.left: avatar.right
-                    anchors.leftMargin: 9
+                    anchors.leftMargin: root.ui.px(9)
                     anchors.right: parent.right
-                    anchors.rightMargin: 6
+                    anchors.rightMargin: root.ui.px(6)
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 1
 
@@ -93,7 +96,7 @@ Item {
                         width: parent.width
                         text: AboutThisComputer.userName
                         color: Theme.window.text
-                        font.pixelSize: Theme.window.fontBody
+                        font.pixelSize: root.ui.window.fontBody
                         font.weight: Font.DemiBold
                     }
 
@@ -103,7 +106,7 @@ Item {
                             ? AboutThisComputer.system + " · " + AboutThisComputer.hostName
                             : AboutThisComputer.system
                         color: Theme.window.textMuted
-                        font.pixelSize: Theme.window.fontCaption
+                        font.pixelSize: root.ui.window.fontCaption
                     }
                 }
 
@@ -168,11 +171,11 @@ Item {
                 Label {
                     visible: root.results.length === 0
                     width: parent.width
-                    topPadding: 8
+                    topPadding: root.ui.px(8)
                     horizontalAlignment: Text.AlignHCenter
                     text: "Sin resultados"
                     color: Theme.window.textMuted
-                    font.pixelSize: Theme.window.fontBody
+                    font.pixelSize: root.ui.window.fontBody
                 }
             }
         }

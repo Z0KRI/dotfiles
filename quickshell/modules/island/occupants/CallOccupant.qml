@@ -11,6 +11,7 @@
 // suena es otra cosa: la tarjeta de la notificación, con prioridad 120.
 
 import QtQuick
+import qs.domain.island
 import qs.core.theme
 import qs.core.components.atoms
 import qs.core.components.molecules
@@ -19,6 +20,11 @@ import qs.domain.phone
 IslandOccupant {
     id: root
 
+    // Las medidas del monitor donde sale la isla (el enfocado). El ocupante
+    // pide su tamaño antes de que exista la vista, así que no puede leerlo de
+    // una ventana (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metricsFor(IslandState.screenName)
+
     name: "call"
     priority: 75
 
@@ -26,14 +32,14 @@ IslandOccupant {
 
     // El cuerpo más las dos alas: si cambian las alas (Theme.island), el
     // cuerpo se queda igual.
-    contentWidth: 198 + Theme.island.closedTopRadius * 2
-    contentHeight: Theme.island.closedHeight
+    contentWidth: root.ui.px(198) + root.ui.island.closedTopRadius * 2
+    contentHeight: root.ui.island.closedHeight
 
     expandable: true
     expandOnHover: true
-    expandedWidth: Theme.island.openWidth
+    expandedWidth: root.ui.island.openWidth
     // Debajo de las alas quedan 149 px, como antes del marco.
-    expandedHeight: 149 + Theme.island.openTopRadius
+    expandedHeight: root.ui.px(149) + root.ui.island.openTopRadius
 
     readonly property color green: Theme.island.callGreen
 
@@ -81,22 +87,22 @@ IslandOccupant {
                 id: phone
 
                 anchors.left: parent.left
-                anchors.leftMargin: 12
+                anchors.leftMargin: root.ui.px(12)
                 anchors.verticalCenter: parent.verticalCenter
 
                 icon: Theme.systemIcons.call.phone
-                size: 14
+                size: root.ui.px(14)
                 color: root.green
             }
 
             Label {
                 anchors.left: phone.right
-                anchors.leftMargin: 7
+                anchors.leftMargin: root.ui.px(7)
                 anchors.verticalCenter: parent.verticalCenter
 
                 text: root.clock
                 color: root.green
-                font.pixelSize: 13
+                font.pixelSize: root.ui.text(13)
                 font.weight: Font.DemiBold
                 font.features: { "tnum": 1 }
             }
@@ -106,20 +112,20 @@ IslandOccupant {
             Icon {
                 visible: Calls.muted
                 anchors.right: parent.right
-                anchors.rightMargin: 12
+                anchors.rightMargin: root.ui.px(12)
                 anchors.verticalCenter: parent.verticalCenter
 
                 icon: Theme.systemIcons.call.micOff
-                size: 13
+                size: root.ui.px(13)
                 color: "#ff9f0a"
             }
 
             Row {
                 visible: !Calls.muted
                 anchors.right: parent.right
-                anchors.rightMargin: 12
+                anchors.rightMargin: root.ui.px(12)
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 3
+                spacing: root.ui.px(3)
 
                 Repeater {
                     model: 7
@@ -132,9 +138,9 @@ IslandOccupant {
                         // Sin valor inicial: la animación es su única fuente.
                         property real level
 
-                        width: 3
-                        height: 3
-                        radius: 1.5
+                        width: root.ui.px(3)
+                        height: root.ui.px(3)
+                        radius: root.ui.px(1.5)
                         color: "#ffd60a"
                         opacity: 0.35 + dot.level * 0.65
 
@@ -157,10 +163,10 @@ IslandOccupant {
     expandedView: Component {
         Item {
             anchors.fill: parent
-            anchors.topMargin: Theme.island.openTopRadius
-            anchors.leftMargin: 26
-            anchors.rightMargin: 26
-            anchors.bottomMargin: 20
+            anchors.topMargin: root.ui.island.openTopRadius
+            anchors.leftMargin: root.ui.px(26)
+            anchors.rightMargin: root.ui.px(26)
+            anchors.bottomMargin: root.ui.px(20)
 
             // La inicial en un círculo, como el iPhone sin foto del contacto.
             // Si solo hay número, la silueta de una persona.
@@ -170,23 +176,23 @@ IslandOccupant {
                 anchors.left: parent.left
                 anchors.top: parent.top
 
-                size: 54
+                size: root.ui.px(54)
                 name: Calls.looksLikeNumber(Calls.name) ? "" : Calls.name
                 fallbackIcon: Theme.systemIcons.user
             }
 
             Column {
                 anchors.left: avatar.right
-                anchors.leftMargin: 14
+                anchors.leftMargin: root.ui.px(14)
                 anchors.right: parent.right
                 anchors.verticalCenter: avatar.verticalCenter
-                spacing: 2
+                spacing: root.ui.px(2)
 
                 Label {
                     width: parent.width
                     text: Calls.name
                     color: Theme.island.fg
-                    font.pixelSize: 17
+                    font.pixelSize: root.ui.text(17)
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
@@ -195,7 +201,7 @@ IslandOccupant {
                     width: parent.width
                     text: root.clock
                     color: Theme.island.muted
-                    font.pixelSize: 13
+                    font.pixelSize: root.ui.text(13)
                     font.features: { "tnum": 1 }
                 }
             }

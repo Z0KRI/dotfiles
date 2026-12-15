@@ -9,6 +9,9 @@ import qs.core.components.atoms
 Surface {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string icon: ""
     property string text: ""
     property string shortcut: ""
@@ -22,9 +25,9 @@ Surface {
 
     // En una lista vertical, ocupa todo el ancho por defecto.
     width: parent ? parent.width : implicitWidth
-    implicitHeight: 26
-    implicitWidth: layout.implicitWidth + Theme.spacing.sm * 2
-    radius: 6
+    implicitHeight: root.ui.px(26)
+    implicitWidth: layout.implicitWidth + root.ui.spacing.sm * 2
+    radius: root.ui.px(6)
 
     color: root.enabled && hover.hovered
            ? Theme.colors.accent
@@ -37,20 +40,20 @@ Surface {
         id: layout
 
         anchors.fill: parent
-        anchors.leftMargin: Theme.spacing.sm
-        anchors.rightMargin: Theme.spacing.sm
-        spacing: Theme.spacing.sm
+        anchors.leftMargin: root.ui.spacing.sm
+        anchors.rightMargin: root.ui.spacing.sm
+        spacing: root.ui.spacing.sm
 
         // Columna fija para el ícono: los textos quedan alineados
         // aunque alguna opción no tenga ícono.
         Item {
-            Layout.preferredWidth: 16
-            Layout.preferredHeight: 16
+            Layout.preferredWidth: root.ui.px(16)
+            Layout.preferredHeight: root.ui.px(16)
 
             Icon {
                 anchors.centerIn: parent
                 icon: root.icon
-                size: 14
+                size: root.ui.px(14)
                 color: root.contentColor
                 visible: root.icon !== ""
             }
@@ -66,8 +69,8 @@ Surface {
         // Insignia en forma de cápsula.
         Surface {
             visible: root.badge !== ""
-            implicitHeight: 18
-            implicitWidth: badgeLabel.implicitWidth + 12
+            implicitHeight: root.ui.px(18)
+            implicitWidth: badgeLabel.implicitWidth + root.ui.px(12)
             radius: height / 2
             color: Theme.glass.hover
 
@@ -76,7 +79,7 @@ Surface {
                 anchors.centerIn: parent
                 text: root.badge
                 color: root.contentColor
-                font.pixelSize: 11
+                font.pixelSize: root.ui.text(11)
             }
         }
 

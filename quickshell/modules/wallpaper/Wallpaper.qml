@@ -58,21 +58,24 @@ Scope {
     DrawerWindow {
         id: drawer
 
+        // Sale en el monitor enfocado: sus medidas son las de ese monitor.
+        ui: Theme.metricsFor(BarVisibility.focusedScreenName)
+
         namespace: "z0-wallpapers"
         attach: "bottom"
         open: Wallpapers.shown
 
         // Cuántas tarjetas caben a lo ancho, con aire a los lados. Con más
         // fondos que eso, el cajón se desplaza de lado (rueda o flechas).
-        readonly property int fits: Theme.deckFits(drawer.width, 160)
+        readonly property int fits: drawer.ui.deckFits(drawer.width, 160)
 
         bodyWidth: Wallpapers.empty
             ? 560
-            : Theme.deckWidth(Math.min(Wallpapers.list.length, drawer.fits))
-        bodyHeight: Theme.frame.deckHeight
-        closedWidth: Theme.frame.deckClosedWidth
+            : drawer.ui.deckWidth(Math.min(Wallpapers.list.length, drawer.fits))
+        bodyHeight: drawer.ui.frame.deckHeight
+        closedWidth: drawer.ui.frame.deckClosedWidth
 
-        bottomInset: BarVisibility.focusedFramed ? Theme.frame.thickness : 0
+        bottomInset: BarVisibility.focusedFramed ? drawer.ui.frame.thickness : 0
 
         onDismissed: Wallpapers.close()
 

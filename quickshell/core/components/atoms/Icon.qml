@@ -16,8 +16,11 @@ import qs.core.theme
 Text {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string icon: ""
-    property int size: 32
+    property int size: root.ui.px(32)
     property int ink: 0
 
     text: root.icon
@@ -34,7 +37,7 @@ Text {
     FontMetrics {
         id: probe
         font.family: root.font.family
-        font.pixelSize: 100
+        font.pixelSize: 100   // solo para medir el glifo: no se escala
     }
 
     readonly property real inkPixelSize: {

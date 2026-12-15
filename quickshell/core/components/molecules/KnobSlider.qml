@@ -12,6 +12,9 @@ import qs.core.components.atoms
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property real value: 0
     property string leadingIcon: ""
     property string trailingIcon: ""
@@ -23,11 +26,11 @@ Item {
     signal moved(real value)
     signal released()
 
-    readonly property int knobSize: 18
+    readonly property int knobSize: root.ui.px(18)
     readonly property bool hasLabels: root.minLabel !== "" || root.maxLabel !== ""
 
-    implicitWidth: 240
-    implicitHeight: root.hasLabels ? 38 : 22
+    implicitWidth: root.ui.px(240)
+    implicitHeight: root.hasLabels ? root.ui.px(38) : root.ui.px(22)
 
     property real dragValue: 0
     readonly property real shownValue: mouse.pressed ? root.dragValue : root.value
@@ -43,7 +46,7 @@ Item {
         anchors.left: parent.left
         anchors.verticalCenter: rail.verticalCenter
         icon: root.leadingIcon
-        size: 13
+        size: root.ui.px(13)
         color: Theme.window.textMuted
     }
 
@@ -54,7 +57,7 @@ Item {
         anchors.right: parent.right
         anchors.verticalCenter: rail.verticalCenter
         icon: root.trailingIcon
-        size: 16
+        size: root.ui.px(16)
         color: Theme.window.textMuted
     }
 
@@ -64,11 +67,11 @@ Item {
         id: rail
 
         anchors.left: leading.visible ? leading.right : parent.left
-        anchors.leftMargin: leading.visible ? 8 : 0
+        anchors.leftMargin: leading.visible ? root.ui.px(8) : 0
         anchors.right: trailing.visible ? trailing.left : parent.right
-        anchors.rightMargin: trailing.visible ? 8 : 0
+        anchors.rightMargin: trailing.visible ? root.ui.px(8) : 0
         anchors.top: parent.top
-        height: 22
+        height: root.ui.px(22)
 
         readonly property real usable: width - root.knobSize
 
@@ -78,8 +81,8 @@ Item {
             x: root.knobSize / 2
             width: rail.usable
             anchors.verticalCenter: parent.verticalCenter
-            height: 4
-            radius: 2
+            height: root.ui.px(4)
+            radius: root.ui.px(2)
             color: Theme.window.track
 
             Rectangle {
@@ -98,9 +101,9 @@ Item {
 
                 x: root.knobSize / 2 + rail.usable * index / Math.max(1, root.ticks - 1) - 1
                 anchors.top: track.bottom
-                anchors.topMargin: 4
-                width: 2
-                height: 4
+                anchors.topMargin: root.ui.px(4)
+                width: root.ui.px(2)
+                height: root.ui.px(4)
                 radius: 1
                 color: Theme.window.track
             }
@@ -177,7 +180,7 @@ Item {
         anchors.bottom: parent.bottom
         text: root.minLabel
         color: Theme.window.textMuted
-        font.pixelSize: Theme.window.fontCaption
+        font.pixelSize: root.ui.window.fontCaption
     }
 
     Label {
@@ -186,6 +189,6 @@ Item {
         anchors.bottom: parent.bottom
         text: root.maxLabel
         color: Theme.window.textMuted
-        font.pixelSize: Theme.window.fontCaption
+        font.pixelSize: root.ui.window.fontCaption
     }
 }

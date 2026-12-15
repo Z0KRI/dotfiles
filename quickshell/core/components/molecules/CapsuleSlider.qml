@@ -8,6 +8,9 @@ import qs.core.components.atoms
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     // Valor de 0 a 1.
     property real value: 0
     property string icon: ""
@@ -16,8 +19,8 @@ Item {
     // Se emite al arrastrar, hacer clic o usar la rueda.
     signal moved(real value)
 
-    implicitWidth: 240
-    implicitHeight: 28
+    implicitWidth: root.ui.px(240)
+    implicitHeight: root.ui.px(28)
 
     // Mientras arrastras, se muestra tu posición, no la del sistema.
     property real dragValue: 0
@@ -62,7 +65,7 @@ Item {
             x: (parent.height - width) / 2
             visible: root.icon !== ""
             icon: root.icon
-            size: 14
+            size: root.ui.px(14)
             color: Theme.colors.base800
         }
     }

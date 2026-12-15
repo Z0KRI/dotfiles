@@ -24,6 +24,9 @@ import qs.core.components.atoms
 Column {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string header: ""
     property var values: []
     property var fallback: []
@@ -54,21 +57,21 @@ Column {
     }
 
     width: parent ? parent.width : implicitWidth
-    spacing: 7
+    spacing: root.ui.px(7)
 
     Label {
         visible: root.header !== ""
-        leftPadding: 4
+        leftPadding: root.ui.px(4)
         text: root.header
         color: Theme.window.text
-        font.pixelSize: Theme.window.fontBody
+        font.pixelSize: root.ui.window.fontBody
         font.weight: Font.DemiBold
     }
 
     ClippingRectangle {
         width: parent.width
         height: body.implicitHeight
-        radius: Theme.window.radius
+        radius: root.ui.window.radius
         color: Theme.window.group
         border.width: 1
         border.color: Theme.window.groupBorder
@@ -94,19 +97,19 @@ Column {
                     }
 
                     width: body.width
-                    height: 28
+                    height: root.ui.px(28)
                     color: field.activeFocus ? Theme.window.hover : "transparent"
 
                     TextField {
                         id: field
 
                         anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
+                        anchors.leftMargin: root.ui.px(12)
+                        anchors.rightMargin: root.ui.px(12)
 
                         placeholder: root.placeholder
                         color: Theme.window.text
-                        font.pixelSize: Theme.window.fontBody
+                        font.pixelSize: root.ui.window.fontBody
 
                         // El texto se pone a mano y no con un enlace: al
                         // escribir, el enlace se rompería. Se vuelve a poner
@@ -150,14 +153,14 @@ Column {
                     required property var modelData
 
                     width: body.width
-                    height: 28
+                    height: root.ui.px(28)
 
                     Label {
-                        x: 12
+                        x: root.ui.px(12)
                         anchors.verticalCenter: parent.verticalCenter
                         text: ghost.modelData
                         color: Theme.window.textMuted
-                        font.pixelSize: Theme.window.fontBody
+                        font.pixelSize: root.ui.window.fontBody
                     }
                 }
             }
@@ -166,7 +169,7 @@ Column {
             Item {
                 visible: root.values.length === 0 && root.fallback.length === 0
                 width: 1
-                height: 28
+                height: root.ui.px(28)
             }
 
             Rectangle {
@@ -176,8 +179,8 @@ Column {
             }
 
             Row {
-                x: 8
-                height: 26
+                x: root.ui.px(8)
+                height: root.ui.px(26)
 
                 Repeater {
                     model: [
@@ -192,22 +195,22 @@ Column {
 
                         readonly property bool usable: button.modelData.add || root.values.length > 0
 
-                        width: 26
-                        height: 26
+                        width: root.ui.px(26)
+                        height: root.ui.px(26)
                         opacity: button.usable ? 1 : 0.35
 
                         Rectangle {
                             anchors.centerIn: parent
-                            width: 20
-                            height: 20
-                            radius: 5
+                            width: root.ui.px(20)
+                            height: root.ui.px(20)
+                            radius: root.ui.px(5)
                             color: buttonHover.hovered && button.usable ? Theme.window.control : "transparent"
                         }
 
                         Icon {
                             anchors.centerIn: parent
                             icon: button.modelData.icon
-                            size: 13
+                            size: root.ui.px(13)
                             color: Theme.window.text
                         }
 

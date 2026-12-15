@@ -26,13 +26,16 @@ import qs.domain.clipboard
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string query: ""
 
     readonly property var entries: SearchClipboard.find(root.query, 200)
 
     signal dismissed()
 
-    readonly property int inset: Theme.frame.inset
+    readonly property int inset: root.ui.frame.inset
 
     readonly property var glyphs: ({
         image: Theme.systemIcons.launcher.image,
@@ -78,22 +81,22 @@ Item {
         x: root.inset
         y: root.inset
         width: parent.width - root.inset * 2
-        height: 26
+        height: root.ui.px(26)
 
         Label {
             anchors.left: parent.left
-            anchors.leftMargin: 2
+            anchors.leftMargin: root.ui.px(2)
             anchors.verticalCenter: parent.verticalCenter
             text: "Portapapeles"
             color: Theme.glass.content
-            font.pixelSize: Theme.font.large
+            font.pixelSize: root.ui.font.large
             font.weight: Font.Bold
         }
 
         Row {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
+            spacing: root.ui.px(6)
 
             // Borrar todo el historial no tiene vuelta atrás: el primer clic
             // pregunta y el segundo (dentro de 3 s) borra.
@@ -124,15 +127,15 @@ Item {
             }
 
             Rectangle {
-                width: 26
-                height: 26
-                radius: 13
+                width: root.ui.px(26)
+                height: root.ui.px(26)
+                radius: root.ui.px(13)
                 color: closeHover.hovered ? Theme.glass.tileHover : Theme.glass.tile
 
                 Icon {
                     anchors.centerIn: parent
                     icon: Theme.systemIcons.xMark
-                    size: 12
+                    size: root.ui.px(12)
                     color: Theme.glass.content
                 }
 
@@ -155,15 +158,15 @@ Item {
 
         x: root.inset
         anchors.top: header.bottom
-        anchors.topMargin: 10
+        anchors.topMargin: root.ui.px(10)
         width: parent.width - root.inset * 2
-        height: 34
-        implicitHeight: 34
+        height: root.ui.px(34)
+        implicitHeight: root.ui.px(34)
 
-        radius: 17
+        radius: root.ui.px(17)
         color: Qt.rgba(1, 1, 1, 0.08)
-        padding: 12
-        fontSize: 13
+        padding: root.ui.px(12)
+        fontSize: root.ui.text(13)
         contentColor: Theme.glass.content
         glyph: Theme.systemIcons.search
         placeholder: "Buscar en el portapapeles"
@@ -188,13 +191,13 @@ Item {
 
         x: root.inset
         anchors.top: search.bottom
-        anchors.topMargin: 10
+        anchors.topMargin: root.ui.px(10)
         anchors.bottom: parent.bottom
         anchors.bottomMargin: root.inset
         width: parent.width - root.inset * 2
 
         clip: true
-        spacing: 6
+        spacing: root.ui.px(6)
         boundsBehavior: Flickable.StopAtBounds
         keyNavigationEnabled: false
 
@@ -214,8 +217,8 @@ Item {
             readonly property bool hasThumb: row.isImage && row.modelData.thumb !== ""
 
             width: ListView.view.width
-            height: Math.max(row.hasThumb ? 40 : 28, texts.implicitHeight) + 16
-            radius: 14
+            height: Math.max(row.hasThumb ? root.ui.px(40) : root.ui.px(28), texts.implicitHeight) + root.ui.px(16)
+            radius: root.ui.px(14)
             color: row.selected ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
 
             MouseArea {
@@ -233,21 +236,21 @@ Item {
             Item {
                 id: lead
 
-                x: 10
+                x: root.ui.px(10)
                 anchors.verticalCenter: parent.verticalCenter
-                width: row.hasThumb ? 64 : 28
-                height: row.hasThumb ? 40 : 28
+                width: row.hasThumb ? root.ui.px(64) : root.ui.px(28)
+                height: row.hasThumb ? root.ui.px(40) : root.ui.px(28)
 
                 Rectangle {
                     anchors.fill: parent
                     visible: !row.hasThumb
-                    radius: 8
+                    radius: root.ui.px(8)
                     color: Qt.rgba(1, 1, 1, 0.14)
 
                     Icon {
                         anchors.centerIn: parent
                         icon: root.glyphs[row.modelData.kind] ?? Theme.systemIcons.launcher.text
-                        size: 14
+                        size: root.ui.px(14)
                         color: Theme.glass.content
                     }
                 }
@@ -257,7 +260,7 @@ Item {
                 ClippingRectangle {
                     anchors.fill: parent
                     visible: row.hasThumb
-                    radius: 8
+                    radius: root.ui.px(8)
                     color: Qt.rgba(1, 1, 1, 0.14)
 
                     Image {
@@ -279,18 +282,18 @@ Item {
                 id: texts
 
                 anchors.left: lead.right
-                anchors.leftMargin: 10
+                anchors.leftMargin: root.ui.px(10)
                 anchors.right: parent.right
-                anchors.rightMargin: 10
+                anchors.rightMargin: root.ui.px(10)
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
+                spacing: root.ui.px(2)
 
                 Label {
                     width: parent.width
                     text: row.modelData.text
                     color: Theme.glass.content
                     font.family: row.modelData.mono ? Theme.font.mono : Theme.font.ui
-                    font.pixelSize: 12
+                    font.pixelSize: root.ui.text(12)
                     font.weight: row.isImage ? Font.Medium : Font.Normal
                     wrapMode: Text.WrapAnywhere
                     maximumLineCount: 2
@@ -301,7 +304,7 @@ Item {
                     width: parent.width
                     text: row.modelData.label
                     color: Theme.glass.contentMuted
-                    font.pixelSize: 11
+                    font.pixelSize: root.ui.text(11)
                 }
             }
         }
@@ -309,13 +312,13 @@ Item {
 
     Label {
         anchors.centerIn: list
-        width: list.width - 40
+        width: list.width - root.ui.px(40)
         visible: root.notice !== ""
         text: root.notice
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
         color: Theme.glass.contentMuted
-        font.pixelSize: 13
+        font.pixelSize: root.ui.text(13)
     }
 
     Component.onCompleted: search.focusInput()

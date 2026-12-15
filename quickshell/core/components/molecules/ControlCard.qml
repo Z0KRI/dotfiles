@@ -8,6 +8,9 @@ import qs.core.components.atoms
 Surface {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string icon: ""
     property string title: ""
     property string subtitle: ""
@@ -15,9 +18,9 @@ Surface {
 
     signal toggled()
 
-    implicitWidth: 150
-    implicitHeight: 130
-    radius: Theme.glass.tileRadius
+    implicitWidth: root.ui.px(150)
+    implicitHeight: root.ui.px(130)
+    radius: root.ui.glass.tileRadius
     border.width: 1
     border.color: Theme.glass.border
     color: hover.hovered ? Theme.glass.tileHover : Theme.glass.tile
@@ -38,10 +41,10 @@ Surface {
     Rectangle {
         anchors.top: parent.top
         anchors.left: parent.left
-        anchors.margins: 14
-        width: 40
-        height: 40
-        radius: 20
+        anchors.margins: root.ui.px(14)
+        width: root.ui.px(40)
+        height: root.ui.px(40)
+        radius: root.ui.px(20)
         color: root.active ? Theme.glass.controlOn : Theme.glass.control
 
         Behavior on color {
@@ -51,7 +54,7 @@ Surface {
         Icon {
             anchors.centerIn: parent
             icon: root.icon
-            size: 18
+            size: root.ui.px(18)
             color: root.active ? Theme.colors.accent : Theme.glass.content
         }
     }
@@ -60,13 +63,13 @@ Surface {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.margins: 14
+        anchors.margins: root.ui.px(14)
 
         Label {
             width: parent.width
             text: root.title
             color: Theme.glass.content
-            font.pixelSize: Theme.font.normal
+            font.pixelSize: root.ui.font.normal
             font.weight: Font.DemiBold
             elide: Text.ElideRight
         }
@@ -76,7 +79,7 @@ Surface {
             visible: root.subtitle !== ""
             text: root.subtitle
             color: Theme.glass.contentMuted
-            font.pixelSize: Theme.font.small
+            font.pixelSize: root.ui.font.small
             elide: Text.ElideRight
         }
     }

@@ -123,9 +123,7 @@ Scope {
     //
     // Miden lo justo para la isla desplegada, con aire para el rebote de la
     // animación (OutBack se pasa un poco del tamaño final) y para lo que
-    // baja desde el marco.
-    readonly property int frameWidth: Theme.island.openWidth + 96
-    readonly property int frameHeight: Theme.frame.thickness + Theme.island.openHeight + 64
+    // baja desde el marco. Cada ventana con las medidas de su pantalla.
 
     Variants {
         model: Quickshell.screens
@@ -135,6 +133,12 @@ Scope {
 
             required property var modelData
             screen: window.modelData
+
+            // Las medidas de esta pantalla (ver Metrics.qml).
+            readonly property Metrics ui: Theme.metrics(window.modelData.width)
+            readonly property int frameWidth: window.ui.island.openWidth + window.ui.px(96)
+            readonly property int frameHeight: window.ui.frame.thickness + window.ui.island.openHeight
+                                               + window.ui.px(64)
 
             readonly property bool mine: IslandState.screenName === window.modelData.name
 
@@ -154,8 +158,8 @@ Scope {
 
             visible: window.drawing && root.drawn !== null
 
-            implicitWidth: root.frameWidth
-            implicitHeight: root.frameHeight
+            implicitWidth: window.frameWidth
+            implicitHeight: window.frameHeight
 
             // Solo la ventana que enseña la island recibe el ratón, y solo en
             // la zona.
@@ -173,10 +177,10 @@ Scope {
                 owner: window.mine
 
                 // El mismo cálculo que hace el compositor para centrarla.
-                originX: Math.round((window.modelData.width - root.frameWidth) / 2)
+                originX: Math.round((window.modelData.width - window.frameWidth) / 2)
 
                 // Cuelga del marco de su pantalla; sin marco, del borde.
-                topInset: BarVisibility.framed(window.modelData) ? Theme.frame.thickness : 0
+                topInset: BarVisibility.framed(window.modelData) ? window.ui.frame.thickness : 0
             }
         }
     }

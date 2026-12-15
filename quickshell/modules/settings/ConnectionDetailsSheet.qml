@@ -44,7 +44,7 @@ Sheet {
     readonly property bool wired: root.kind === "wired"
 
     shown: root.control.details !== null
-    cardWidth: 700
+    cardWidth: root.ui.px(700)
     padding: 0
     cardColor: Theme.window.background
 
@@ -175,6 +175,9 @@ Sheet {
 
     // Un apartado de la barra lateral.
     component TabItem: Rectangle {
+        // Sus propias medidas: un componente en línea no ve las del archivo.
+        readonly property Metrics ui: Theme.metrics(Screen.width)
+
         id: item
 
         property string title: ""
@@ -184,27 +187,27 @@ Sheet {
         signal picked()
 
         width: parent.width
-        height: 28
-        radius: 7
+        height: ui.px(28)
+        radius: ui.px(7)
         color: item.current ? Theme.colors.accent : (itemHover.hovered ? Theme.window.hover : "transparent")
 
         Label {
             id: itemTitle
 
-            x: 10
+            x: ui.px(10)
             anchors.verticalCenter: parent.verticalCenter
             text: item.title
             color: item.current ? "white" : Theme.window.text
-            font.pixelSize: Theme.window.fontBody
+            font.pixelSize: ui.window.fontBody
         }
 
         Icon {
             visible: item.warning
             anchors.left: itemTitle.right
-            anchors.leftMargin: 8
+            anchors.leftMargin: ui.px(8)
             anchors.verticalCenter: parent.verticalCenter
             icon: Theme.systemIcons.warning
-            size: 14
+            size: ui.px(14)
             color: item.current ? "white" : Theme.colors.warning
         }
 
@@ -219,21 +222,21 @@ Sheet {
 
     Item {
         width: parent.width
-        height: 480
+        height: root.ui.px(480)
 
         // ── Barra lateral ────────────────────────────────────
         Rectangle {
             id: sidebar
 
-            width: 200
+            width: root.ui.px(200)
             height: parent.height
             color: Theme.window.control
 
             Column {
-                x: 10
-                y: 10
-                width: parent.width - 20
-                spacing: 2
+                x: root.ui.px(10)
+                y: root.ui.px(10)
+                width: parent.width - root.ui.px(20)
+                spacing: root.ui.px(2)
 
                 // La red: el primer apartado, con su estado.
                 Rectangle {
@@ -242,17 +245,17 @@ Sheet {
                     readonly property bool current: root.tab === "network"
 
                     width: parent.width
-                    height: 44
-                    radius: 8
+                    height: root.ui.px(44)
+                    radius: root.ui.px(8)
                     color: networkItem.current ? Theme.colors.accent
                                                : (networkHover.hovered ? Theme.window.hover : "transparent")
 
                     SymbolTile {
                         id: tile
 
-                        x: 8
+                        x: root.ui.px(8)
                         anchors.verticalCenter: parent.verticalCenter
-                        size: 28
+                        size: root.ui.px(28)
                         icon: root.wired ? Theme.systemIcons.ethernet
                                          : (Theme.systemIcons.wifi[root.info.level] ?? Theme.systemIcons.wifi.high)
                         tint: root.wired ? "#8e8e93" : "#0a84ff"
@@ -260,9 +263,9 @@ Sheet {
 
                     Column {
                         anchors.left: tile.right
-                        anchors.leftMargin: 8
+                        anchors.leftMargin: root.ui.px(8)
                         anchors.right: parent.right
-                        anchors.rightMargin: 8
+                        anchors.rightMargin: root.ui.px(8)
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 1
 
@@ -270,26 +273,26 @@ Sheet {
                             width: parent.width
                             text: root.info.name
                             color: networkItem.current ? "white" : Theme.window.text
-                            font.pixelSize: Theme.window.fontBody
+                            font.pixelSize: root.ui.window.fontBody
                             font.weight: Font.DemiBold
                         }
 
                         Row {
-                            spacing: 5
+                            spacing: root.ui.px(5)
 
                             Rectangle {
                                 visible: root.wired || root.info.connected
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 7
-                                height: 7
-                                radius: 3.5
+                                width: root.ui.px(7)
+                                height: root.ui.px(7)
+                                radius: root.ui.px(3.5)
                                 color: root.statusColor
                             }
 
                             Label {
                                 text: root.wired || root.info.connected ? root.info.status : "No conectada"
                                 color: networkItem.current ? Qt.rgba(1, 1, 1, 0.85) : Theme.window.textMuted
-                                font.pixelSize: Theme.window.fontCaption
+                                font.pixelSize: root.ui.window.fontCaption
                             }
                         }
                     }
@@ -305,7 +308,7 @@ Sheet {
 
                 Item {
                     width: 1
-                    height: 4
+                    height: root.ui.px(4)
                 }
 
                 Repeater {
@@ -342,7 +345,7 @@ Sheet {
             anchors.top: parent.top
             anchors.bottom: bar.top
             contentWidth: width
-            contentHeight: pane.implicitHeight + 32
+            contentHeight: pane.implicitHeight + root.ui.px(32)
             boundsBehavior: Flickable.StopAtBounds
             clip: true
 
@@ -358,10 +361,10 @@ Sheet {
             Column {
                 id: pane
 
-                x: 16
-                y: 16
-                width: flick.width - 32
-                spacing: 14
+                x: root.ui.px(16)
+                y: root.ui.px(16)
+                width: flick.width - root.ui.px(32)
+                spacing: root.ui.px(14)
 
                 // Red que no está guardada: se puede ver, no ajustar.
                 Label {
@@ -372,14 +375,14 @@ Sheet {
                         ? "Este servicio no tiene un perfil guardado. Actívalo una vez y podrás cambiar sus ajustes."
                         : "Esta red no está guardada en este equipo. Conéctate una vez y podrás cambiar sus ajustes."
                     color: Theme.window.textMuted
-                    font.pixelSize: Theme.window.fontCaption + 1
+                    font.pixelSize: root.ui.window.fontCaption + 1
                 }
 
                 // ── El servicio de cable ─────────────────────
                 Column {
                     visible: root.tab === "network" && root.wired
                     width: parent.width
-                    spacing: 14
+                    spacing: root.ui.px(14)
                     enabled: root.editable
 
                     SettingsGroup {
@@ -404,7 +407,7 @@ Sheet {
                 Column {
                     visible: root.tab === "network" && !root.wired
                     width: parent.width
-                    spacing: 14
+                    spacing: root.ui.px(14)
                     enabled: root.editable
 
                     SettingsGroup {
@@ -459,7 +462,7 @@ Sheet {
                 Column {
                     visible: root.tab === "tcpip"
                     width: parent.width
-                    spacing: 14
+                    spacing: root.ui.px(14)
                     enabled: root.editable
 
                     SettingsGroup {
@@ -562,7 +565,7 @@ Sheet {
                 Column {
                     visible: root.tab === "dns"
                     width: parent.width
-                    spacing: 14
+                    spacing: root.ui.px(14)
                     enabled: root.editable
 
                     EditableList {
@@ -575,13 +578,13 @@ Sheet {
 
                     Label {
                         width: parent.width
-                        leftPadding: 4
+                        leftPadding: root.ui.px(4)
                         wrapMode: Text.WordWrap
                         text: root.draft.dnsServers.length === 0
                             ? "En gris, los que dio el router. Agrega uno con + para usar los tuyos."
                             : "Se usan solo estos; los del router se ignoran."
                         color: Theme.window.textMuted
-                        font.pixelSize: Theme.window.fontCaption
+                        font.pixelSize: root.ui.window.fontCaption
                     }
 
                     EditableList {
@@ -596,7 +599,7 @@ Sheet {
                 Column {
                     visible: root.tab === "wins"
                     width: parent.width
-                    spacing: 14
+                    spacing: root.ui.px(14)
 
                     SettingsGroup {
                         footer: "En Linux, WINS no es parte de la conexión: el nombre NetBIOS, el grupo "
@@ -624,7 +627,7 @@ Sheet {
                 Column {
                     visible: root.tab === "8021x"
                     width: parent.width
-                    spacing: 14
+                    spacing: root.ui.px(14)
 
                     SettingsGroup {
                         footer: root.info.enterprise || root.info.eap !== ""
@@ -656,7 +659,7 @@ Sheet {
                 Column {
                     visible: root.tab === "proxies"
                     width: parent.width
-                    spacing: 14
+                    spacing: root.ui.px(14)
                     enabled: root.editable
 
                     // NetworkManager tiene un solo modo automático: sin URL
@@ -695,7 +698,7 @@ Sheet {
                             title: "URL"
                             text: root.draft.pacUrl
                             placeholder: "http://ejemplo.com/proxy.pac"
-                            fieldWidth: 280
+                            fieldWidth: root.ui.px(280)
                             onEdited: text => root.set("pacUrl", text)
                         }
                     }
@@ -705,7 +708,7 @@ Sheet {
                 Column {
                     visible: root.tab === "hardware"
                     width: parent.width
-                    spacing: 14
+                    spacing: root.ui.px(14)
                     enabled: root.editable
 
                     SettingsGroup {
@@ -735,7 +738,7 @@ Sheet {
                             title: "MTU"
                             text: String(root.draft.mtu)
                             placeholder: "1500"
-                            fieldWidth: 90
+                            fieldWidth: root.ui.px(90)
                             onEdited: text => root.set("mtu", text)
                         }
                     }
@@ -750,7 +753,7 @@ Sheet {
             anchors.left: flick.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            height: buttons.height + 28 + (problem.visible ? problem.implicitHeight + 8 : 0)
+            height: buttons.height + root.ui.px(28) + (problem.visible ? problem.implicitHeight + root.ui.px(8) : 0)
 
             Rectangle {
                 width: parent.width
@@ -762,20 +765,20 @@ Sheet {
                 id: problem
 
                 visible: root.control.detailsError !== ""
-                x: 16
-                y: 10
-                width: parent.width - 32
+                x: root.ui.px(16)
+                y: root.ui.px(10)
+                width: parent.width - root.ui.px(32)
                 wrapMode: Text.WordWrap
                 text: root.control.detailsError
                 color: Theme.window.destructive
-                font.pixelSize: Theme.window.fontCaption + 1
+                font.pixelSize: root.ui.window.fontCaption + 1
             }
 
             PushButton {
                 visible: root.info.saved && !root.wired
-                x: 16
+                x: root.ui.px(16)
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 14
+                anchors.bottomMargin: root.ui.px(14)
                 text: "Olvidar esta red…"
                 onClicked: root.control.askForget(root.info.name)
             }
@@ -784,19 +787,19 @@ Sheet {
                 id: buttons
 
                 anchors.right: parent.right
-                anchors.rightMargin: 16
+                anchors.rightMargin: root.ui.px(16)
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 14
-                spacing: 10
+                anchors.bottomMargin: root.ui.px(14)
+                spacing: root.ui.px(10)
 
                 PushButton {
-                    width: 84
+                    width: root.ui.px(84)
                     text: "Cancelar"
                     onClicked: root.control.closeDetails()
                 }
 
                 PushButton {
-                    width: 84
+                    width: root.ui.px(84)
                     primary: true
                     text: "Aceptar"
                     onClicked: root.accept()

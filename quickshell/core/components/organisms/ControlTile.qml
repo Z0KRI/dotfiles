@@ -8,10 +8,13 @@ import qs.core.components.atoms
 Surface {
     id: root
 
-    default property alias content: holder.data
-    property int padding: 12
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
 
-    radius: Theme.glass.tileRadius
+    default property alias content: holder.data
+    property int padding: root.ui.px(12)
+
+    radius: root.ui.glass.tileRadius
     color: Theme.glass.tile
     border.width: 1
     border.color: Theme.glass.border

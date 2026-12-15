@@ -31,10 +31,13 @@ import qs.domain.time
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     // Se tocó una tarjeta que abrió algo: quien lo usa cierra el panel.
     signal opened()
 
-    readonly property int inset: Theme.frame.inset
+    readonly property int inset: root.ui.frame.inset
 
     readonly property var byId: {
         const map = {};
@@ -72,17 +75,17 @@ Item {
         id: header
 
         x: root.inset
-        y: 12
+        y: root.ui.px(12)
         width: parent.width - root.inset * 2
-        height: 34
+        height: root.ui.px(34)
 
         Label {
             anchors.left: parent.left
-            anchors.leftMargin: 2
+            anchors.leftMargin: root.ui.px(2)
             anchors.verticalCenter: parent.verticalCenter
             text: "Notificaciones"
             color: Theme.glass.content
-            font.pixelSize: Theme.font.large
+            font.pixelSize: root.ui.font.large
             font.weight: Font.Bold
         }
 
@@ -106,9 +109,9 @@ Item {
 
         x: root.inset
         anchors.top: header.bottom
-        anchors.topMargin: 8
+        anchors.topMargin: root.ui.px(8)
         anchors.bottom: footer.top
-        anchors.bottomMargin: 10
+        anchors.bottomMargin: root.ui.px(10)
         width: parent.width - root.inset * 2
 
         clip: true
@@ -120,7 +123,7 @@ Item {
             id: cards
 
             width: list.width
-            spacing: 8
+            spacing: root.ui.px(8)
 
             // Entrar con un desvanecido corto, y las demás se recorren.
             add: Transition {
@@ -153,12 +156,12 @@ Item {
     Column {
         anchors.centerIn: list
         visible: Notifications.count === 0
-        spacing: 6
+        spacing: root.ui.px(6)
 
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
             icon: Theme.systemIcons.bell
-            size: 22
+            size: root.ui.px(22)
             color: Theme.glass.contentMuted
         }
 
@@ -166,7 +169,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "Sin notificaciones"
             color: Theme.glass.contentMuted
-            font.pixelSize: 13
+            font.pixelSize: root.ui.text(13)
         }
     }
 
@@ -178,37 +181,37 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: root.inset
         width: parent.width - root.inset * 2
-        height: 52
-        radius: 20
+        height: root.ui.px(52)
+        radius: root.ui.px(20)
         color: Qt.rgba(1, 1, 1, 0.10)
 
         Rectangle {
             id: moon
 
-            x: 12
+            x: root.ui.px(12)
             anchors.verticalCenter: parent.verticalCenter
-            width: 28
-            height: 28
-            radius: 14
+            width: root.ui.px(28)
+            height: root.ui.px(28)
+            radius: root.ui.px(14)
             color: DoNotDisturb.active ? Theme.colors.accent : Qt.rgba(1, 1, 1, 0.16)
 
             Icon {
                 anchors.centerIn: parent
                 icon: Theme.systemIcons.moon
-                size: 14
+                size: root.ui.px(14)
                 color: Theme.glass.content
             }
         }
 
         Label {
             anchors.left: moon.right
-            anchors.leftMargin: 10
+            anchors.leftMargin: root.ui.px(10)
             anchors.right: toggle.left
-            anchors.rightMargin: 10
+            anchors.rightMargin: root.ui.px(10)
             anchors.verticalCenter: parent.verticalCenter
             text: "No molestar"
             color: Theme.glass.content
-            font.pixelSize: 13
+            font.pixelSize: root.ui.text(13)
             font.weight: Font.DemiBold
         }
 
@@ -216,7 +219,7 @@ Item {
             id: toggle
 
             anchors.right: parent.right
-            anchors.rightMargin: 12
+            anchors.rightMargin: root.ui.px(12)
             anchors.verticalCenter: parent.verticalCenter
             checked: DoNotDisturb.active
             offColor: Theme.glass.control

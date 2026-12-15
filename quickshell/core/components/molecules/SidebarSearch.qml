@@ -10,6 +10,9 @@ import qs.core.components.atoms
 Rectangle {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property alias text: input.text
     property string placeholder: "Buscar"
 
@@ -19,8 +22,8 @@ Rectangle {
         input.forceActiveFocus();
     }
 
-    implicitWidth: 200
-    implicitHeight: 28
+    implicitWidth: root.ui.px(200)
+    implicitHeight: root.ui.px(28)
     radius: height / 2
     color: Theme.window.control
 
@@ -32,10 +35,10 @@ Rectangle {
         id: lens
 
         anchors.left: parent.left
-        anchors.leftMargin: 9
+        anchors.leftMargin: root.ui.px(9)
         anchors.verticalCenter: parent.verticalCenter
         icon: Theme.systemIcons.search
-        size: 13
+        size: root.ui.px(13)
         color: Theme.window.textMuted
     }
 
@@ -43,16 +46,16 @@ Rectangle {
         id: input
 
         anchors.left: lens.right
-        anchors.leftMargin: 6
+        anchors.leftMargin: root.ui.px(6)
         anchors.right: clear.visible ? clear.left : parent.right
-        anchors.rightMargin: 6
+        anchors.rightMargin: root.ui.px(6)
         anchors.verticalCenter: parent.verticalCenter
 
         color: Theme.window.text
         selectionColor: Theme.colors.accent
         selectedTextColor: "white"
         font.family: Theme.font.ui
-        font.pixelSize: Theme.window.fontBody
+        font.pixelSize: root.ui.window.fontBody
         clip: true
         selectByMouse: true
 
@@ -78,11 +81,11 @@ Rectangle {
         id: clear
 
         anchors.right: parent.right
-        anchors.rightMargin: 8
+        anchors.rightMargin: root.ui.px(8)
         anchors.verticalCenter: parent.verticalCenter
         visible: input.text !== ""
         icon: Theme.systemIcons.clearField
-        size: 13
+        size: root.ui.px(13)
         color: Theme.window.textMuted
 
         TapHandler {

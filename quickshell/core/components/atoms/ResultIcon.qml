@@ -20,6 +20,9 @@ import qs.core.theme
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string iconName: ""
     property string image: ""
     property string glyph: Theme.systemIcons.squirrel
@@ -29,8 +32,8 @@ Item {
     readonly property string resolvedPath: root.iconName !== "" ? Quickshell.iconPath(root.iconName, true) : ""
     readonly property bool showsImage: root.image !== "" && thumbnail.status !== Image.Error
 
-    implicitWidth: 28
-    implicitHeight: 28
+    implicitWidth: root.ui.px(28)
+    implicitHeight: root.ui.px(28)
 
     Image {
         id: thumbnail

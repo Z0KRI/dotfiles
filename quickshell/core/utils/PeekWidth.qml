@@ -18,28 +18,32 @@ QtObject {
     property string detailText: ""
     property bool hasDetailIcon: false
 
+    // Las medidas con que se cuenta: las del ocupante que lo usa (ver
+    // Metrics.qml). Si nadie las pasa, las de diseño.
+    property Metrics ui: Theme.metrics(0)
+
     // Mide con la misma fuente que DevicePeek: el título en seminegrita.
     property TextMetrics _title: TextMetrics {
         font.family: Theme.font.ui
-        font.pixelSize: Theme.island.peekText
+        font.pixelSize: root.ui.island.peekText
         font.weight: Font.DemiBold
         text: root.title
     }
 
     property TextMetrics _detail: TextMetrics {
         font.family: Theme.font.ui
-        font.pixelSize: Theme.island.peekText
+        font.pixelSize: root.ui.island.peekText
         text: root.detailText
     }
 
     readonly property int width: {
-        const detail = (root.hasDetailIcon ? Theme.island.peekGlyph + Theme.island.peekIconGap : 0)
+        const detail = (root.hasDetailIcon ? root.ui.island.peekGlyph + root.ui.island.peekIconGap : 0)
                        + root._detail.advanceWidth;
-        const inner = Theme.island.peekEdge + Theme.island.peekGlyph + Theme.island.peekGap
-                      + root._title.advanceWidth + Theme.island.peekSplit
-                      + detail + Theme.island.peekEdge;
-        const total = Math.ceil(inner) + Theme.island.closedTopRadius * 2;   // las alas
+        const inner = root.ui.island.peekEdge + root.ui.island.peekGlyph + root.ui.island.peekGap
+                      + root._title.advanceWidth + root.ui.island.peekSplit
+                      + detail + root.ui.island.peekEdge;
+        const total = Math.ceil(inner) + root.ui.island.closedTopRadius * 2;   // las alas
 
-        return Math.max(Theme.island.minWidth, Math.min(Theme.island.peekMaxWidth, total));
+        return Math.max(root.ui.island.minWidth, Math.min(root.ui.island.peekMaxWidth, total));
     }
 }

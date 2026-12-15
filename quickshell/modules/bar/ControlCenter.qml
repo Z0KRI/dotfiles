@@ -27,14 +27,14 @@ import qs.domain.settings
 FrameDrawer {
     id: root
 
-    padding: 14
+    padding: root.ui.px(14)
     // Arriba ya está el aire de la pestaña: el contenido empieza justo debajo.
-    topPadding: 6
-    panelWidth: 340
+    topPadding: root.ui.px(6)
+    panelWidth: root.ui.px(340)
 
     // ── Medidas de la cuadrícula ────────────────────────────
-    readonly property int cellGap: 10
-    readonly property int cellHeight: 60
+    readonly property int cellGap: root.ui.px(10)
+    readonly property int cellHeight: root.ui.px(60)
     readonly property int fullWidth: root.panelWidth - root.padding * 2
     readonly property int halfWidth: (root.fullWidth - root.cellGap) / 2
     readonly property int tallHeight: root.cellHeight * 2 + root.cellGap
@@ -124,16 +124,22 @@ FrameDrawer {
     }
 
     component SectionLabel: Label {
+        // Sus propias medidas: un componente en línea no ve las del archivo.
+        readonly property Metrics ui: Theme.metrics(Screen.width)
+
         color: Theme.glass.contentMuted
-        font.pixelSize: Theme.font.small
+        font.pixelSize: ui.font.small
         font.weight: Font.DemiBold
-        topPadding: 4
-        bottomPadding: 4
+        topPadding: ui.px(4)
+        bottomPadding: ui.px(4)
     }
 
     component TileTitle: Label {
+        // Sus propias medidas: un componente en línea no ve las del archivo.
+        readonly property Metrics ui: Theme.metrics(Screen.width)
+
         color: Theme.glass.content
-        font.pixelSize: Theme.font.small + 1
+        font.pixelSize: ui.font.small + 1
         font.weight: Font.DemiBold
     }
 
@@ -222,7 +228,7 @@ FrameDrawer {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    height: 18
+                    height: root.ui.px(18)
                     value: Microphone.shownVolume
                     leadingIcon: Microphone.silent ? Theme.systemIcons.micOff : Theme.systemIcons.mic
                     onMoved: value => Microphone.setVolume(value)
@@ -281,7 +287,7 @@ FrameDrawer {
         // Pantalla
         ControlTile {
             width: root.fullWidth
-            height: 68
+            height: root.ui.px(68)
 
             TileTitle {
                 anchors.top: parent.top
@@ -293,7 +299,7 @@ FrameDrawer {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: 22
+                height: root.ui.px(22)
                 value: Brightness.value
                 leadingIcon: Theme.systemIcons.sunDim
                 trailingIcon: Theme.systemIcons.sun
@@ -304,7 +310,7 @@ FrameDrawer {
         // Sonido
         ControlTile {
             width: root.fullWidth
-            height: 72
+            height: root.ui.px(72)
 
             TileTitle {
                 anchors.top: parent.top
@@ -316,7 +322,7 @@ FrameDrawer {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: 26
+                height: root.ui.px(26)
                 value: Audio.muted ? 0 : Audio.volume
                 leadingIcon: Theme.systemIcons.volume.low
                 trailingIcon: Theme.systemIcons.volume.high
@@ -388,7 +394,7 @@ FrameDrawer {
             text: "Buscando redes…"
         }
 
-        Item { width: 1; height: 6 }
+        Item { width: 1; height: root.ui.px(6) }
 
         PillButton {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -445,7 +451,7 @@ FrameDrawer {
             text: "No hay dispositivos emparejados."
         }
 
-        Item { width: 1; height: 6 }
+        Item { width: 1; height: root.ui.px(6) }
 
         PillButton {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -498,7 +504,7 @@ FrameDrawer {
             onTriggered: root.openAirPods("sound")
         }
 
-        Item { width: 1; height: 6 }
+        Item { width: 1; height: root.ui.px(6) }
 
         PillButton {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -520,9 +526,9 @@ FrameDrawer {
         Row {
             visible: AirPods.pieces.length > 0
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: Theme.spacing.md
-            topPadding: 2
-            bottomPadding: 4
+            spacing: root.ui.spacing.md
+            topPadding: root.ui.px(2)
+            bottomPadding: root.ui.px(4)
 
             Repeater {
                 model: AirPods.pieces
@@ -584,11 +590,11 @@ FrameDrawer {
             text: "Esperando a que LibrePods lea tus AirPods…"
         }
 
-        Item { width: 1; height: 6 }
+        Item { width: 1; height: root.ui.px(6) }
 
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: Theme.spacing.sm
+            spacing: root.ui.spacing.sm
 
             PillButton {
                 text: "Desconectar"

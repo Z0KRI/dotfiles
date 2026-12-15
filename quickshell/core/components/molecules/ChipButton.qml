@@ -15,6 +15,9 @@ import qs.core.components.atoms
 Surface {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string text: ""
     property string icon: ""
     property bool chosen: false
@@ -22,7 +25,7 @@ Surface {
     // Para un aviso destructivo ("¿Borrar todo?"): el texto en rojo.
     property bool warning: false
 
-    property int fontSize: 12
+    property int fontSize: root.ui.text(12)
 
     signal clicked()
 
@@ -30,8 +33,8 @@ Surface {
                                  : root.warning ? Theme.glass.destructive
                                  : Theme.glass.content
 
-    implicitHeight: 26
-    implicitWidth: content.implicitWidth + 24
+    implicitHeight: root.ui.px(26)
+    implicitWidth: content.implicitWidth + root.ui.px(24)
     radius: height / 2
 
     color: root.chosen ? "#ffffff"
@@ -52,7 +55,7 @@ Surface {
         id: content
 
         anchors.centerIn: parent
-        spacing: 6
+        spacing: root.ui.px(6)
 
         Icon {
             anchors.verticalCenter: parent.verticalCenter

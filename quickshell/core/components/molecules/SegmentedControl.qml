@@ -13,6 +13,9 @@ import qs.core.components.atoms
 Rectangle {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property var options: []
     property var current
 
@@ -27,25 +30,25 @@ Rectangle {
     readonly property var offsets: root.widths.reduce((list, width) =>
         list.concat([list[list.length - 1] + width]), [0])
 
-    implicitWidth: root.offsets[root.offsets.length - 1] + 4
-    implicitHeight: 26
-    radius: 7
+    implicitWidth: root.offsets[root.offsets.length - 1] + root.ui.px(4)
+    implicitHeight: root.ui.px(26)
+    radius: root.ui.px(7)
     color: Theme.window.control
 
     FontMetrics {
         id: metrics
         font.family: Theme.font.ui
-        font.pixelSize: Theme.window.fontBody - 1
+        font.pixelSize: root.ui.window.fontBody - 1
         font.weight: Font.Medium
     }
 
     Rectangle {
         visible: root.currentIndex >= 0
-        x: 2 + (root.offsets[root.currentIndex] ?? 0)
-        y: 2
+        x: root.ui.px(2) + (root.offsets[root.currentIndex] ?? 0)
+        y: root.ui.px(2)
         width: root.widths[root.currentIndex] ?? 0
-        height: root.height - 4
-        radius: 5
+        height: root.height - root.ui.px(4)
+        radius: root.ui.px(5)
         color: Theme.window.controlRaised
         border.width: 1
         border.color: Theme.window.controlBorder
@@ -64,8 +67,8 @@ Rectangle {
     }
 
     Row {
-        x: 2
-        y: 2
+        x: root.ui.px(2)
+        y: root.ui.px(2)
 
         Repeater {
             model: root.options
@@ -77,13 +80,13 @@ Rectangle {
                 required property int index
 
                 width: root.widths[segment.index] ?? 0
-                height: root.height - 4
+                height: root.height - root.ui.px(4)
 
                 Label {
                     anchors.centerIn: parent
                     text: segment.modelData.label
                     color: Theme.window.text
-                    font.pixelSize: Theme.window.fontBody - 1
+                    font.pixelSize: root.ui.window.fontBody - 1
                     font.weight: segment.index === root.currentIndex ? Font.Medium : Font.Normal
                 }
 

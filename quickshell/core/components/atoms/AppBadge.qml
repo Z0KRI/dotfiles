@@ -13,17 +13,21 @@
 // sitio con otro tema.
 
 import QtQuick
+import qs.core.theme
 import Quickshell.Widgets
 
 Item {
     id: root
+
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
 
     property string image: ""
     property string icon: ""
     property string glyph: ""
     property string fontFamily: ""
     property color color: "white"
-    property real size: 24
+    property real size: root.ui.px(24)
 
     implicitWidth: root.size
     implicitHeight: root.size

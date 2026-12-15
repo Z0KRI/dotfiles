@@ -17,8 +17,8 @@ import qs.domain.time
 FrameDrawer {
     id: root
 
-    padding: 12
-    topPadding: 6
+    padding: root.ui.px(12)
+    topPadding: root.ui.px(6)
     panelWidth: calendar.implicitWidth + root.padding * 2
 
     // Cada vez que se abre, vuelve al mes actual.
@@ -30,7 +30,7 @@ FrameDrawer {
         color: Theme.glass.content
         font.weight: Font.Bold
         elide: Text.ElideRight
-        bottomPadding: 8
+        bottomPadding: root.ui.px(8)
     }
 
     CalendarView {

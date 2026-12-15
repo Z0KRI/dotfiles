@@ -35,18 +35,21 @@ Scope {
     DrawerWindow {
         id: drawer
 
+        // Sale en el monitor enfocado: sus medidas son las de ese monitor.
+        ui: Theme.metricsFor(BarVisibility.focusedScreenName)
+
         namespace: "z0-clipboard"
         attach: "corner"
         open: ClipboardControl.shown
 
-        bodyWidth: Theme.frame.clipboardWidth
-        bodyHeight: Theme.frame.clipboardHeight
+        bodyWidth: drawer.ui.frame.clipboardWidth
+        bodyHeight: drawer.ui.frame.clipboardHeight
 
-        readonly property real frame: BarVisibility.focusedFramed ? Theme.frame.thickness : 0
+        readonly property real frame: BarVisibility.focusedFramed ? drawer.ui.frame.thickness : 0
 
         bottomInset: drawer.frame
         rightInset: drawer.frame
-                    + (NotificationCenter.openOnFocused ? Theme.frame.notificationsWidth : 0)
+                    + (NotificationCenter.openOnFocused ? drawer.ui.frame.notificationsWidth : 0)
 
         onDismissed: ClipboardControl.close()
 

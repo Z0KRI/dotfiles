@@ -22,6 +22,9 @@ import qs.core.components.atoms
 Rectangle {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property var options: []
     property var current
 
@@ -34,13 +37,13 @@ Rectangle {
 
     // El ancho de un renglón del menú: el texto más largo, más la palomita
     // y el aire. Se mide con FontMetrics porque los renglones aún no existen.
-    readonly property real entryWidth: Math.max(root.width - 12,
+    readonly property real entryWidth: Math.max(root.width - root.ui.px(12),
         ...root.options.map(option => Math.ceil(metrics.advanceWidth(option.label)) + 44))
 
     FontMetrics {
         id: metrics
         font.family: Theme.font.ui
-        font.pixelSize: Theme.window.fontBody
+        font.pixelSize: root.ui.window.fontBody
     }
 
     function show(): void {
@@ -55,9 +58,9 @@ Rectangle {
         root.open = true;
     }
 
-    implicitWidth: label.implicitWidth + 34
-    implicitHeight: 22
-    radius: 6
+    implicitWidth: label.implicitWidth + root.ui.px(34)
+    implicitHeight: root.ui.px(22)
+    radius: root.ui.px(6)
     opacity: root.enabled ? 1 : 0.45
     color: root.open || hover.hovered ? Theme.window.control : "transparent"
 
@@ -65,28 +68,28 @@ Rectangle {
         id: label
 
         anchors.right: arrows.left
-        anchors.rightMargin: 4
+        anchors.rightMargin: root.ui.px(4)
         anchors.verticalCenter: parent.verticalCenter
         text: root.currentLabel
         color: Theme.window.textMuted
-        font.pixelSize: Theme.window.fontBody
+        font.pixelSize: root.ui.window.fontBody
     }
 
     Rectangle {
         id: arrows
 
         anchors.right: parent.right
-        anchors.rightMargin: 3
+        anchors.rightMargin: root.ui.px(3)
         anchors.verticalCenter: parent.verticalCenter
-        width: 16
-        height: 16
-        radius: 5
+        width: root.ui.px(16)
+        height: root.ui.px(16)
+        radius: root.ui.px(5)
         color: Theme.window.control
 
         Icon {
             anchors.centerIn: parent
             icon: Theme.systemIcons.upDown
-            size: 11
+            size: root.ui.px(11)
             color: Theme.window.text
         }
     }
@@ -119,9 +122,9 @@ Rectangle {
         Rectangle {
             id: menu
 
-            width: root.entryWidth + 12
-            height: list.implicitHeight + 12
-            radius: 10
+            width: root.entryWidth + root.ui.px(12)
+            height: list.implicitHeight + root.ui.px(12)
+            radius: root.ui.px(10)
             color: Theme.window.group
             border.width: 1
             border.color: Theme.window.controlBorder
@@ -134,8 +137,8 @@ Rectangle {
             Column {
                 id: list
 
-                x: 6
-                y: 6
+                x: root.ui.px(6)
+                y: root.ui.px(6)
 
                 Repeater {
                     model: root.options
@@ -148,27 +151,27 @@ Rectangle {
                         readonly property bool isCurrent: entry.modelData.value === root.current
 
                         width: root.entryWidth
-                        height: 24
-                        radius: 6
+                        height: root.ui.px(24)
+                        radius: root.ui.px(6)
                         color: entryHover.hovered ? Theme.colors.accent : "transparent"
 
                         Icon {
-                            x: 6
+                            x: root.ui.px(6)
                             anchors.verticalCenter: parent.verticalCenter
                             visible: entry.isCurrent
                             icon: Theme.systemIcons.check
-                            size: 12
+                            size: root.ui.px(12)
                             color: entryHover.hovered ? "white" : Theme.window.text
                         }
 
                         Label {
                             id: text
 
-                            x: 24
+                            x: root.ui.px(24)
                             anchors.verticalCenter: parent.verticalCenter
                             text: entry.modelData.label
                             color: entryHover.hovered ? "white" : Theme.window.text
-                            font.pixelSize: Theme.window.fontBody
+                            font.pixelSize: root.ui.window.fontBody
                         }
 
                         HoverHandler {

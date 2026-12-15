@@ -13,6 +13,9 @@ import qs.domain.island
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     // El ocupante que se DIBUJA. Va un poco por detrás del que manda, para que
     // la salida tenga algo que dibujar mientras se va.
     property var occupant: null
@@ -37,7 +40,7 @@ Item {
     // Cuánto se estira la zona sensible por debajo del notch. El notch cerrado
     // mide 32 px pegado al borde superior, que es un blanco pequeño; este
     // colchón hace que acercarse por abajo también cuente.
-    readonly property int hitPadding: 12
+    readonly property int hitPadding: root.ui.px(12)
 
     // Dónde empieza esta superficie en la pantalla. La ventana ya no es de
     // pantalla completa, y la barra necesita el hueco en coordenadas de
@@ -109,18 +112,18 @@ Item {
             // del marco, que es del mismo negro: parece que se mete en él).
             // Este es el estado POR DEFECTO de esta island: no hay píldora de
             // reposo, así que nadie la ocupa la mayor parte del tiempo.
-            y: root.shown ? root.topInset : -(height + 8)
+            y: root.shown ? root.topInset : -(height + root.ui.px(8))
 
             // El item mide el notch entero, alas incluidas.
-            width: root.occupant ? root.occupant.currentWidth : Theme.island.minWidth
-            height: root.occupant ? root.occupant.currentHeight : Theme.island.closedHeight
+            width: root.occupant ? root.occupant.currentWidth : root.ui.island.minWidth
+            height: root.occupant ? root.occupant.currentHeight : root.ui.island.closedHeight
 
             fill: Theme.island.bg
 
-            topRadius: root.expanded ? Theme.island.openTopRadius
-                                     : Theme.island.closedTopRadius
-            bottomRadius: root.expanded ? Theme.island.openBottomRadius
-                                        : Theme.island.closedBottomRadius
+            topRadius: root.expanded ? root.ui.island.openTopRadius
+                                     : root.ui.island.closedTopRadius
+            bottomRadius: root.expanded ? root.ui.island.openBottomRadius
+                                        : root.ui.island.closedBottomRadius
 
             opacity: root.shown ? 1 : 0
 

@@ -13,27 +13,30 @@ import qs.core.components.atoms
 Column {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     default property alias content: rows.data
 
     property string header: ""
     property string footer: ""
 
     width: parent ? parent.width : implicitWidth
-    spacing: 7
+    spacing: root.ui.px(7)
 
     Label {
         visible: root.header !== ""
-        leftPadding: 4
+        leftPadding: root.ui.px(4)
         text: root.header
         color: Theme.window.text
-        font.pixelSize: Theme.window.fontBody
+        font.pixelSize: root.ui.window.fontBody
         font.weight: Font.DemiBold
     }
 
     ClippingRectangle {
         width: parent.width
         height: rows.implicitHeight
-        radius: Theme.window.radius
+        radius: root.ui.window.radius
         color: Theme.window.group
         border.width: 1
         border.color: Theme.window.groupBorder
@@ -48,11 +51,11 @@ Column {
     Label {
         visible: root.footer !== ""
         width: parent.width
-        leftPadding: 4
-        rightPadding: 4
+        leftPadding: root.ui.px(4)
+        rightPadding: root.ui.px(4)
         text: root.footer
         color: Theme.window.textMuted
-        font.pixelSize: Theme.window.fontCaption
+        font.pixelSize: root.ui.window.fontCaption
         wrapMode: Text.WordWrap
     }
 }

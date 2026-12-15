@@ -65,7 +65,7 @@ AppWindow {
             id: nav
 
             anchors.left: parent.left
-            anchors.leftMargin: 14
+            anchors.leftMargin: root.ui.px(14)
             anchors.verticalCenter: parent.verticalCenter
 
             canGoBack: SettingsControl.canGoBack
@@ -76,14 +76,14 @@ AppWindow {
 
         Label {
             anchors.left: nav.right
-            anchors.leftMargin: 12
+            anchors.leftMargin: root.ui.px(12)
             anchors.right: parent.right
-            anchors.rightMargin: 14
+            anchors.rightMargin: root.ui.px(14)
             anchors.verticalCenter: parent.verticalCenter
 
             text: root.heading
             color: Theme.window.text
-            font.pixelSize: Theme.window.fontTitle
+            font.pixelSize: root.ui.window.fontTitle
             font.weight: Font.Bold
         }
     }

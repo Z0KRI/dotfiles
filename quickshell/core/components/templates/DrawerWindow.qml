@@ -36,6 +36,11 @@ import qs.core.components.atoms
 PanelWindow {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml). Sin
+    // `screen` puesto, el compositor la abre en el monitor enfocado: quien la
+    // usa le pasa las medidas de ese monitor (Theme.metricsFor).
+    property Metrics ui: Theme.metrics(root.screen ? root.screen.width : 0)
+
     default property alias content: holder.data
 
     property string namespace: "z0-drawer"
@@ -153,9 +158,9 @@ PanelWindow {
         attach: root.attach
         bodyWidth: root.bodyW
         bodyHeight: root.bodyH
-        wing: Theme.frame.wing
-        corner: Theme.frame.bottomCorner
-        overlap: Theme.frame.overlap
+        wing: root.ui.frame.wing
+        corner: root.ui.frame.bottomCorner
+        overlap: root.ui.frame.overlap
         fill: Theme.frame.fill
 
         // El cuerpo cae en (bodyX, bodyY); las alas, a sus lados.

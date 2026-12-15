@@ -27,6 +27,9 @@ import qs.core.components.atoms
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     // [{ name, title, x, y, width, height }]
     property var monitors: []
     property string selected: ""
@@ -35,8 +38,8 @@ Item {
     signal picked(string name)
     signal dropped(string name, real x, real y)
 
-    implicitWidth: 520
-    implicitHeight: 190
+    implicitWidth: root.ui.px(520)
+    implicitHeight: root.ui.px(190)
 
     readonly property var bounds: {
         if (root.monitors.length === 0)
@@ -80,7 +83,7 @@ Item {
             z: screen.dragging ? 2 : (screen.isSelected ? 1 : 0)
             width: screen.monitor.width * root.factor
             height: screen.monitor.height * root.factor
-            radius: 5
+            radius: root.ui.px(5)
 
             Behavior on x {
                 enabled: !screen.dragging
@@ -105,11 +108,11 @@ Item {
 
             Label {
                 anchors.centerIn: parent
-                width: parent.width - 12
+                width: parent.width - root.ui.px(12)
                 horizontalAlignment: Text.AlignHCenter
                 text: screen.monitor.name
                 color: "white"
-                font.pixelSize: Theme.window.fontCaption
+                font.pixelSize: root.ui.window.fontCaption
                 font.weight: Font.DemiBold
             }
 

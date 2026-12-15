@@ -15,13 +15,17 @@
 // contenido es `contentWidth`, que descuenta un ala a cada lado.
 
 import QtQuick
+import qs.core.theme
 import QtQuick.Shapes
 
 Shape {
     id: root
 
-    property real topRadius: 6
-    property real bottomRadius: 14
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
+    property real topRadius: root.ui.px(6)
+    property real bottomRadius: root.ui.px(14)
     property color fill: "black"
 
     readonly property real contentX: root.topRadius

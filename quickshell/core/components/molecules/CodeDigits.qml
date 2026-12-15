@@ -13,10 +13,13 @@ import qs.core.components.atoms
 Row {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string code: ""
     property int entered: -1
 
-    spacing: 6
+    spacing: root.ui.px(6)
 
     Repeater {
         model: root.code.length
@@ -28,9 +31,9 @@ Row {
 
             readonly property bool typed: root.entered > box.index
 
-            width: 34
-            height: 44
-            radius: 8
+            width: root.ui.px(34)
+            height: root.ui.px(44)
+            radius: root.ui.px(8)
             color: box.typed ? Qt.alpha(Theme.colors.accent, 0.16) : Theme.window.control
             border.width: 1
             border.color: box.typed ? Theme.colors.accent : Theme.window.controlBorder
@@ -44,7 +47,7 @@ Row {
                 text: root.code.charAt(box.index)
                 color: Theme.window.text
                 font.family: Theme.font.mono
-                font.pixelSize: 22
+                font.pixelSize: root.ui.text(22)
                 font.weight: Font.DemiBold
             }
         }

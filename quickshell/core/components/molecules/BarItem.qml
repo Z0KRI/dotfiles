@@ -10,6 +10,9 @@ import qs.core.components.atoms
 Surface {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     default property alias content: row.data
 
     // Los elementos que solo informan pueden apagarlo.
@@ -27,9 +30,9 @@ Surface {
     // Rueda del mouse: +1 hacia arriba, -1 hacia abajo.
     signal scrolled(int steps)
 
-    implicitHeight: Theme.glass.itemSize
+    implicitHeight: root.ui.glass.itemSize
     // Nunca más angosto que alto: con un ícono es círculo; con texto, cápsula.
-    implicitWidth: Math.max(implicitHeight, row.implicitWidth + Theme.spacing.md * 2)
+    implicitWidth: Math.max(implicitHeight, row.implicitWidth + root.ui.spacing.md * 2)
     radius: height / 2
 
     // Prioridad: activo gana a hover. "Apagado" es alfa 0 del mismo color.
@@ -54,7 +57,7 @@ Surface {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: Theme.spacing.sm
+        spacing: root.ui.spacing.sm
     }
 
     HoverHandler {

@@ -13,6 +13,7 @@
 // nunca se activa. Los mismos dotfiles sirven en las dos máquinas.
 
 import QtQuick
+import qs.domain.island
 import qs.core.theme
 import qs.core.components.molecules
 import qs.core.utils
@@ -20,6 +21,11 @@ import qs.domain.power
 
 IslandOccupant {
     id: root
+
+    // Las medidas del monitor donde sale la isla (el enfocado). El ocupante
+    // pide su tamaño antes de que exista la vista, así que no puede leerlo de
+    // una ventana (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metricsFor(IslandState.screenName)
 
     name: "battery"
     priority: 75
@@ -30,7 +36,7 @@ IslandOccupant {
     // cargador"), no un dato de paso como el del enchufe.
     timeout: root.reason === "low" ? 4600 : 3000
 
-    contentHeight: Theme.island.closedHeight
+    contentHeight: root.ui.island.closedHeight
 
     // "charger" al enchufarla, "low" al quedarse sin batería.
     property string reason: "charger"
@@ -105,6 +111,7 @@ IslandOccupant {
 
     PeekWidth {
         id: measure
+        ui: root.ui
         title: root.title
         detailText: root.detailText
         hasDetailIcon: root.detailIcon !== ""

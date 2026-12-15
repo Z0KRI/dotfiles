@@ -15,14 +15,17 @@ import qs.core.theme
 Row {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property var options: []
     property var current
 
-    property int chipHeight: 28
+    property int chipHeight: root.ui.px(28)
 
     signal selected(var value)
 
-    spacing: Theme.spacing.sm
+    spacing: root.ui.spacing.sm
 
     Repeater {
         model: root.options

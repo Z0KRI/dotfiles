@@ -10,6 +10,9 @@ import qs.core.components.molecules
 Column {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     default property alias content: body.data
     property alias bodySpacing: body.spacing
 
@@ -22,7 +25,7 @@ Column {
     signal switchToggled()
 
     width: parent ? parent.width : implicitWidth
-    spacing: 10
+    spacing: root.ui.px(10)
 
     onVisibleChanged: {
         if (root.visible)
@@ -43,15 +46,15 @@ Column {
     Item {
         visible: root.title !== ""
         width: parent.width
-        height: 32
+        height: root.ui.px(32)
 
         ControlButton {
             id: backButton
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            width: 30
-            height: 30
-            iconSize: 14
+            width: root.ui.px(30)
+            height: root.ui.px(30)
+            iconSize: root.ui.px(14)
             icon: Theme.systemIcons.chevronLeft
             onClicked: root.back()
         }
@@ -60,14 +63,14 @@ Column {
         // de llegar al interruptor.
         Label {
             anchors.left: backButton.right
-            anchors.leftMargin: 10
+            anchors.leftMargin: root.ui.px(10)
             anchors.right: root.showSwitch ? headerSwitch.left : parent.right
-            anchors.rightMargin: root.showSwitch ? 10 : 0
+            anchors.rightMargin: root.showSwitch ? root.ui.px(10) : 0
             anchors.verticalCenter: parent.verticalCenter
             elide: Text.ElideRight
             text: root.title
             color: root.contentColor
-            font.pixelSize: Theme.font.large
+            font.pixelSize: root.ui.font.large
             font.weight: Font.Bold
         }
 
@@ -85,6 +88,6 @@ Column {
     Column {
         id: body
         width: parent.width
-        spacing: 2
+        spacing: root.ui.px(2)
     }
 }

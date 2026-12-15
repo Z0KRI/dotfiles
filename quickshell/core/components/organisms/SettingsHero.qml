@@ -14,6 +14,9 @@ import qs.core.components.atoms
 ClippingRectangle {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     default property alias rows: extra.data
 
     property string icon: ""
@@ -31,7 +34,7 @@ ClippingRectangle {
 
     width: parent ? parent.width : implicitWidth
     implicitHeight: header.height + (root.hasRows ? extra.implicitHeight + 1 : 0)
-    radius: Theme.window.radius
+    radius: root.ui.window.radius
     color: Theme.window.group
     border.width: 1
     border.color: Theme.window.groupBorder
@@ -41,15 +44,15 @@ ClippingRectangle {
         id: header
 
         width: parent.width
-        height: Math.max(64, texts.implicitHeight + 28)
+        height: Math.max(root.ui.px(64), texts.implicitHeight + root.ui.px(28))
 
         SymbolTile {
             id: tile
 
             anchors.left: parent.left
-            anchors.leftMargin: 14
+            anchors.leftMargin: root.ui.px(14)
             anchors.verticalCenter: parent.verticalCenter
-            size: 40
+            size: root.ui.px(40)
             icon: root.icon
             tint: root.tint
             fontFamily: root.iconFamily
@@ -59,17 +62,17 @@ ClippingRectangle {
             id: texts
 
             anchors.left: tile.right
-            anchors.leftMargin: 12
+            anchors.leftMargin: root.ui.px(12)
             anchors.right: toggle.visible ? toggle.left : parent.right
-            anchors.rightMargin: 14
+            anchors.rightMargin: root.ui.px(14)
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 3
+            spacing: root.ui.px(3)
 
             Label {
                 width: parent.width
                 text: root.title
                 color: Theme.window.text
-                font.pixelSize: Theme.window.fontTitle
+                font.pixelSize: root.ui.window.fontTitle
                 font.weight: Font.Bold
             }
 
@@ -78,7 +81,7 @@ ClippingRectangle {
                 visible: root.description !== ""
                 text: root.description
                 color: Theme.window.textMuted
-                font.pixelSize: Theme.window.fontCaption + 1
+                font.pixelSize: root.ui.window.fontCaption + 1
                 wrapMode: Text.WordWrap
             }
         }
@@ -88,7 +91,7 @@ ClippingRectangle {
 
             visible: root.showSwitch
             anchors.right: parent.right
-            anchors.rightMargin: 14
+            anchors.rightMargin: root.ui.px(14)
             anchors.verticalCenter: parent.verticalCenter
             checked: root.checked
             onToggled: root.toggled()
@@ -97,9 +100,9 @@ ClippingRectangle {
 
     Rectangle {
         visible: root.hasRows
-        x: 14
+        x: root.ui.px(14)
         y: header.height
-        width: parent.width - 28
+        width: parent.width - root.ui.px(28)
         height: 1
         color: Theme.window.separator
     }

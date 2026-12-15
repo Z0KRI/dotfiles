@@ -11,6 +11,9 @@ import qs.core.components.molecules
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property var locale: Qt.locale()
     property date today: new Date()
 
@@ -21,7 +24,7 @@ Item {
     property int year: root.today.getFullYear()
     property int month: root.today.getMonth()
 
-    readonly property int cellSize: 28
+    readonly property int cellSize: root.ui.px(28)
 
     readonly property var cells: CalendarMath.monthGrid(
         root.year, root.month, root.locale.firstDayOfWeek, root.today
@@ -52,7 +55,7 @@ Item {
         id: layout
 
         width: parent.width
-        spacing: Theme.spacing.sm
+        spacing: root.ui.spacing.sm
 
         // Encabezado: mes y año, y flechas.
         RowLayout {
@@ -89,7 +92,7 @@ Item {
                     text: root.locale.dayName((root.locale.firstDayOfWeek + index) % 7, Locale.NarrowFormat)
                     color: root.contentColor
                     opacity: 0.6
-                    font.pixelSize: 11
+                    font.pixelSize: root.ui.text(11)
                 }
             }
         }
@@ -112,7 +115,7 @@ Item {
                     // Círculo de "hoy".
                     Rectangle {
                         anchors.centerIn: parent
-                        width: root.cellSize - 4
+                        width: root.cellSize - root.ui.px(4)
                         height: width
                         radius: width / 2
                         color: Theme.colors.accent

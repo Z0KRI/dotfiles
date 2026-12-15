@@ -12,6 +12,9 @@ import qs.core.components.atoms
 Row {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property bool canMinimize: false
     property bool canZoom: false
 
@@ -19,13 +22,16 @@ Row {
     signal minimizeClicked()
     signal zoomClicked()
 
-    spacing: 8
+    spacing: root.ui.px(8)
 
     HoverHandler {
         id: groupHover
     }
 
     component Light: Rectangle {
+        // Sus propias medidas: un componente en línea no ve las del archivo.
+        readonly property Metrics ui: Theme.metrics(Screen.width)
+
         id: light
 
         property color tint
@@ -34,9 +40,9 @@ Row {
 
         signal activated()
 
-        width: 12
-        height: 12
-        radius: 6
+        width: ui.px(12)
+        height: ui.px(12)
+        radius: ui.px(6)
         color: light.usable ? light.tint : Theme.window.buttonOff
         border.width: 1
         border.color: Qt.rgba(0, 0, 0, light.usable ? 0.12 : 0.04)
@@ -52,7 +58,7 @@ Row {
             anchors.centerIn: parent
             visible: light.usable && groupHover.hovered
             icon: light.glyph
-            size: 9
+            size: ui.px(9)
             color: Qt.rgba(0, 0, 0, 0.6)
         }
 

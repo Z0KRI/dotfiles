@@ -16,6 +16,7 @@
 // la superficie deja de verlo y la tarjeta se cierra justo al ir a pulsar.
 
 import QtQuick
+import qs.domain.island
 import qs.core.theme
 import qs.core.components.atoms
 import qs.core.components.molecules
@@ -25,6 +26,11 @@ import qs.domain.settings
 
 IslandOccupant {
     id: root
+
+    // Las medidas del monitor donde sale la isla (el enfocado). El ocupante
+    // pide su tamaño antes de que exista la vista, así que no puede leerlo de
+    // una ventana (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metricsFor(IslandState.screenName)
 
     name: "notification"
 
@@ -36,8 +42,8 @@ IslandOccupant {
     readonly property bool isCall: Notifications.kind === "call"
 
     // Una llamada: 268 de cuerpo más las dos alas.
-    contentWidth: root.isCall ? 268 + Theme.island.closedTopRadius * 2 : root.toastWidth
-    contentHeight: Theme.island.closedHeight
+    contentWidth: root.isCall ? root.ui.px(268) + root.ui.island.closedTopRadius * 2 : root.toastWidth
+    contentHeight: root.ui.island.closedHeight
 
     expandable: true
 
@@ -46,8 +52,8 @@ IslandOccupant {
     // `expanded`, así que sacar el ratón no cierra una llamada sonando.
     expandOnHover: !root.isCall
 
-    expandedWidth: Theme.island.openWidth
-    expandedHeight: Theme.island.openHeight
+    expandedWidth: root.ui.island.openWidth
+    expandedHeight: root.ui.island.openHeight
 
     view: root.isCall ? root.callClosed : root.toastClosed
     expandedView: root.isCall ? root.callOpen : root.toastOpen
@@ -119,13 +125,13 @@ IslandOccupant {
                 id: ring
 
                 anchors.left: parent.left
-                anchors.leftMargin: 11
+                anchors.leftMargin: root.ui.px(11)
                 anchors.verticalCenter: parent.verticalCenter
 
                 text: "\uf095"
                 color: Theme.island.callGreen
                 font.family: Theme.font.mono
-                font.pixelSize: 15
+                font.pixelSize: root.ui.text(15)
 
                 // Latido mientras suena, para que se note de reojo.
                 SequentialAnimation on opacity {
@@ -139,14 +145,14 @@ IslandOccupant {
 
             Label {
                 anchors.left: ring.right
-                anchors.leftMargin: 9
+                anchors.leftMargin: root.ui.px(9)
                 anchors.right: parent.right
-                anchors.rightMargin: 12
+                anchors.rightMargin: root.ui.px(12)
                 anchors.verticalCenter: parent.verticalCenter
 
                 text: Notifications.title
                 color: Theme.island.fg
-                font.pixelSize: 12
+                font.pixelSize: root.ui.text(12)
                 font.bold: true
                 elide: Text.ElideRight
             }
@@ -157,10 +163,10 @@ IslandOccupant {
     property Component callOpen: Component {
         Item {
             anchors.fill: parent
-            anchors.topMargin: Theme.island.openTopRadius
-            anchors.leftMargin: 26
-            anchors.rightMargin: 26
-            anchors.bottomMargin: 22
+            anchors.topMargin: root.ui.island.openTopRadius
+            anchors.leftMargin: root.ui.px(26)
+            anchors.rightMargin: root.ui.px(26)
+            anchors.bottomMargin: root.ui.px(22)
 
             AppBadge {
                 id: face
@@ -168,7 +174,7 @@ IslandOccupant {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
 
-                size: 72
+                size: root.ui.px(72)
 
                 image: Notifications.image
                 icon: ""
@@ -179,18 +185,18 @@ IslandOccupant {
 
             Column {
                 anchors.left: face.right
-                anchors.leftMargin: Theme.island.spacing
+                anchors.leftMargin: root.ui.island.spacing
                 anchors.right: buttons.left
-                anchors.rightMargin: Theme.island.spacing
+                anchors.rightMargin: root.ui.island.spacing
                 anchors.verticalCenter: parent.verticalCenter
 
-                spacing: 3
+                spacing: root.ui.px(3)
 
                 Label {
                     width: parent.width
                     text: Notifications.appName
                     color: Theme.island.muted
-                    font.pixelSize: 11
+                    font.pixelSize: root.ui.text(11)
                     elide: Text.ElideRight
                 }
 
@@ -198,7 +204,7 @@ IslandOccupant {
                     width: parent.width
                     text: Notifications.title
                     color: Theme.island.fg
-                    font.pixelSize: 19
+                    font.pixelSize: root.ui.text(19)
                     font.bold: true
                     elide: Text.ElideRight
                 }
@@ -208,7 +214,7 @@ IslandOccupant {
                     visible: Notifications.message.length > 0
                     text: Notifications.message
                     color: Theme.island.muted
-                    font.pixelSize: 12
+                    font.pixelSize: root.ui.text(12)
                     elide: Text.ElideRight
                 }
             }
@@ -221,7 +227,7 @@ IslandOccupant {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
 
-                width: 132
+                width: root.ui.px(132)
                 height: Notifications.answerable ? answerColumn.height : onPhone.height
 
                 // Contestar y rechazar SON las acciones de la notificación.
@@ -230,15 +236,15 @@ IslandOccupant {
                 Column {
                     id: answerColumn
                     visible: Notifications.answerable
-                    spacing: 10
+                    spacing: root.ui.px(10)
 
                     IslandButton {
-                        width: 132
-                        height: 38
+                        width: root.ui.px(132)
+                        height: root.ui.px(38)
                         text: "Contestar"
                         tint: Theme.island.callGreen
                         textColor: "#06220f"
-                        fontSize: 13
+                        fontSize: root.ui.text(13)
                         bold: true
 
                         onTapped: {
@@ -251,12 +257,12 @@ IslandOccupant {
                     }
 
                     IslandButton {
-                        width: 132
-                        height: 38
+                        width: root.ui.px(132)
+                        height: root.ui.px(38)
                         text: "Rechazar"
                         tint: "#ff453a"
                         textColor: "#2b0906"
-                        fontSize: 13
+                        fontSize: root.ui.text(13)
                         bold: true
                         onTapped: Notifications.invoke(root.action(Notifications.declineAction))
                     }
@@ -268,13 +274,13 @@ IslandOccupant {
 
                     visible: !Notifications.answerable
                     width: parent.width
-                    spacing: 8
+                    spacing: root.ui.px(8)
 
                     IslandButton {
                         width: parent.width
-                        height: 38
+                        height: root.ui.px(38)
                         text: "Descartar"
-                        fontSize: 13
+                        fontSize: root.ui.text(13)
                         bold: true
                         onTapped: Notifications.dismissCurrent()
                     }
@@ -286,7 +292,7 @@ IslandOccupant {
                         elide: Text.ElideNone
                         text: "Contéstala en el iPhone. Para contestar aquí: Ajustes › iPhone"
                         color: hintHover.hovered ? Theme.island.fg : Theme.island.muted
-                        font.pixelSize: 11
+                        font.pixelSize: root.ui.text(11)
 
                         HoverHandler {
                             id: hintHover
@@ -326,9 +332,9 @@ IslandOccupant {
                 anchors.leftMargin: root.toastEdge
                 anchors.verticalCenter: parent.verticalCenter
 
-                width: Theme.island.artClosed
-                height: Theme.island.artClosed
-                radius: Theme.island.artClosedRadius
+                width: root.ui.island.artClosed
+                height: root.ui.island.artClosed
+                radius: root.ui.island.artClosedRadius
 
                 // Sin cuadro gris: sin foto, el logo de la app en blanco, como
                 // el ícono de la app en la isla del iPhone.
@@ -338,7 +344,7 @@ IslandOccupant {
                 iconScale: 1
                 glyph: Notifications.glyph
                 glyphFamily: Notifications.glyphFamily
-                glyphSize: 15
+                glyphSize: root.ui.px(15)
                 glyphColor: Theme.island.fg
             }
 
@@ -395,10 +401,10 @@ IslandOccupant {
             id: card
 
             anchors.fill: parent
-            anchors.topMargin: Theme.island.openTopRadius
-            anchors.leftMargin: Theme.island.openStart
-            anchors.rightMargin: Theme.island.openEnd
-            anchors.bottomMargin: Theme.island.openBottom
+            anchors.topMargin: root.ui.island.openTopRadius
+            anchors.leftMargin: root.ui.island.openStart
+            anchors.rightMargin: root.ui.island.openEnd
+            anchors.bottomMargin: root.ui.island.openBottom
 
             CoverArt {
                 id: art
@@ -406,16 +412,16 @@ IslandOccupant {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
 
-                width: Theme.island.artOpen
-                height: Theme.island.artOpen
-                radius: Theme.island.artOpenRadius
-                decodeSize: Theme.island.artOpen * 2
+                width: root.ui.island.artOpen
+                height: root.ui.island.artOpen
+                radius: root.ui.island.artOpenRadius
+                decodeSize: root.ui.island.artOpen * 2
 
                 source: Notifications.image
                 icon: Notifications.icon
                 glyph: Notifications.glyph
                 glyphFamily: Notifications.glyphFamily
-                glyphSize: 52
+                glyphSize: root.ui.px(52)
                 glow: true
             }
 
@@ -423,7 +429,7 @@ IslandOccupant {
                 id: side
 
                 anchors.left: art.right
-                anchors.leftMargin: Theme.island.openGap
+                anchors.leftMargin: root.ui.island.openGap
                 anchors.right: parent.right
                 anchors.top: art.top
                 anchors.bottom: art.bottom
@@ -437,17 +443,17 @@ IslandOccupant {
 
                 anchors.right: side.right
                 anchors.top: side.top
-                anchors.topMargin: 2
+                anchors.topMargin: root.ui.px(2)
 
                 visible: Notifications.title.length > 0 && Notifications.appName.length > 0
-                spacing: 5
+                spacing: root.ui.px(5)
 
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Notifications.glyph
                     color: Theme.island.muted
                     font.family: Notifications.glyphFamily
-                    font.pixelSize: Theme.island.openCaption
+                    font.pixelSize: root.ui.island.openCaption
                 }
 
                 Label {
@@ -457,7 +463,7 @@ IslandOccupant {
                     width: Math.min(sourceName.implicitWidth, side.width * 0.35)
                     text: Notifications.appName
                     color: Theme.island.muted
-                    font.pixelSize: Theme.island.openCaption
+                    font.pixelSize: root.ui.island.openCaption
                     maximumLineCount: 1
                 }
             }
@@ -467,12 +473,12 @@ IslandOccupant {
 
                 anchors.left: side.left
                 anchors.right: source.visible ? source.left : side.right
-                anchors.rightMargin: source.visible ? 14 : 0
+                anchors.rightMargin: source.visible ? root.ui.px(14) : 0
                 anchors.top: side.top
 
                 text: Notifications.headline
                 color: Theme.island.fg
-                font.pixelSize: Theme.island.openTitle
+                font.pixelSize: root.ui.island.openTitle
                 font.weight: Font.DemiBold
                 maximumLineCount: 1
             }
@@ -484,11 +490,11 @@ IslandOccupant {
                 anchors.left: side.left
                 anchors.right: side.right
                 anchors.top: headline.bottom
-                anchors.topMargin: 3
+                anchors.topMargin: root.ui.px(3)
 
                 text: Notifications.message
                 color: Theme.island.muted
-                font.pixelSize: Theme.island.openSubtitle
+                font.pixelSize: root.ui.island.openSubtitle
 
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
@@ -508,7 +514,7 @@ IslandOccupant {
                 anchors.bottom: side.bottom
 
                 visible: Notifications.replyable && Phone.available
-                height: 36
+                height: root.ui.px(36)
                 radius: height / 2
                 color: Theme.island.track
 
@@ -519,14 +525,14 @@ IslandOccupant {
                     id: field
 
                     anchors.left: parent.left
-                    anchors.leftMargin: 14
+                    anchors.leftMargin: root.ui.px(14)
                     anchors.right: sendButton.left
-                    anchors.rightMargin: 10
+                    anchors.rightMargin: root.ui.px(10)
                     anchors.verticalCenter: parent.verticalCenter
 
                     color: Theme.island.fg
                     font.family: Theme.font.ui
-                    font.pixelSize: Theme.island.openSubtitle
+                    font.pixelSize: root.ui.island.openSubtitle
 
                     clip: true
                     selectByMouse: true
@@ -543,7 +549,7 @@ IslandOccupant {
                         visible: field.text.length === 0 && !field.activeFocus
                         text: "Responder a " + Notifications.title
                         color: Theme.island.muted
-                        font.pixelSize: Theme.island.openSubtitle
+                        font.pixelSize: root.ui.island.openSubtitle
                     }
                 }
 
@@ -551,17 +557,17 @@ IslandOccupant {
                     id: sendButton
 
                     anchors.right: parent.right
-                    anchors.rightMargin: 4
+                    anchors.rightMargin: root.ui.px(4)
                     anchors.verticalCenter: parent.verticalCenter
 
-                    width: 28
-                    height: 28
+                    width: root.ui.px(28)
+                    height: root.ui.px(28)
 
                     // Azul cuando hay algo que mandar, como en Mensajes.
                     enabled: field.text.trim().length > 0 && !Phone.sending
                     tint: sendButton.enabled ? "#0a84ff" : "transparent"
                     icon: Phone.sending ? Theme.systemIcons.sending : Theme.systemIcons.send
-                    iconSize: 14
+                    iconSize: root.ui.px(14)
 
                     onTapped: card.send()
                 }
@@ -590,12 +596,12 @@ IslandOccupant {
                 anchors.left: side.left
                 anchors.right: side.right
                 anchors.bottom: composer.top
-                anchors.bottomMargin: 4
+                anchors.bottomMargin: root.ui.px(4)
 
                 visible: composer.visible && Phone.lastError.length > 0
                 text: Phone.lastError
                 color: "#ff453a"
-                font.pixelSize: Theme.island.openCaption
+                font.pixelSize: root.ui.island.openCaption
                 maximumLineCount: 1
             }
 
@@ -610,7 +616,7 @@ IslandOccupant {
                 anchors.bottom: side.bottom
 
                 visible: !composer.visible
-                spacing: 8
+                spacing: root.ui.px(8)
 
                 Repeater {
                     model: Notifications.actions.slice(0, 3)
@@ -618,14 +624,14 @@ IslandOccupant {
                     IslandButton {
                         required property var modelData
 
-                        height: 30
+                        height: root.ui.px(30)
                         text: modelData.text
                         onTapped: Notifications.invoke(modelData)
                     }
                 }
 
                 IslandButton {
-                    height: 30
+                    height: root.ui.px(30)
                     flat: true
                     text: "Descartar"
                     textColor: Theme.island.muted
@@ -641,8 +647,8 @@ IslandOccupant {
     // que los avisos de los AirPods; más allá, el mensaje se corta con "…".
     // Se mide aquí y no en la vista: la isla toma este ancho ANTES de cargar
     // lo de adentro.
-    readonly property int toastEdge: 7      // borde → foto
-    readonly property int toastGap: 8       // foto → nombre
+    readonly property int toastEdge: root.ui.px(7)      // borde → foto
+    readonly property int toastGap: root.ui.px(8)       // foto → nombre
     readonly property int toastSplit: 7     // nombre → mensaje
     readonly property int toastEnd: 12      // mensaje → borde
     readonly property int toastText: 12
@@ -666,10 +672,10 @@ IslandOccupant {
         const message = Notifications.preview.length > 0
             ? root.toastSplit + previewMetrics.advanceWidth
             : 0;
-        const inner = root.toastEdge + Theme.island.artClosed + root.toastGap
+        const inner = root.toastEdge + root.ui.island.artClosed + root.toastGap
                       + headMetrics.advanceWidth + message + root.toastEnd;
-        const total = Math.ceil(inner) + Theme.island.closedTopRadius * 2;   // las alas
+        const total = Math.ceil(inner) + root.ui.island.closedTopRadius * 2;   // las alas
 
-        return Math.max(Theme.island.minWidth, Math.min(Theme.island.peekMaxWidth, total));
+        return Math.max(root.ui.island.minWidth, Math.min(root.ui.island.peekMaxWidth, total));
     }
 }

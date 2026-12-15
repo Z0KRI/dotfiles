@@ -11,22 +11,25 @@ import qs.core.components.atoms
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property real weight: 0.5
     property string text: ""
     property bool selected: false
 
     signal activated()
 
-    implicitWidth: 74
-    implicitHeight: thumb.height + 6 + label.implicitHeight
+    implicitWidth: root.ui.px(74)
+    implicitHeight: thumb.height + root.ui.px(6) + label.implicitHeight
 
     Rectangle {
         id: thumb
 
         anchors.horizontalCenter: parent.horizontalCenter
-        width: 64
-        height: 44
-        radius: 8
+        width: root.ui.px(64)
+        height: root.ui.px(44)
+        radius: root.ui.px(8)
         color: Theme.window.control
         border.width: root.selected ? 2.5 : 1
         border.color: root.selected ? Theme.colors.accent : Theme.window.controlBorder
@@ -35,7 +38,7 @@ Item {
             anchors.centerIn: parent
             text: "Aa"
             color: Theme.window.text
-            font.pixelSize: Math.round(9 + root.weight * 13)
+            font.pixelSize: root.ui.text(9 + root.weight * 13)
             font.weight: Font.DemiBold
         }
     }
@@ -44,11 +47,11 @@ Item {
         id: label
 
         anchors.top: thumb.bottom
-        anchors.topMargin: 6
+        anchors.topMargin: root.ui.px(6)
         anchors.horizontalCenter: parent.horizontalCenter
         text: root.text
         color: root.selected ? Theme.window.text : Theme.window.textMuted
-        font.pixelSize: Theme.window.fontCaption
+        font.pixelSize: root.ui.window.fontCaption
         font.weight: root.selected ? Font.DemiBold : Font.Normal
     }
 

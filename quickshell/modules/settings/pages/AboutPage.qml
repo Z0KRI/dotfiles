@@ -15,24 +15,24 @@ SettingsPage {
 
     Column {
         width: parent.width
-        spacing: 4
-        topPadding: 8
-        bottomPadding: 4
+        spacing: root.ui.px(4)
+        topPadding: root.ui.px(8)
+        bottomPadding: root.ui.px(4)
 
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
             icon: Theme.systemIcons.arch.icon
             font.family: Theme.systemIcons.arch.family
-            ink: 64
+            ink: root.ui.px(64)
             color: "#1793d1"   // el azul de Arch
         }
 
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
-            topPadding: 6
+            topPadding: root.ui.px(6)
             text: AboutThisComputer.hostName
             color: Theme.window.text
-            font.pixelSize: Theme.window.fontHero
+            font.pixelSize: root.ui.window.fontHero
             font.weight: Font.Bold
         }
 
@@ -40,7 +40,7 @@ SettingsPage {
             anchors.horizontalCenter: parent.horizontalCenter
             text: AboutThisComputer.system
             color: Theme.window.textMuted
-            font.pixelSize: Theme.window.fontBody
+            font.pixelSize: root.ui.window.fontBody
         }
     }
 

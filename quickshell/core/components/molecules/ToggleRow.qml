@@ -13,8 +13,8 @@ SettingsRow {
     signal toggled()
 
     ToggleSwitch {
-        implicitWidth: 34
-        implicitHeight: 20
+        implicitWidth: root.ui.px(34)
+        implicitHeight: root.ui.px(20)
         checked: root.checked
         onToggled: root.toggled()
     }

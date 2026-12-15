@@ -44,7 +44,7 @@ SettingsPage {
             enabled: BarVisibility.mode !== "never"
 
             Row {
-                spacing: 4
+                spacing: root.ui.px(4)
 
                 Repeater {
                     model: 10

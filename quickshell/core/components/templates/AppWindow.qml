@@ -28,12 +28,15 @@ import qs.core.components.molecules
 FloatingWindow {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(root.screen ? root.screen.width : 0)
+
     property alias sidebar: sidebarHolder.data
     property alias toolbar: toolbarHolder.data
     property alias overlay: overlayHolder.data
     default property alias content: contentHolder.data
 
-    property int sidebarWidth: Theme.window.sidebarWidth
+    property int sidebarWidth: root.ui.window.sidebarWidth
 
     // Cerrar con el botón rojo o con Ctrl+W. Quien la usa decide qué
     // significa (en Ajustes: descargar la ventana).
@@ -44,9 +47,9 @@ FloatingWindow {
     // podría volverse transparente.
     color: "transparent"
 
-    implicitWidth: 860
-    implicitHeight: 620
-    minimumSize: Qt.size(720, 500)
+    implicitWidth: root.ui.px(860)
+    implicitHeight: root.ui.px(620)
+    minimumSize: Qt.size(root.ui.px(720), root.ui.px(500))
 
     // Arrastrar la ventana desde las zonas vacías de arriba, como en macOS.
     //
@@ -100,19 +103,19 @@ FloatingWindow {
         // ── Barra lateral ───────────────────────────────────
         MoveZone {
             width: root.sidebarWidth
-            height: Theme.window.toolbarHeight
+            height: root.ui.window.toolbarHeight
         }
 
         WindowControls {
-            x: 20
-            y: Math.round((Theme.window.toolbarHeight - height) / 2)
+            x: root.ui.px(20)
+            y: Math.round((root.ui.window.toolbarHeight - height) / 2)
             onCloseClicked: root.closeRequested()
         }
 
         Item {
             id: sidebarHolder
 
-            y: Theme.window.toolbarHeight
+            y: root.ui.window.toolbarHeight
             width: root.sidebarWidth
             height: parent.height - y
         }
@@ -121,7 +124,7 @@ FloatingWindow {
         Item {
             x: contentBackground.x
             width: contentBackground.width
-            height: Theme.window.toolbarHeight
+            height: root.ui.window.toolbarHeight
 
             MoveZone {
                 anchors.fill: parent
@@ -137,7 +140,7 @@ FloatingWindow {
             id: contentHolder
 
             x: contentBackground.x
-            y: Theme.window.toolbarHeight
+            y: root.ui.window.toolbarHeight
             width: contentBackground.width
             height: parent.height - y
         }

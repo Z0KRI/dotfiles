@@ -63,7 +63,7 @@ SettingsPage {
                 Icon {
                     visible: device.page !== ""
                     icon: Theme.systemIcons.info
-                    size: 15
+                    size: root.ui.px(15)
                     color: infoHover.hovered ? Theme.colors.accent : Theme.window.textMuted
 
                     HoverHandler {
@@ -83,7 +83,7 @@ SettingsPage {
 
                 Icon {
                     icon: Theme.systemIcons.trash
-                    size: 14
+                    size: root.ui.px(14)
                     color: forgetHover.hovered ? Theme.colors.error : Theme.window.textMuted
 
                     HoverHandler {

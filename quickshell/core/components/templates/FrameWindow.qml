@@ -34,6 +34,9 @@ import qs.core.components.atoms
 PanelWindow {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(root.screen ? root.screen.width : 0)
+
     // ── Los cinco huecos ──────────────────────────────────────────────
     property alias leftTab: leftHolder.data
     property alias rightTab: rightHolder.data
@@ -55,7 +58,7 @@ PanelWindow {
     // tus ventanas (ellas se apartan, ver EdgeReserve en Bar.qml). Un clic
     // afuera no lo cierra; se cierra con su botón.
     property bool notificationsOpen: false
-    property real notificationsWidth: Theme.frame.notificationsWidth
+    property real notificationsWidth: root.ui.frame.notificationsWidth
 
     // ── Mecanismos (los de la barra de antes, más el marco) ───────────
     property bool framed: true            // marco visible: no en pantalla completa
@@ -217,11 +220,11 @@ PanelWindow {
     }
 
     // ── La geometría, animada ─────────────────────────────────────────
-    readonly property real pad: Theme.frame.tabPadding
-    readonly property real barHeight: Theme.glass.barHeight
+    readonly property real pad: root.ui.frame.tabPadding
+    readonly property real barHeight: root.ui.glass.barHeight
 
     // Grosor del marco: lados, abajo y la franja de arriba.
-    readonly property real thickness: Theme.frame.thickness * root.frameProgress
+    readonly property real thickness: root.ui.frame.thickness * root.frameProgress
 
     // Hasta dónde bajan las pestañas: el marco más la barra.
     readonly property real tabDepth: root.thickness + root.barHeight * root.tabsProgress
@@ -253,8 +256,8 @@ PanelWindow {
     // La región de entrada se calcula con dónde van a quedar las cosas y no
     // con la animación: si siguiera cada fotograma, Hyprland recibiría una
     // región nueva sesenta veces por segundo para nada.
-    readonly property int sideTarget: root.framed ? Theme.frame.thickness : 0
-    readonly property int tabDepthTarget: root.sideTarget + Theme.glass.barHeight
+    readonly property int sideTarget: root.framed ? root.ui.frame.thickness : 0
+    readonly property int tabDepthTarget: root.sideTarget + root.ui.glass.barHeight
     readonly property int bandTarget: root.revealed && root.solid ? root.tabDepthTarget : root.sideTarget
     readonly property int notifTarget: root.notificationsOpen ? Math.ceil(root.notificationsWidth) : 0
 
@@ -274,7 +277,7 @@ PanelWindow {
         Region {
             width: root.width
             height: root.revealed ? root.bandTarget
-                                  : Math.max(root.sideTarget, Theme.frame.revealStrip)
+                                  : Math.max(root.sideTarget, root.ui.frame.revealStrip)
         }
 
         // Las dos pestañas.
@@ -386,24 +389,24 @@ PanelWindow {
 
             band: root.band
             side: root.thickness
-            topRadius: Theme.frame.screenRadius * Math.max(root.frameProgress, root.tabsProgress)
-            bottomRadius: Theme.frame.screenRadius * root.frameProgress
+            topRadius: root.ui.frame.screenRadius * Math.max(root.frameProgress, root.tabsProgress)
+            bottomRadius: root.ui.frame.screenRadius * root.frameProgress
 
             leftX: root.leftEdge
             leftDepth: root.tabDepth
-            leftWing: Theme.frame.wing
-            leftCorner: Theme.frame.corner
+            leftWing: root.ui.frame.wing
+            leftCorner: root.ui.frame.corner
 
             rightX: root.rightEdge
             rightDepth: root.rightDepth
-            rightWing: root.lerp(Theme.frame.wing, Theme.frame.drawerWing, root.rightProgress)
-            rightCorner: root.lerp(Theme.frame.corner, Theme.frame.drawerCorner, root.rightProgress)
+            rightWing: root.lerp(root.ui.frame.wing, root.ui.frame.drawerWing, root.rightProgress)
+            rightCorner: root.lerp(root.ui.frame.corner, root.ui.frame.drawerCorner, root.rightProgress)
 
             drawerX: root.sideEdge
             drawerTop: root.sideTop
             drawerBottom: root.sideTop + root.sideHeight
-            drawerWing: Theme.frame.wing
-            drawerCorner: Theme.frame.menuCorner
+            drawerWing: root.ui.frame.wing
+            drawerCorner: root.ui.frame.menuCorner
 
             notificationsWidth: root.notifWidth
         }
@@ -521,7 +524,7 @@ PanelWindow {
 
             width: root.width
             height: root.revealed ? root.tabDepthTarget
-                                  : Math.max(root.sideTarget, Theme.frame.revealStrip)
+                                  : Math.max(root.sideTarget, root.ui.frame.revealStrip)
 
             HoverHandler {
                 id: topHover

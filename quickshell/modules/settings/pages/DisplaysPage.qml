@@ -57,7 +57,7 @@ SettingsPage {
 
         DisplayArrangement {
             width: parent.width
-            height: 200
+            height: root.ui.px(200)
             monitors: Displays.arranged.map(m => ({
                 name: m.name,
                 x: m.x,
@@ -77,7 +77,7 @@ SettingsPage {
             title: "Pantalla"
 
             Row {
-                spacing: 4
+                spacing: root.ui.px(4)
 
                 Repeater {
                     model: Displays.monitors
@@ -133,7 +133,7 @@ SettingsPage {
         wrapMode: Text.WordWrap
         text: "Hyprland no aceptó el cambio: " + Displays.lastError
         color: Theme.colors.error
-        font.pixelSize: Theme.window.fontCaption
+        font.pixelSize: root.ui.window.fontCaption
     }
 
     // ── Tamaño (escala) ──────────────────────────────────────
@@ -148,14 +148,14 @@ SettingsPage {
 
         Item {
             width: parent.width
-            height: options.height + 46
+            height: options.height + root.ui.px(46)
 
             Row {
                 id: options
 
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 14
-                spacing: 10
+                y: root.ui.px(14)
+                spacing: root.ui.px(10)
 
                 Repeater {
                     model: root.usable ? root.monitor.scales : []
@@ -178,19 +178,19 @@ SettingsPage {
             Label {
                 anchors.left: options.left
                 anchors.top: options.bottom
-                anchors.topMargin: 6
+                anchors.topMargin: root.ui.px(6)
                 text: "Texto más grande"
                 color: Theme.window.textMuted
-                font.pixelSize: Theme.window.fontCaption
+                font.pixelSize: root.ui.window.fontCaption
             }
 
             Label {
                 anchors.right: options.right
                 anchors.top: options.bottom
-                anchors.topMargin: 6
+                anchors.topMargin: root.ui.px(6)
                 text: "Más espacio"
                 color: Theme.window.textMuted
-                font.pixelSize: Theme.window.fontCaption
+                font.pixelSize: root.ui.window.fontCaption
             }
         }
     }
@@ -229,7 +229,7 @@ SettingsPage {
                 Icon {
                     visible: resolution.current
                     icon: Theme.systemIcons.check
-                    size: 15
+                    size: root.ui.px(15)
                     color: Theme.colors.accent
                 }
             }
@@ -239,9 +239,9 @@ SettingsPage {
             title: "Frecuencia de actualización"
 
             Flow {
-                Layout.preferredWidth: 300
-                width: 300
-                spacing: 4
+                Layout.preferredWidth: root.ui.px(300)
+                width: root.ui.px(300)
+                spacing: root.ui.px(4)
                 layoutDirection: Qt.RightToLeft
 
                 Repeater {
@@ -288,7 +288,7 @@ SettingsPage {
             subtitle: "Muestra lo mismo que otra pantalla."
 
             Row {
-                spacing: 4
+                spacing: root.ui.px(4)
 
                 ToggleChip {
                     text: "No"
@@ -321,7 +321,7 @@ SettingsPage {
             title: "Brillo"
 
             KnobSlider {
-                implicitWidth: 300
+                implicitWidth: root.ui.px(300)
                 value: Brightness.value
                 leadingIcon: Theme.systemIcons.sunDim
                 trailingIcon: Theme.systemIcons.sun
@@ -348,7 +348,7 @@ SettingsPage {
             enabled: NightLight.enabled
 
             KnobSlider {
-                implicitWidth: 300
+                implicitWidth: root.ui.px(300)
                 value: NightLight.warmth
                 minLabel: "Menos cálida"
                 maxLabel: "Más cálida"

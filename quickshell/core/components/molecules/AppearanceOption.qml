@@ -10,21 +10,27 @@ import qs.core.components.atoms
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string look: "light"
     property string text: ""
     property bool selected: false
 
     signal activated()
 
-    implicitWidth: 76
-    implicitHeight: thumb.height + 6 + label.implicitHeight
+    implicitWidth: root.ui.px(76)
+    implicitHeight: thumb.height + root.ui.px(6) + label.implicitHeight
 
     component Mini: Rectangle {
+        // Sus propias medidas: un componente en línea no ve las del archivo.
+        readonly property Metrics ui: Theme.metrics(Screen.width)
+
         id: mini
 
         property bool darkLook: false
 
-        radius: 6
+        radius: ui.px(6)
         color: mini.darkLook ? "#2b2b2e" : "#f2f2f4"
 
         Rectangle {
@@ -38,17 +44,17 @@ Item {
             x: parent.width * 0.42
             y: parent.height * 0.22
             width: parent.width * 0.48
-            height: 4
-            radius: 2
+            height: ui.px(4)
+            radius: ui.px(2)
             color: Theme.colors.accent
         }
 
         Rectangle {
             x: parent.width * 0.42
-            y: parent.height * 0.22 + 9
+            y: parent.height * 0.22 + ui.px(9)
             width: parent.width * 0.34
-            height: 4
-            radius: 2
+            height: ui.px(4)
+            radius: ui.px(2)
             color: mini.darkLook ? "#5a5a5e" : "#c8c8cc"
         }
     }
@@ -57,16 +63,16 @@ Item {
         id: thumb
 
         anchors.horizontalCenter: parent.horizontalCenter
-        width: 72
-        height: 48
-        radius: 9
+        width: root.ui.px(72)
+        height: root.ui.px(48)
+        radius: root.ui.px(9)
         color: "transparent"
         border.width: 2.5
         border.color: root.selected ? Theme.colors.accent : "transparent"
 
         Item {
             anchors.fill: parent
-            anchors.margins: 4
+            anchors.margins: root.ui.px(4)
             clip: true
 
             Mini {
@@ -96,11 +102,11 @@ Item {
         id: label
 
         anchors.top: thumb.bottom
-        anchors.topMargin: 6
+        anchors.topMargin: root.ui.px(6)
         anchors.horizontalCenter: parent.horizontalCenter
         text: root.text
         color: Theme.window.text
-        font.pixelSize: Theme.window.fontCaption + 1
+        font.pixelSize: root.ui.window.fontCaption + 1
         font.weight: root.selected ? Font.DemiBold : Font.Normal
     }
 

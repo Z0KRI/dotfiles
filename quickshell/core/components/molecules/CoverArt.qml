@@ -30,13 +30,16 @@ import qs.core.components.atoms
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string source: ""
     property string icon: ""
     property real iconScale: 0.5
     property string glyph: Theme.systemIcons.cover.music
     property string glyphFamily: Theme.font.icon
-    property real radius: 4
-    property int decodeSize: 64
+    property real radius: root.ui.px(4)
+    property int decodeSize: root.ui.px(64)
     property int glyphSize: Math.round(root.width * 0.4)
 
     // El cuadro de cuando no hay imagen. Por defecto, los colores de la isla.
@@ -44,7 +47,7 @@ Item {
     property color glyphColor: Theme.island.muted
 
     property bool glow: false
-    property int glowRadius: 28       // cuánto se difumina, en px
+    property int glowRadius: root.ui.px(28)       // cuánto se difumina, en px
     property real glowOpacity: 1
 
     readonly property bool ready: image.status === Image.Ready

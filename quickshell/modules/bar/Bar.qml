@@ -44,21 +44,25 @@ Scope {
 
             required property var modelData
 
+            // Las medidas de ESTA pantalla (ver Metrics.qml): cada monitor
+            // reserva lo que mide su propio marco.
+            readonly property Metrics ui: Theme.metrics(perScreen.modelData.width)
+
             // Lo que se aparta en cada borde. Con marco, su grosor en los
             // cuatro lados; arriba, además, la barra, salvo cuando se esconde
             // sola (entonces se encima sobre las ventanas, como antes).
             readonly property int reserveSide: BarVisibility.framed(perScreen.modelData)
-                ? Theme.frame.thickness
+                ? perScreen.ui.frame.thickness
                 : 0
             readonly property int reserveTop: perScreen.reserveSide
-                + (BarVisibility.reserveSpace(perScreen.modelData) ? Theme.glass.barHeight : 0)
+                + (BarVisibility.reserveSpace(perScreen.modelData) ? perScreen.ui.glass.barHeight : 0)
 
             // A la derecha, además, el panel de notificaciones mientras está
             // abierto en esta pantalla: las ventanas se angostan y Hyprland
             // las reacomoda con su animación, en vez de quedar debajo.
             readonly property int reserveRight: perScreen.reserveSide
                 + (NotificationCenter.isOpenOn(perScreen.modelData.name)
-                   ? Theme.frame.notificationsWidth
+                   ? perScreen.ui.frame.notificationsWidth
                    : 0)
 
             BarFrame {

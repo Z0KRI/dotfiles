@@ -4,12 +4,18 @@
 // ahí ya ves el nivel.
 
 import QtQuick
+import qs.domain.island
 import qs.core.theme
 import qs.core.components.molecules
 import qs.domain.desktop
 
 IslandOccupant {
     id: root
+
+    // Las medidas del monitor donde sale la isla (el enfocado). El ocupante
+    // pide su tamaño antes de que exista la vista, así que no puede leerlo de
+    // una ventana (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metricsFor(IslandState.screenName)
 
     name: "brightness"
     priority: 60
@@ -19,8 +25,8 @@ IslandOccupant {
 
     // El cuerpo más las dos alas: si cambian las alas (Theme.island), el
     // cuerpo se queda igual.
-    contentWidth: 238 + Theme.island.closedTopRadius * 2
-    contentHeight: Theme.island.closedHeight
+    contentWidth: root.ui.px(238) + root.ui.island.closedTopRadius * 2
+    contentHeight: root.ui.island.closedHeight
 
     Connections {
         target: Brightness

@@ -92,7 +92,7 @@ SettingsPage {
                 Icon {
                     visible: keyboardRow.modelData.battery >= 0
                     icon: Theme.batteryIcon(keyboardRow.modelData.battery, keyboardRow.modelData.charging)
-                    size: 16
+                    size: root.ui.px(16)
                     color: keyboardRow.low ? Theme.colors.error : Theme.window.textMuted
                 }
 
@@ -100,7 +100,7 @@ SettingsPage {
                     visible: root.several && root.selected !== null
                              && root.selected.id === keyboardRow.modelData.id
                     icon: Theme.systemIcons.check
-                    size: 15
+                    size: root.ui.px(15)
                     color: Theme.colors.accent
                 }
             }
@@ -140,7 +140,7 @@ SettingsPage {
                 Icon {
                     visible: root.selected !== null && root.selected.layout === layoutRow.modelData.id
                     icon: Theme.systemIcons.check
-                    size: 15
+                    size: root.ui.px(15)
                     color: Theme.colors.accent
                 }
             }

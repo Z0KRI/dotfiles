@@ -22,7 +22,7 @@ Sheet {
     id: root
 
     shown: BluetoothPairing.shown
-    cardWidth: 380
+    cardWidth: root.ui.px(380)
 
     readonly property string stage: BluetoothPairing.stage
     readonly property bool failed: root.stage === "failed"
@@ -51,7 +51,7 @@ Sheet {
 
     SymbolTile {
         anchors.horizontalCenter: parent.horizontalCenter
-        size: 44
+        size: root.ui.px(44)
         icon: root.failed ? Theme.systemIcons.warning
                           : (Theme.systemIcons.device[BluetoothPairing.kind] ?? Theme.systemIcons.device.bluetooth)
         tint: root.failed ? "#ff9f0a" : "#0a84ff"
@@ -62,7 +62,7 @@ Sheet {
         horizontalAlignment: Text.AlignHCenter
         text: BluetoothPairing.name
         color: Theme.window.text
-        font.pixelSize: Theme.window.fontTitle
+        font.pixelSize: root.ui.window.fontTitle
         font.weight: Font.Bold
     }
 
@@ -72,7 +72,7 @@ Sheet {
         wrapMode: Text.WordWrap
         text: BluetoothPairing.message
         color: Theme.window.textMuted
-        font.pixelSize: Theme.window.fontBody - 1
+        font.pixelSize: root.ui.window.fontBody - 1
     }
 
     // Mientras BlueZ no pide nada: el ícono de "buscando" late.
@@ -80,7 +80,7 @@ Sheet {
         visible: root.stage === "starting"
         anchors.horizontalCenter: parent.horizontalCenter
         icon: Theme.systemIcons.scanning
-        size: 22
+        size: root.ui.px(22)
         color: Theme.colors.accent
 
         SequentialAnimation on opacity {
@@ -105,15 +105,15 @@ Sheet {
         wrapMode: Text.WordWrap
         text: BluetoothPairing.hint
         color: Theme.window.textMuted
-        font.pixelSize: Theme.window.fontCaption
+        font.pixelSize: root.ui.window.fontCaption
     }
 
     // El PIN del aparato, cuando es él el que lo sabe.
     Rectangle {
         visible: root.asksInput
         width: parent.width
-        height: 32
-        radius: 8
+        height: root.ui.px(32)
+        radius: root.ui.px(8)
         color: Theme.window.control
         border.width: 1
         border.color: field.activeFocus ? Theme.colors.accent : Theme.window.controlBorder
@@ -122,12 +122,12 @@ Sheet {
             id: field
 
             anchors.fill: parent
-            anchors.leftMargin: 10
-            anchors.rightMargin: 10
+            anchors.leftMargin: root.ui.px(10)
+            anchors.rightMargin: root.ui.px(10)
 
             placeholder: root.stage === "enter-passkey" ? "Hasta 6 números" : "PIN"
             color: Theme.window.text
-            font.pixelSize: Theme.window.fontBody
+            font.pixelSize: root.ui.window.fontBody
             horizontalAlignment: TextInput.AlignHCenter
             maximumLength: root.stage === "enter-passkey" ? 6 : 16
             inputMethodHints: root.stage === "enter-passkey" ? Qt.ImhDigitsOnly : Qt.ImhNone
@@ -142,15 +142,15 @@ Sheet {
 
     Item {
         width: 1
-        height: 4
+        height: root.ui.px(4)
     }
 
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
-        spacing: 10
+        spacing: root.ui.px(10)
 
         PushButton {
-            width: 140
+            width: root.ui.px(140)
             text: root.failed ? "Cerrar" : (root.stage === "confirm" ? "Rechazar" : "Cancelar")
             onClicked: {
                 if (root.stage === "confirm")
@@ -162,7 +162,7 @@ Sheet {
 
         PushButton {
             visible: root.failed || root.stage === "confirm" || root.asksInput
-            width: 140
+            width: root.ui.px(140)
             primary: true
             text: root.failed ? "Reintentar" : "Emparejar"
             enabled: !root.asksInput || field.text.length > 0

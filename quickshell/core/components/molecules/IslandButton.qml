@@ -21,17 +21,20 @@ import qs.core.components.atoms
 Rectangle {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string text: ""
     property string icon: ""
     property string iconFamily: Theme.font.icon
-    property int iconSize: 18
+    property int iconSize: root.ui.px(18)
     property real iconRotation: 0
     property string hint: ""
 
     // Relleno propio; transparente = el gris de la isla.
     property color tint: "transparent"
     property color textColor: Theme.island.fg
-    property int fontSize: 12
+    property int fontSize: root.ui.text(12)
     property bool bold: false
     property bool on: false
     property bool flat: false
@@ -42,7 +45,7 @@ Rectangle {
     readonly property color ink: root.on ? "#000000" : root.textColor
 
     implicitWidth: root.text !== "" ? label.implicitWidth + 28 : root.implicitHeight
-    implicitHeight: 32
+    implicitHeight: root.ui.px(32)
     radius: height / 2
     opacity: root.enabled ? 1 : 0.5
 
@@ -95,9 +98,9 @@ Rectangle {
         visible: hover.hovered && root.hint !== ""
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.top
-        anchors.bottomMargin: 4
+        anchors.bottomMargin: root.ui.px(4)
         text: root.hint
         color: Theme.island.muted
-        font.pixelSize: 10
+        font.pixelSize: root.ui.text(10)
     }
 }

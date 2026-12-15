@@ -10,6 +10,9 @@ import qs.core.components.atoms
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string text: ""
     property int weight: Font.Normal
 
@@ -17,11 +20,11 @@ Item {
     property alias color: next.color
 
     // Cuántos píxeles viaja el texto al entrar y salir.
-    property int travel: 8
+    property int travel: root.ui.px(8)
 
     // Desenfoque durante la transición. Se puede apagar por instancia.
     property bool blurred: true
-    property int blurRadius: 12
+    property int blurRadius: root.ui.px(12)
 
     implicitWidth: next.implicitWidth
     implicitHeight: next.implicitHeight

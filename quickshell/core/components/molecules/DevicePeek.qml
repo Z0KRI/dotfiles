@@ -13,6 +13,9 @@ import qs.core.components.atoms
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string glyph: ""
     property string title: ""
     property string detailIcon: ""
@@ -31,26 +34,26 @@ Item {
         id: glyphIcon
 
         anchors.left: parent.left
-        anchors.leftMargin: Theme.island.peekEdge
+        anchors.leftMargin: root.ui.island.peekEdge
         anchors.verticalCenter: parent.verticalCenter
 
-        width: Theme.island.peekGlyph
+        width: root.ui.island.peekGlyph
         icon: root.glyph
-        size: Theme.island.peekGlyph
+        size: root.ui.island.peekGlyph
         color: Theme.island.fg
     }
 
     Label {
         anchors.left: glyphIcon.right
-        anchors.leftMargin: Theme.island.peekGap
+        anchors.leftMargin: root.ui.island.peekGap
         anchors.right: detail.left
-        anchors.rightMargin: Theme.island.peekSplit
+        anchors.rightMargin: root.ui.island.peekSplit
         anchors.verticalCenter: parent.verticalCenter
 
         text: root.title
         elide: Text.ElideRight
         color: Theme.island.fg
-        font.pixelSize: Theme.island.peekText
+        font.pixelSize: root.ui.island.peekText
         font.weight: Font.DemiBold
     }
 
@@ -58,15 +61,15 @@ Item {
         id: detail
 
         anchors.right: parent.right
-        anchors.rightMargin: Theme.island.peekEdge
+        anchors.rightMargin: root.ui.island.peekEdge
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Theme.island.peekIconGap
+        spacing: root.ui.island.peekIconGap
 
         Icon {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.detailIcon !== ""
-            width: Theme.island.peekGlyph
-            size: Theme.island.peekGlyph
+            width: root.ui.island.peekGlyph
+            size: root.ui.island.peekGlyph
             icon: root.detailIcon
             color: root.detailColor
         }
@@ -75,7 +78,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: root.detailText
             color: root.detailColor
-            font.pixelSize: Theme.island.peekText
+            font.pixelSize: root.ui.island.peekText
         }
     }
 }

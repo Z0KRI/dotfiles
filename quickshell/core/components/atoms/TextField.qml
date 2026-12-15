@@ -11,6 +11,9 @@ import qs.core.theme
 TextInput {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string placeholder: ""
     property color placeholderColor: Qt.alpha(root.color, 0.5)
 
@@ -19,7 +22,7 @@ TextInput {
     selectedTextColor: "#ffffff"
     // Tipografía: la misma que Label (Theme.font no tiene "family").
     font.family: Theme.font.ui
-    font.pixelSize: Theme.font.large
+    font.pixelSize: root.ui.font.large
     verticalAlignment: TextInput.AlignVCenter
     clip: true
 

@@ -19,6 +19,9 @@ import qs.core.components.atoms
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     default property alias content: overlay.data
 
     property string source: ""
@@ -29,16 +32,16 @@ Item {
 
     readonly property bool hovered: hover.hovered
 
-    implicitWidth: Theme.frame.cardWidth
-    implicitHeight: Theme.frame.cardHeight + 10 + Theme.frame.cardLabel
+    implicitWidth: root.ui.frame.cardWidth
+    implicitHeight: root.ui.frame.cardHeight + root.ui.px(10) + root.ui.frame.cardLabel
 
     // El halo de la elegida: un borde azul tenue, 4 px por fuera.
     Rectangle {
-        x: -4
-        y: -4
-        width: card.width + 8
-        height: card.height + 8
-        radius: Theme.frame.cardRadius + 4
+        x: -root.ui.px(4)
+        y: -root.ui.px(4)
+        width: card.width + root.ui.px(8)
+        height: card.height + root.ui.px(8)
+        radius: root.ui.frame.cardRadius + root.ui.px(4)
         color: "transparent"
         border.width: 4
         border.color: Theme.frame.cardGlow
@@ -48,9 +51,9 @@ Item {
     ClippingRectangle {
         id: card
 
-        width: Theme.frame.cardWidth
-        height: Theme.frame.cardHeight
-        radius: Theme.frame.cardRadius
+        width: root.ui.frame.cardWidth
+        height: root.ui.frame.cardHeight
+        radius: root.ui.frame.cardRadius
         color: "#0b1122"
 
         scale: tap.pressed ? 0.97 : 1
@@ -68,8 +71,8 @@ Item {
 
             // Solo lo que se ve, al doble de densidad: no el fondo entero de
             // 4K en memoria por cada tarjeta.
-            sourceSize.width: Theme.frame.cardWidth * 2
-            sourceSize.height: Theme.frame.cardHeight * 2
+            sourceSize.width: root.ui.frame.cardWidth * 2
+            sourceSize.height: root.ui.frame.cardHeight * 2
         }
 
         Item {
@@ -80,7 +83,7 @@ Item {
         // El borde, encima de todo para que la imagen no lo tape.
         Rectangle {
             anchors.fill: parent
-            radius: Theme.frame.cardRadius
+            radius: root.ui.frame.cardRadius
             color: "transparent"
             border.width: root.chosen ? 2 : 1
             border.color: root.chosen ? Theme.frame.cardChosen
@@ -102,9 +105,9 @@ Item {
     // El nombre.
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: card.height + 10
-        width: Math.min(Theme.frame.cardWidth, name.implicitWidth + 24)
-        height: Theme.frame.cardLabel
+        y: card.height + root.ui.px(10)
+        width: Math.min(root.ui.frame.cardWidth, name.implicitWidth + root.ui.px(24))
+        height: root.ui.frame.cardLabel
         radius: height / 2
         color: root.chosen ? "#ffffff" : Qt.rgba(1, 1, 1, 0.10)
 
@@ -112,13 +115,13 @@ Item {
             id: name
 
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 12
+            anchors.leftMargin: root.ui.px(12)
+            anchors.rightMargin: root.ui.px(12)
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: root.label
             color: root.chosen ? "#000000" : Theme.glass.content
-            font.pixelSize: 12
+            font.pixelSize: root.ui.text(12)
             font.weight: Font.DemiBold
             elide: Text.ElideRight
         }

@@ -19,6 +19,9 @@ import qs.domain.desktop
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     signal dismissed()
 
     // Cuál es el de ahora en la lista.
@@ -66,17 +69,17 @@ Item {
     ListView {
         id: cards
 
-        x: Theme.frame.deckSide - 4
-        y: Theme.frame.deckEnd - 4
-        width: parent.width - (Theme.frame.deckSide - 4) * 2
-        height: Theme.frame.cardHeight + 10 + Theme.frame.cardLabel + 8
+        x: root.ui.frame.deckSide - root.ui.px(4)
+        y: root.ui.frame.deckEnd - root.ui.px(4)
+        width: parent.width - (root.ui.frame.deckSide - root.ui.px(4)) * 2
+        height: root.ui.frame.cardHeight + root.ui.px(10) + root.ui.frame.cardLabel + root.ui.px(8)
 
         visible: !Wallpapers.empty
         orientation: ListView.Horizontal
-        spacing: Theme.frame.cardGap
-        leftMargin: 4
-        rightMargin: 4
-        topMargin: 4
+        spacing: root.ui.frame.cardGap
+        leftMargin: root.ui.px(4)
+        rightMargin: root.ui.px(4)
+        topMargin: root.ui.px(4)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         currentIndex: -1
@@ -103,14 +106,14 @@ Item {
     // ── Sin fondos ──
     Column {
         anchors.centerIn: parent
-        width: parent.width - 80
+        width: parent.width - root.ui.px(80)
         visible: Wallpapers.loaded && Wallpapers.empty
-        spacing: 10
+        spacing: root.ui.px(10)
 
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
             icon: Theme.systemIcons.launcher.image
-            size: 28
+            size: root.ui.px(28)
             color: Theme.glass.contentMuted
         }
 
@@ -119,7 +122,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             text: "Todavía no hay fondos"
             color: Theme.glass.content
-            font.pixelSize: Theme.font.large
+            font.pixelSize: root.ui.font.large
             font.weight: Font.Bold
         }
 
@@ -129,14 +132,14 @@ Item {
             wrapMode: Text.Wrap
             text: "Pon imágenes en " + Wallpapers.folder + " y aparecen aquí solas."
             color: Theme.glass.contentMuted
-            font.pixelSize: 13
+            font.pixelSize: root.ui.text(13)
         }
 
-        Item { width: 1; height: 4 }
+        Item { width: 1; height: root.ui.px(4) }
 
         ChipButton {
             anchors.horizontalCenter: parent.horizontalCenter
-            height: 30
+            height: root.ui.px(30)
             icon: Theme.systemIcons.launcher.files
             text: "Abrir la carpeta"
             onClicked: {

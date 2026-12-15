@@ -5,12 +5,15 @@ import qs.core.components.atoms
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     default property alias content: row.data
 
     property bool flat: false
 
-    implicitWidth: row.implicitWidth + Theme.glass.padding * 2
-    implicitHeight: row.implicitHeight + Theme.glass.padding * 2
+    implicitWidth: row.implicitWidth + root.ui.glass.padding * 2
+    implicitHeight: row.implicitHeight + root.ui.glass.padding * 2
 
     Surface {
         anchors.fill: parent

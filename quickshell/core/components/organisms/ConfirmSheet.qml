@@ -28,7 +28,7 @@ Sheet {
     SymbolTile {
         visible: root.icon !== ""
         anchors.horizontalCenter: parent.horizontalCenter
-        size: 44
+        size: root.ui.px(44)
         icon: root.icon
         tint: root.tint
     }
@@ -39,7 +39,7 @@ Sheet {
         wrapMode: Text.WordWrap
         text: root.title
         color: Theme.window.text
-        font.pixelSize: Theme.window.fontTitle
+        font.pixelSize: root.ui.window.fontTitle
         font.weight: Font.Bold
     }
 
@@ -49,26 +49,26 @@ Sheet {
         wrapMode: Text.WordWrap
         text: root.message
         color: Theme.window.textMuted
-        font.pixelSize: Theme.window.fontBody - 1
+        font.pixelSize: root.ui.window.fontBody - 1
     }
 
     Item {
         width: 1
-        height: 4
+        height: root.ui.px(4)
     }
 
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
-        spacing: 10
+        spacing: root.ui.px(10)
 
         PushButton {
-            width: 140
+            width: root.ui.px(140)
             text: root.rejectText
             onClicked: root.rejected()
         }
 
         PushButton {
-            width: 140
+            width: root.ui.px(140)
             primary: !root.destructive
             destructive: root.destructive
             text: root.acceptText

@@ -8,14 +8,17 @@ import qs.core.components.atoms
 Surface {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string icon: ""
-    property int iconSize: 20
+    property int iconSize: root.ui.px(20)
     property bool active: false
 
     signal clicked()
 
-    implicitWidth: 60
-    implicitHeight: 60
+    implicitWidth: root.ui.px(60)
+    implicitHeight: root.ui.px(60)
     radius: width / 2
     border.width: 1
     border.color: Theme.glass.border

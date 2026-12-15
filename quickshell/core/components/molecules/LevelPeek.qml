@@ -9,6 +9,9 @@ import qs.core.components.atoms
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string glyph: ""
     property real value: 0      // de 0 a 1
     property string label: ""
@@ -17,12 +20,12 @@ Item {
         id: glyphIcon
 
         anchors.left: parent.left
-        anchors.leftMargin: 10
+        anchors.leftMargin: root.ui.px(10)
         anchors.verticalCenter: parent.verticalCenter
 
-        width: 18
+        width: root.ui.px(18)
         icon: root.glyph
-        size: 14
+        size: root.ui.px(14)
         color: Theme.island.fg
     }
 
@@ -30,25 +33,25 @@ Item {
         id: readout
 
         anchors.right: parent.right
-        anchors.rightMargin: 10
+        anchors.rightMargin: root.ui.px(10)
         anchors.verticalCenter: parent.verticalCenter
 
-        width: Math.max(readout.implicitWidth, 40)
+        width: Math.max(readout.implicitWidth, root.ui.px(40))
         horizontalAlignment: Text.AlignRight
 
         text: root.label
         color: Theme.island.fg
-        font.pixelSize: 12
+        font.pixelSize: root.ui.text(12)
     }
 
     Rectangle {
         anchors.left: glyphIcon.right
-        anchors.leftMargin: 10
+        anchors.leftMargin: root.ui.px(10)
         anchors.right: readout.left
-        anchors.rightMargin: 10
+        anchors.rightMargin: root.ui.px(10)
         anchors.verticalCenter: parent.verticalCenter
 
-        height: 4
+        height: root.ui.px(4)
         radius: height / 2
         color: Theme.island.track
 

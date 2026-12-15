@@ -9,6 +9,9 @@ import qs.core.components.atoms
 Column {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string label: ""
     property real level: 0          // 0 a 1
     property bool charging: false
@@ -20,13 +23,13 @@ Column {
 
     readonly property bool low: root.level <= 0.2 && !root.charging
 
-    width: 64
-    spacing: 2
+    width: root.ui.px(64)
+    spacing: root.ui.px(2)
 
     Icon {
         anchors.horizontalCenter: parent.horizontalCenter
         icon: Theme.batteryIcon(root.level, root.charging)
-        size: 18
+        size: root.ui.px(18)
         color: root.low ? Theme.colors.error : root.contentColor
     }
 
@@ -34,7 +37,7 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         text: Math.round(root.level * 100) + "%"
         color: root.contentColor
-        font.pixelSize: Theme.font.small + 1
+        font.pixelSize: root.ui.font.small + 1
         font.weight: Font.DemiBold
     }
 
@@ -42,6 +45,6 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         text: root.label
         color: root.mutedColor
-        font.pixelSize: Theme.font.small
+        font.pixelSize: root.ui.font.small
     }
 }

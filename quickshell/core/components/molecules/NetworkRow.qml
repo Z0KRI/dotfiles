@@ -45,21 +45,21 @@ SettingsRow {
     // Aunque no lleve candado, se deja su lugar: los íconos de señal quedan
     // en columna.
     Item {
-        implicitWidth: 14
-        implicitHeight: 14
+        implicitWidth: root.ui.px(14)
+        implicitHeight: root.ui.px(14)
 
         Icon {
             anchors.centerIn: parent
             visible: root.locked
             icon: Theme.systemIcons.lock
-            size: 13
+            size: root.ui.px(13)
             color: Theme.window.text
         }
     }
 
     Icon {
         icon: root.signalIcon
-        size: 15
+        size: root.ui.px(15)
         color: Theme.window.text
     }
 

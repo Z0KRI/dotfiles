@@ -23,6 +23,9 @@ import qs.domain.phone
 Rectangle {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property var entry: null
 
     // "hace 5 min". Lo calcula el panel con su reloj.
@@ -70,8 +73,8 @@ Rectangle {
 
     readonly property int lead: 34   // del borde al texto: el círculo y su aire
 
-    implicitHeight: body.implicitHeight + 24
-    radius: 20
+    implicitHeight: body.implicitHeight + root.ui.px(24)
+    radius: root.ui.px(20)
     color: hover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.10)
 
     Behavior on color {
@@ -96,22 +99,22 @@ Rectangle {
     Column {
         id: body
 
-        x: 12
-        y: 12
-        width: parent.width - 12 - 14
-        spacing: 8
+        x: root.ui.px(12)
+        y: root.ui.px(12)
+        width: parent.width - root.ui.px(12) - root.ui.px(14)
+        spacing: root.ui.px(8)
 
         // ── Arriba: la app y la hora ──
         Item {
             width: parent.width
-            height: 26
+            height: root.ui.px(26)
 
             CoverArt {
                 id: badge
 
-                width: 26
-                height: 26
-                radius: 13
+                width: root.ui.px(26)
+                height: root.ui.px(26)
+                radius: root.ui.px(13)
                 color: root.tint
 
                 source: root.picture
@@ -119,19 +122,19 @@ Rectangle {
                 iconScale: 0.7
                 glyph: root.entry ? String(root.entry.glyph || "") : ""
                 glyphFamily: root.entry ? String(root.entry.glyphFamily || "") : ""
-                glyphSize: 12
+                glyphSize: root.ui.px(12)
                 glyphColor: "#ffffff"
             }
 
             Label {
                 anchors.left: badge.right
-                anchors.leftMargin: 8
+                anchors.leftMargin: root.ui.px(8)
                 anchors.right: corner.left
-                anchors.rightMargin: 8
+                anchors.rightMargin: root.ui.px(8)
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.source
                 color: Theme.glass.contentMuted
-                font.pixelSize: 12
+                font.pixelSize: root.ui.text(12)
             }
 
             // La hora, o la × mientras el mouse está encima.
@@ -140,8 +143,8 @@ Rectangle {
 
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(timeLabel.implicitWidth, 22)
-                height: 22
+                width: Math.max(timeLabel.implicitWidth, root.ui.px(22))
+                height: root.ui.px(22)
 
                 Label {
                     id: timeLabel
@@ -151,22 +154,22 @@ Rectangle {
                     visible: !hover.hovered
                     text: root.when
                     color: Theme.glass.contentMuted
-                    font.pixelSize: 11
+                    font.pixelSize: root.ui.text(11)
                 }
 
                 Rectangle {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     visible: hover.hovered
-                    width: 22
-                    height: 22
-                    radius: 11
+                    width: root.ui.px(22)
+                    height: root.ui.px(22)
+                    radius: root.ui.px(11)
                     color: closeHover.hovered ? Qt.rgba(1, 1, 1, 0.26) : Qt.rgba(1, 1, 1, 0.16)
 
                     Icon {
                         anchors.centerIn: parent
                         icon: Theme.systemIcons.xMark
-                        size: 11
+                        size: root.ui.px(11)
                         color: Theme.glass.content
                     }
 
@@ -187,14 +190,14 @@ Rectangle {
         Column {
             x: root.lead
             width: parent.width - root.lead
-            spacing: 2
+            spacing: root.ui.px(2)
 
             Label {
                 width: parent.width
                 visible: text !== ""
                 text: root.headline
                 color: Theme.glass.content
-                font.pixelSize: 13
+                font.pixelSize: root.ui.text(13)
                 font.weight: Font.DemiBold
             }
 
@@ -203,7 +206,7 @@ Rectangle {
                 visible: text !== ""
                 text: root.message
                 color: Qt.rgba(1, 1, 1, 0.85)
-                font.pixelSize: 13
+                font.pixelSize: root.ui.text(13)
                 wrapMode: Text.Wrap
                 maximumLineCount: 4
                 elide: Text.ElideRight
@@ -219,7 +222,7 @@ Rectangle {
 
             x: root.lead
             width: parent.width - root.lead
-            height: 30
+            height: root.ui.px(30)
             visible: root.canReply
 
             // Esta tarjeta mandó algo y espera la respuesta del puente.
@@ -237,7 +240,7 @@ Rectangle {
             Rectangle {
                 anchors.left: parent.left
                 anchors.right: sendButton.left
-                anchors.rightMargin: 6
+                anchors.rightMargin: root.ui.px(6)
                 height: parent.height
                 radius: height / 2
                 color: Qt.rgba(0, 0, 0, 0.35)
@@ -248,14 +251,14 @@ Rectangle {
                     id: field
 
                     anchors.left: parent.left
-                    anchors.leftMargin: 12
+                    anchors.leftMargin: root.ui.px(12)
                     anchors.right: parent.right
-                    anchors.rightMargin: 12
+                    anchors.rightMargin: root.ui.px(12)
                     anchors.verticalCenter: parent.verticalCenter
 
                     color: Theme.glass.content
                     font.family: Theme.font.ui
-                    font.pixelSize: 12
+                    font.pixelSize: root.ui.text(12)
                     clip: true
                     selectByMouse: true
                     inputMethodHints: Qt.ImhNoPredictiveText
@@ -273,7 +276,7 @@ Rectangle {
                         visible: field.text.length === 0 && !field.activeFocus
                         text: "Responder…"
                         color: Theme.glass.contentMuted
-                        font.pixelSize: 12
+                        font.pixelSize: root.ui.text(12)
                     }
                 }
             }
@@ -284,15 +287,15 @@ Rectangle {
                 readonly property bool ready: field.text.trim().length > 0 && !Phone.sending
 
                 anchors.right: parent.right
-                width: 30
-                height: 30
-                radius: 15
+                width: root.ui.px(30)
+                height: root.ui.px(30)
+                radius: root.ui.px(15)
                 color: sendButton.ready ? Theme.colors.accent : Qt.rgba(1, 1, 1, 0.12)
 
                 Icon {
                     anchors.centerIn: parent
                     icon: Phone.sending && composer.asked ? Theme.systemIcons.sending : Theme.systemIcons.send
-                    size: 14
+                    size: root.ui.px(14)
                     color: Theme.glass.content
                 }
 
@@ -324,7 +327,7 @@ Rectangle {
             visible: composer.visible && composer.asked && !Phone.sending && Phone.lastError.length > 0
             text: Phone.lastError
             color: Theme.glass.destructive
-            font.pixelSize: 11
+            font.pixelSize: root.ui.text(11)
             wrapMode: Text.Wrap
         }
     }

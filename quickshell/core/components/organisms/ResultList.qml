@@ -23,14 +23,17 @@ import qs.core.components.molecules
 ListView {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     signal activated(var entry)
 
     property color contentColor: Theme.colors.baseContent
     property color selectionColor: Qt.alpha(Theme.colors.baseContent, 0.1)
     property color selectedContent: root.contentColor
-    property int rowHeight: 45
-    property int iconSize: 28
-    property int titleSize: Theme.font.normal
+    property int rowHeight: root.ui.px(45)
+    property int iconSize: root.ui.px(28)
+    property int titleSize: root.ui.font.normal
     property color tileColor: Theme.colors.neutral
     property color glyphColor: Theme.colors.accent
 
@@ -41,7 +44,7 @@ ListView {
     readonly property var currentEntry: root.selectable(root.currentIndex) ? root.model[root.currentIndex] : null
 
     clip: true
-    spacing: Theme.spacing.xs
+    spacing: root.ui.spacing.xs
     currentIndex: 0
     keyNavigationEnabled: false
     boundsBehavior: Flickable.StopAtBounds
@@ -111,25 +114,25 @@ ListView {
         readonly property bool isNotice: row.modelData.kind === "notice"
 
         width: ListView.view.width
-        height: row.isHeader ? 26 : (row.isNotice ? 60 : root.rowHeight)
+        height: row.isHeader ? root.ui.px(26) : (row.isNotice ? root.ui.px(60) : root.rowHeight)
 
         Label {
             visible: row.isHeader
             anchors.left: parent.left
-            anchors.leftMargin: Theme.spacing.md
+            anchors.leftMargin: root.ui.spacing.md
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 4
+            anchors.bottomMargin: root.ui.px(4)
             text: row.modelData.title ?? ""
             color: Qt.alpha(root.contentColor, 0.55)
-            font.pixelSize: Theme.font.small
+            font.pixelSize: root.ui.font.small
             font.weight: Font.DemiBold
         }
 
         Column {
             visible: row.isNotice
             anchors.centerIn: parent
-            width: parent.width - Theme.spacing.lg * 2
-            spacing: 2
+            width: parent.width - root.ui.spacing.lg * 2
+            spacing: root.ui.px(2)
 
             Label {
                 width: parent.width
@@ -144,7 +147,7 @@ ListView {
                 horizontalAlignment: Text.AlignHCenter
                 text: row.modelData.subtitle ?? ""
                 color: Qt.alpha(root.contentColor, 0.55)
-                font.pixelSize: Theme.font.small
+                font.pixelSize: root.ui.font.small
                 elide: Text.ElideNone
                 wrapMode: Text.WordWrap
             }
@@ -182,11 +185,11 @@ ListView {
         parent: root
         z: 1
         visible: root.contentHeight > root.height
-        x: root.width - width - 3
+        x: root.width - width - root.ui.px(3)
         y: root.visibleArea.yPosition * root.height
-        width: 4
-        height: Math.max(24, root.visibleArea.heightRatio * root.height)
-        radius: 2
+        width: root.ui.px(4)
+        height: Math.max(root.ui.px(24), root.visibleArea.heightRatio * root.height)
+        radius: root.ui.px(2)
         color: root.contentColor
         opacity: root.moving ? 0.45 : 0
 

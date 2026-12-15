@@ -28,14 +28,17 @@ import qs.core.components.atoms
 Surface {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property var entry: null
     property bool selected: false
 
     property color contentColor: Theme.colors.baseContent
     property color selectionColor: Qt.alpha(Theme.colors.baseContent, 0.1)
     property color selectedContent: root.contentColor
-    property int iconSize: 28
-    property int titleSize: Theme.font.normal
+    property int iconSize: root.ui.px(28)
+    property int titleSize: root.ui.font.normal
     property color tileColor: Theme.colors.neutral
     property color glyphColor: Theme.colors.accent
 
@@ -49,7 +52,7 @@ Surface {
 
     color: root.selected ? root.selectionColor : "transparent"
     radius: Math.round(root.height * 0.28)
-    implicitHeight: Math.max(45, root.iconSize + 14)
+    implicitHeight: Math.max(root.ui.px(45), root.iconSize + root.ui.px(14))
 
     MouseArea {
         anchors.fill: parent
@@ -64,7 +67,7 @@ Surface {
         id: icon
 
         anchors.left: parent.left
-        anchors.leftMargin: Theme.spacing.md
+        anchors.leftMargin: root.ui.spacing.md
         anchors.verticalCenter: parent.verticalCenter
         width: root.iconSize
         height: root.iconSize
@@ -77,10 +80,10 @@ Surface {
 
     Column {
         anchors.left: icon.right
-        anchors.leftMargin: Theme.spacing.md
+        anchors.leftMargin: root.ui.spacing.md
         // Sin texto a la derecha, el título usa todo el ancho.
         anchors.right: trailing.visible ? trailing.left : parent.right
-        anchors.rightMargin: Theme.spacing.md
+        anchors.rightMargin: root.ui.spacing.md
         anchors.verticalCenter: parent.verticalCenter
         spacing: 1
 
@@ -97,7 +100,7 @@ Surface {
             visible: text !== ""
             text: root.entry?.subtitle ?? ""
             color: Qt.alpha(root.ink, 0.62)
-            font.pixelSize: Theme.font.small
+            font.pixelSize: root.ui.font.small
         }
     }
 
@@ -105,7 +108,7 @@ Surface {
         id: trailing
 
         anchors.right: parent.right
-        anchors.rightMargin: Theme.spacing.md
+        anchors.rightMargin: root.ui.spacing.md
         anchors.verticalCenter: parent.verticalCenter
         // Sin `width`: un Text sin ancho mide lo que su texto. Escribir
         // width: implicitWidth hace que el ancho dependa de sí mismo, y Qt lo
@@ -113,7 +116,7 @@ Surface {
         visible: text !== ""
         text: root.trailingText
         color: Qt.alpha(root.ink, root.selected ? 0.85 : 0.5)
-        font.pixelSize: Theme.font.small
+        font.pixelSize: root.ui.font.small
         elide: Text.ElideNone
     }
 }

@@ -8,6 +8,11 @@ Singleton {
 
     property bool isDark: false
 
+    // Los TAMAÑOS de este archivo (alturas, radios, aire, letra) son los de
+    // diseño, pensados para una pantalla de 1920 px. Los componentes no los
+    // leen de aquí: los leen de su `ui` (un Metrics), que los trae escalados
+    // para su pantalla. Ver "breakpoints", más abajo, y Metrics.qml.
+
     // Los tres los escribe el dominio de apariencia (Appearance), igual que
     // isDark. El tema solo pinta: no los edites a mano.
     property string accentName: "blue"
@@ -266,18 +271,72 @@ Singleton {
         readonly property int fontHero: 22
     }
 
-    // El ancho del cajón de tarjetas (Mission Control, fondos) para `cards`
-    // tarjetas: las tarjetas, sus huecos y el aire de los lados.
-    function deckWidth(cards: int): int {
-        const n = Math.max(1, cards);
-        return n * root.frame.cardWidth + (n - 1) * root.frame.cardGap + root.frame.deckSide * 2;
+    // ── breakpoints ───────────────────────────────────────────────
+    //
+    // Los de Tailwind, por ancho mínimo de pantalla en px lógicos (lo que
+    // queda después de la escala del monitor en Hyprland), más dos propios
+    // para escritorio, como se agregan en Tailwind con --breakpoint-3xl:
+    //
+    //   sm 640 · md 768 · lg 1024 · xl 1280 · 2xl 1536 · 3xl 1920 · 4xl 2560
+    //
+    // Una laptop de 1366 cae en xl, un monitor de 1080p en 3xl y uno de 2K
+    // en 4xl. Todos los tamaños de este archivo son de diseño para 3xl; cada
+    // pantalla los recibe escalados en un Metrics (ver Metrics.qml).
+    readonly property var breakpoints: ({
+        sm: 640,
+        md: 768,
+        lg: 1024,
+        xl: 1280,
+        "2xl": 1536,
+        "3xl": 1920,
+        "4xl": 2560
+    })
+    readonly property var breakpointOrder: ["base", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl"]
+
+    // El breakpoint de una pantalla de `width` px. 0 (la pantalla todavía no
+    // se sabe, en el primer instante de una ventana) cuenta como 3xl: los
+    // tamaños de diseño, sin saltos raros mientras llega el dato.
+    function breakpoint(width: real): string {
+        if (!(width > 0))
+            return "3xl";
+        let name = "base";
+        for (let i = 1; i < root.breakpointOrder.length; ++i) {
+            const candidate = root.breakpointOrder[i];
+            if (width >= root.breakpoints[candidate])
+                name = candidate;
+        }
+        return name;
     }
 
-    // Cuántas tarjetas caben a lo ancho de una pantalla, dejando `margin` a
-    // cada lado. Más que eso, el cajón se desplaza de lado.
-    function deckFits(screenWidth: real, margin: real): int {
-        const room = screenWidth - margin * 2 - root.frame.deckSide * 2 + root.frame.cardGap;
-        return Math.max(1, Math.floor(room / (root.frame.cardWidth + root.frame.cardGap)));
+    // Las medidas para una pantalla de `width` px. Hay un Metrics por
+    // breakpoint, creado la primera vez que se pide y reutilizado después:
+    // pedirlo en cada componente no cuesta nada.
+    property Component _metricsType: Component {
+        Metrics {}
+    }
+    property var _metricsCache: ({})
+
+    function metrics(width: real): Metrics {
+        const name = root.breakpoint(width);
+        let cached = root._metricsCache[name];
+        if (!cached) {
+            cached = root._metricsType.createObject(root, { breakpoint: name });
+            root._metricsCache[name] = cached;
+        }
+        return cached;
+    }
+
+    // Lo mismo, por el nombre de la pantalla (el de Hyprland, "eDP-1",
+    // "HDMI-A-1"). Para lo que no vive dentro de una ventana pero se dibuja
+    // en una: los ocupantes de la isla y los cajones que salen en el monitor
+    // enfocado.
+    function metricsFor(screenName: string): Metrics {
+        const screens = Quickshell.screens;
+        for (let i = 0; i < screens.length; ++i) {
+            if (screens[i].name === screenName)
+                return root.metrics(screens[i].width);
+        }
+        return root.metrics(screens.length > 0 ? screens[0].width : 0);
     }
 
     // El ícono de batería para un nivel de 0 a 1: cargando gana; de 60 % para

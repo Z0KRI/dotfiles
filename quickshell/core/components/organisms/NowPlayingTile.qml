@@ -23,7 +23,7 @@ ControlTile {
     signal toggle()
     signal next()
 
-    padding: 14
+    padding: root.ui.px(14)
 
     // Carátula, o su glifo si no hay. Se decodifica a 64 px, lo mismo que pide
     // la isla plegada: las dos comparten la misma copia en la caché.
@@ -32,20 +32,20 @@ ControlTile {
 
         anchors.top: parent.top
         anchors.left: parent.left
-        width: 38
-        height: 38
-        radius: 10
+        width: root.ui.px(38)
+        height: root.ui.px(38)
+        radius: root.ui.px(10)
 
         source: root.artUrl
         glyph: root.artGlyph
-        glyphSize: 16
+        glyphSize: root.ui.px(16)
         color: Theme.glass.control
         glyphColor: Theme.glass.contentMuted
     }
 
     Column {
         anchors.top: art.bottom
-        anchors.topMargin: 8
+        anchors.topMargin: root.ui.px(8)
         anchors.left: parent.left
         anchors.right: parent.right
 
@@ -53,7 +53,7 @@ ControlTile {
             width: parent.width
             text: root.title
             color: Theme.glass.content
-            font.pixelSize: Theme.font.small + 1
+            font.pixelSize: root.ui.font.small + 1
             font.weight: Font.DemiBold
             elide: Text.ElideRight
         }
@@ -63,7 +63,7 @@ ControlTile {
             visible: root.subtitle !== ""
             text: root.subtitle
             color: Theme.glass.contentMuted
-            font.pixelSize: Theme.font.small
+            font.pixelSize: root.ui.font.small
             elide: Text.ElideRight
         }
     }
@@ -71,25 +71,25 @@ ControlTile {
     Row {
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        spacing: 14
+        spacing: root.ui.px(14)
 
         MediaButton {
             icon: Theme.systemIcons.media.previous
-            size: 15
+            size: root.ui.px(15)
             enabled: root.canGoPrevious
             onClicked: root.previous()
         }
 
         MediaButton {
             icon: root.playing ? Theme.systemIcons.media.pause : Theme.systemIcons.media.play
-            size: 20
+            size: root.ui.px(20)
             enabled: root.canControl
             onClicked: root.toggle()
         }
 
         MediaButton {
             icon: Theme.systemIcons.media.next
-            size: 15
+            size: root.ui.px(15)
             enabled: root.canGoNext
             onClicked: root.next()
         }
@@ -97,15 +97,18 @@ ControlTile {
 
     // Botón de los controles: solo ícono, con rebote al presionarlo.
     component MediaButton: Item {
+        // Sus propias medidas: un componente en línea no ve las del archivo.
+        readonly property Metrics ui: Theme.metrics(Screen.width)
+
         id: button
 
         property string icon: ""
-        property int size: 16
+        property int size: ui.px(16)
 
         signal clicked()
 
-        width: button.size + 8
-        height: button.size + 8
+        width: button.size + ui.px(8)
+        height: button.size + ui.px(8)
         opacity: button.enabled ? 1 : 0.35
         scale: tap.pressed ? 0.85 : 1
 

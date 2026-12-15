@@ -8,14 +8,17 @@ import qs.core.components.atoms
 Rectangle {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string icon: ""
     // En vez de ícono, una letra o signo: el "?" de ayuda.
     property string text: ""
 
     signal clicked()
 
-    implicitWidth: 20
-    implicitHeight: 20
+    implicitWidth: root.ui.px(20)
+    implicitHeight: root.ui.px(20)
     radius: height / 2
     opacity: root.enabled ? 1 : 0.45
 
@@ -28,7 +31,7 @@ Rectangle {
         visible: root.text !== ""
         text: root.text
         color: Theme.window.textMuted
-        font.pixelSize: 12
+        font.pixelSize: root.ui.text(12)
         font.weight: Font.DemiBold
     }
 
@@ -36,7 +39,7 @@ Rectangle {
         visible: root.icon !== ""
         anchors.centerIn: parent
         icon: root.icon
-        size: 12
+        size: root.ui.px(12)
         color: Theme.window.textMuted
     }
 

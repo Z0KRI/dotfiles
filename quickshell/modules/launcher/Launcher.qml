@@ -45,18 +45,21 @@ Scope {
     DrawerWindow {
         id: drawer
 
+        // Sale en el monitor enfocado: sus medidas son las de ese monitor.
+        ui: Theme.metricsFor(BarVisibility.focusedScreenName)
+
         namespace: "z0-launcher"
         attach: "bottom"
         open: LauncherControl.shown
 
-        bodyWidth: Theme.frame.spotlightWidth
-        closedWidth: Theme.frame.spotlightClosedWidth
+        bodyWidth: drawer.ui.frame.spotlightWidth
+        closedWidth: drawer.ui.frame.spotlightClosedWidth
 
         // Lo que mide su contenido; mientras no existe, lo mínimo (los
         // modos y el campo), para que crezca hacia algo con sentido.
-        bodyHeight: panel.item ? panel.item.implicitHeight : 120
+        bodyHeight: panel.item ? panel.item.implicitHeight : drawer.ui.px(120)
 
-        bottomInset: BarVisibility.focusedFramed ? Theme.frame.thickness : 0
+        bottomInset: BarVisibility.focusedFramed ? drawer.ui.frame.thickness : 0
 
         onDismissed: LauncherControl.close()
 

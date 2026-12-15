@@ -11,14 +11,17 @@ import qs.core.components.atoms
 Rectangle {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string text: ""
     property bool primary: false
     property bool destructive: false
 
     signal clicked()
 
-    implicitWidth: label.implicitWidth + 24
-    implicitHeight: 24
+    implicitWidth: label.implicitWidth + root.ui.px(24)
+    implicitHeight: root.ui.px(24)
     radius: height / 2
     opacity: root.enabled ? 1 : 0.45
 
@@ -38,7 +41,7 @@ Rectangle {
 
         anchors.centerIn: parent
         text: root.text
-        font.pixelSize: Theme.window.fontBody - 1
+        font.pixelSize: root.ui.window.fontBody - 1
         font.weight: Font.Medium
         color: {
             if (root.primary)

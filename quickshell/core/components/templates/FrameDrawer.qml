@@ -12,8 +12,12 @@
 
 import QtQuick
 
+import qs.core.theme
 Item {
     id: root
+
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
 
     default property alias content: column.data
 
@@ -23,8 +27,8 @@ Item {
     property bool open: false
 
     // Ancho total, con el aire incluido. El marco lo lee de implicitWidth.
-    property int panelWidth: 260
-    property int padding: 5
+    property int panelWidth: root.ui.px(260)
+    property int padding: root.ui.px(5)
 
     // Arriba puede ir distinto: el cajón de la pestaña derecha ya tiene el
     // aire de la pestaña encima.

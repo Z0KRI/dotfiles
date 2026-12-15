@@ -33,18 +33,21 @@ Scope {
     DrawerWindow {
         id: drawer
 
+        // Sale en el monitor enfocado: sus medidas son las de ese monitor.
+        ui: Theme.metricsFor(BarVisibility.focusedScreenName)
+
         namespace: "z0-mission"
         attach: "bottom"
         open: MissionControl.shown
         dim: Theme.frame.missionDim
 
-        readonly property int fits: Theme.deckFits(drawer.width, 160)
+        readonly property int fits: drawer.ui.deckFits(drawer.width, 160)
 
-        bodyWidth: Theme.deckWidth(Math.min(MissionControl.desks.length, drawer.fits))
-        bodyHeight: Theme.frame.deckHeight
-        closedWidth: Theme.frame.deckClosedWidth
+        bodyWidth: drawer.ui.deckWidth(Math.min(MissionControl.desks.length, drawer.fits))
+        bodyHeight: drawer.ui.frame.deckHeight
+        closedWidth: drawer.ui.frame.deckClosedWidth
 
-        bottomInset: BarVisibility.focusedFramed ? Theme.frame.thickness : 0
+        bottomInset: BarVisibility.focusedFramed ? drawer.ui.frame.thickness : 0
 
         onDismissed: MissionControl.close()
 

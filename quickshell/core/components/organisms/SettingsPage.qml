@@ -11,6 +11,9 @@ import qs.core.theme
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     default property alias content: column.data
     property alias spacing: column.spacing
 
@@ -19,28 +22,28 @@ Item {
 
         anchors.fill: parent
         contentWidth: width
-        contentHeight: column.implicitHeight + 48
+        contentHeight: column.implicitHeight + root.ui.px(48)
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
         Column {
             id: column
 
-            width: Math.min(flick.width - 48, Theme.window.contentWidth)
+            width: Math.min(flick.width - root.ui.px(48), root.ui.window.contentWidth)
             x: Math.round((flick.width - width) / 2)
-            y: 16
-            spacing: 18
+            y: root.ui.px(16)
+            spacing: root.ui.px(18)
         }
     }
 
     // Barra fina como las de macOS: solo se ve mientras te desplazas.
     Rectangle {
         visible: flick.contentHeight > flick.height
-        x: root.width - width - 3
+        x: root.width - width - root.ui.px(3)
         y: flick.visibleArea.yPosition * flick.height
-        width: 6
-        height: Math.max(24, flick.visibleArea.heightRatio * flick.height)
-        radius: 3
+        width: root.ui.px(6)
+        height: Math.max(root.ui.px(24), flick.visibleArea.heightRatio * flick.height)
+        radius: root.ui.px(3)
         color: Theme.window.textMuted
         opacity: flick.moving ? 0.55 : 0
 

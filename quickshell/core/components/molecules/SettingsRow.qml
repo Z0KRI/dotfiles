@@ -24,6 +24,9 @@ import qs.core.components.atoms
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     default property alias accessory: trailing.data
 
     property string icon: ""
@@ -46,14 +49,14 @@ Item {
     signal activated()
 
     width: parent ? parent.width : implicitWidth
-    implicitWidth: 400
+    implicitWidth: root.ui.px(400)
     // Lo que mida más: el texto o lo de la derecha (ej. chips en dos renglones).
-    implicitHeight: Math.max(Theme.window.rowHeight, texts.implicitHeight + 18, trailing.implicitHeight + 16)
+    implicitHeight: Math.max(root.ui.window.rowHeight, texts.implicitHeight + root.ui.px(18), trailing.implicitHeight + root.ui.px(16))
     opacity: root.enabled ? 1 : 0.45
 
     readonly property bool hasIcon: root.icon !== "" || root.glyph !== ""
     readonly property bool hasLeading: root.hasIcon || root.indent
-    readonly property real textLeft: root.hasLeading ? leading.x + leading.width + 10 : 12
+    readonly property real textLeft: root.hasLeading ? leading.x + leading.width + root.ui.px(10) : root.ui.px(12)
 
     Rectangle {
         anchors.fill: parent
@@ -73,15 +76,15 @@ Item {
 
         visible: root.hasIcon
         anchors.left: parent.left
-        anchors.leftMargin: 10
+        anchors.leftMargin: root.ui.px(10)
         anchors.verticalCenter: parent.verticalCenter
-        width: 24
-        height: 24
+        width: root.ui.px(24)
+        height: root.ui.px(24)
 
         SymbolTile {
             anchors.centerIn: parent
             visible: root.icon !== ""
-            size: 24
+            size: root.ui.px(24)
             icon: root.icon
             tint: root.tint
             fontFamily: root.iconFamily
@@ -91,7 +94,7 @@ Item {
             anchors.centerIn: parent
             visible: root.icon === "" && root.glyph !== ""
             icon: root.glyph
-            size: 16
+            size: root.ui.px(16)
             color: Theme.window.textMuted
             font.family: root.glyphFamily
         }
@@ -103,15 +106,15 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: root.textLeft
         anchors.right: trailing.left
-        anchors.rightMargin: 12
+        anchors.rightMargin: root.ui.px(12)
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
+        spacing: root.ui.px(2)
 
         Label {
             width: parent.width
             text: root.title
             color: Theme.window.text
-            font.pixelSize: Theme.window.fontBody
+            font.pixelSize: root.ui.window.fontBody
         }
 
         Item {
@@ -124,20 +127,20 @@ Item {
 
                 visible: root.dot.a > 0
                 anchors.verticalCenter: parent.verticalCenter
-                width: 8
-                height: 8
-                radius: 4
+                width: root.ui.px(8)
+                height: root.ui.px(8)
+                radius: root.ui.px(4)
                 color: root.dot
             }
 
             Label {
                 id: caption
 
-                x: statusDot.visible ? statusDot.width + 5 : 0
+                x: statusDot.visible ? statusDot.width + root.ui.px(5) : 0
                 width: parent.width - x
                 text: root.subtitle
                 color: Theme.window.textMuted
-                font.pixelSize: Theme.window.fontCaption
+                font.pixelSize: root.ui.window.fontCaption
                 wrapMode: Text.WordWrap
                 maximumLineCount: 3
             }
@@ -150,15 +153,15 @@ Item {
         id: trailing
 
         anchors.right: chevron.visible ? chevron.left : parent.right
-        anchors.rightMargin: chevron.visible ? 6 : 12
+        anchors.rightMargin: chevron.visible ? root.ui.px(6) : root.ui.px(12)
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 8
+        spacing: root.ui.px(8)
 
         Label {
             visible: root.value !== ""
             text: root.value
             color: Theme.window.textMuted
-            font.pixelSize: Theme.window.fontBody
+            font.pixelSize: root.ui.window.fontBody
             elide: Text.ElideNone
         }
     }
@@ -168,10 +171,10 @@ Item {
 
         visible: root.navigates
         anchors.right: parent.right
-        anchors.rightMargin: 12
+        anchors.rightMargin: root.ui.px(12)
         anchors.verticalCenter: parent.verticalCenter
         icon: Theme.systemIcons.chevronRight
-        size: 13
+        size: root.ui.px(13)
         color: Theme.window.textMuted
     }
 

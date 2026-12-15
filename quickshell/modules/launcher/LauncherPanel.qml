@@ -39,6 +39,9 @@ import qs.domain.launcher
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string query: ""
     readonly property string mode: LauncherControl.mode
 
@@ -48,19 +51,19 @@ Item {
     signal dismissed()
     signal launched()
 
-    readonly property int inset: Theme.frame.inset
-    readonly property int gap: 10
+    readonly property int inset: root.ui.frame.inset
+    readonly property int gap: root.ui.px(10)
 
     // El mismo campo que el del portapapeles: 34 de alto, en cápsula.
-    readonly property int fieldHeight: 34
+    readonly property int fieldHeight: root.ui.px(34)
 
     // La lista mide lo que tiene, hasta un tope; sin resultados, 0 y el
     // cajón se encoge a los modos y el campo.
     readonly property real listHeight: root.results.length > 0
-        ? Math.min(list.contentHeight, Theme.frame.spotlightMaxList)
+        ? Math.min(list.contentHeight, root.ui.frame.spotlightMaxList)
         : 0
 
-    implicitWidth: Theme.frame.spotlightWidth
+    implicitWidth: root.ui.frame.spotlightWidth
     implicitHeight: root.inset + scopes.height + root.gap
                     + (root.listHeight > 0 ? root.listHeight + root.gap : 0)
                     + root.fieldHeight + root.inset
@@ -147,9 +150,9 @@ Item {
 
             contentColor: Theme.glass.content
             selectionColor: Qt.alpha(Theme.colors.accent, 0.82)
-            rowHeight: 48
-            iconSize: 34
-            titleSize: Theme.font.normal
+            rowHeight: root.ui.px(48)
+            iconSize: root.ui.px(34)
+            titleSize: root.ui.font.normal
             tileColor: Qt.rgba(1, 1, 1, 0.14)
             glyphColor: Theme.glass.content
 
@@ -167,8 +170,8 @@ Item {
             radius: height / 2
             color: Qt.rgba(1, 1, 1, 0.08)
 
-            padding: 12
-            fontSize: 13
+            padding: root.ui.px(12)
+            fontSize: root.ui.text(13)
             contentColor: Theme.glass.content
             glyph: LauncherCatalog.find(root.mode)?.glyph ?? Theme.systemIcons.search
             placeholder: LauncherCatalog.placeholderFor(root.mode)

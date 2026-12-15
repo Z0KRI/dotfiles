@@ -9,13 +9,16 @@ import qs.core.components.atoms
 Surface {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     property string text: ""
     property string icon: ""
 
     signal clicked()
 
-    implicitWidth: content.implicitWidth + 28
-    implicitHeight: 30
+    implicitWidth: content.implicitWidth + root.ui.px(28)
+    implicitHeight: root.ui.px(30)
     radius: height / 2
     border.width: 1
     border.color: Theme.glass.border
@@ -34,13 +37,13 @@ Surface {
         id: content
 
         anchors.centerIn: parent
-        spacing: 6
+        spacing: root.ui.px(6)
 
         Icon {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.icon !== ""
             icon: root.icon
-            size: 13
+            size: root.ui.px(13)
             color: Theme.glass.content
         }
 
@@ -48,7 +51,7 @@ Surface {
             anchors.verticalCenter: parent.verticalCenter
             text: root.text
             color: Theme.glass.content
-            font.pixelSize: Theme.font.small + 1
+            font.pixelSize: root.ui.font.small + 1
             font.weight: Font.DemiBold
         }
     }

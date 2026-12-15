@@ -13,6 +13,9 @@ import qs.domain.time
 Item {
     id: root
 
+    // Las medidas para la pantalla en la que está (ver Metrics.qml).
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
     required property var screen
     property bool solid: false
 
@@ -44,18 +47,18 @@ Item {
 
     // Íconos y texto sobre el vidrio: blancos en ambos modos.
     readonly property color iconColor: Theme.glass.content
-    readonly property int iconSize: 14
+    readonly property int iconSize: root.ui.px(14)
 
     // La misma franja que la isla cerrada (Theme.glass.barHeight), pegada al
     // borde como ella: misma altura y mismo centro, flotando o sólida.
-    implicitHeight: Theme.glass.barHeight
+    implicitHeight: root.ui.glass.barHeight
 
     BarGroup {
         id: leftGroup
 
         flat: root.solid
         anchors.left: parent.left
-        anchors.leftMargin: 8
+        anchors.leftMargin: root.ui.px(8)
         anchors.verticalCenter: parent.verticalCenter
 
         BarItem {
@@ -67,7 +70,7 @@ Item {
 
             Icon {
                 icon: Theme.systemIcons.arch.icon
-                ink: Theme.systemIcons.arch.ink
+                ink: root.ui.archInk
                 color: root.iconColor
                 font.family: Theme.systemIcons.arch.family
             }
@@ -92,7 +95,7 @@ Item {
 
         flat: root.solid
         anchors.right: parent.right
-        anchors.rightMargin: 8
+        anchors.rightMargin: root.ui.px(8)
         anchors.verticalCenter: parent.verticalCenter
 
         BarItem {

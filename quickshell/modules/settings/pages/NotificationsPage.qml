@@ -89,7 +89,7 @@ SettingsPage {
 
                 Icon {
                     icon: Theme.systemIcons.trash
-                    size: 13
+                    size: root.ui.px(13)
                     color: forgetHover.hovered ? Theme.colors.error : Theme.window.textMuted
 
                     HoverHandler {
