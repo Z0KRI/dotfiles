@@ -124,6 +124,7 @@ FrameWindow {
     // Íconos y texto sobre el negro: blancos en ambos modos.
     readonly property color iconColor: Theme.glass.content
     readonly property int iconSize: root.ui.px(14)
+    readonly property int textSize: root.ui.glass.barText
 
     // ── Pestaña izquierda ─────────────────────────────────────────────
     leftTab: Row {
@@ -151,6 +152,7 @@ FrameWindow {
             MorphLabel {
                 text: ActiveWindow.nameFor(root.screen)
                 color: root.iconColor
+                pixelSize: root.textSize
                 weight: ActiveWindow.isEmpty(root.screen) ? Font.Normal : Font.ExtraBold
             }
         }
@@ -171,6 +173,7 @@ FrameWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: BarStatus.batteryLabel
                 color: root.iconColor
+                font.pixelSize: root.textSize
             }
 
             Icon {
@@ -230,6 +233,7 @@ FrameWindow {
             Label {
                 text: Clock.label
                 color: root.iconColor
+                font.pixelSize: root.textSize
             }
         }
 

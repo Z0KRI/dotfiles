@@ -19,6 +19,10 @@ Item {
     // Color de ambas etiquetas. Si no se define, usa el de tu Label.
     property alias color: next.color
 
+    // Tamaño de letra de ambas. Por defecto, el texto de la barra, que es
+    // donde vive.
+    property int pixelSize: root.ui.glass.barText
+
     // Cuántos píxeles viaja el texto al entrar y salir.
     property int travel: root.ui.px(8)
 
@@ -48,6 +52,7 @@ Item {
 
         anchors.horizontalCenter: parent.horizontalCenter
         color: next.color
+        font.pixelSize: root.pixelSize
         opacity: 0
 
         // Capa solo mientras anima: desenfoque sin costo con el texto quieto.
@@ -65,6 +70,7 @@ Item {
         id: next
 
         anchors.horizontalCenter: parent.horizontalCenter
+        font.pixelSize: root.pixelSize
 
         layer.enabled: root.blurred && transition.running
         layer.effect: MultiEffect {

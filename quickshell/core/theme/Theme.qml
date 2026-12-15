@@ -97,6 +97,17 @@ Singleton {
         // Aire entre el borde de la pestaña y un botón, arriba y abajo.
         readonly property int padding: 3
 
+        // Dentro de un botón de la barra con texto (el reloj, la batería):
+        // el aire a cada lado del contenido, y entre ícono y texto. Los
+        // botones de solo ícono siguen siendo círculos del alto de la barra.
+        readonly property int itemPadding: 7
+        readonly property int itemSpacing: 4
+
+        // El texto de la barra: el reloj, la app activa, el porcentaje.
+        // 13 a 1920, como la barra de menús de macOS; Metrics lo achica en
+        // pantallas más chicas.
+        readonly property int barText: 13
+
         // La parte de la pestaña que queda DEBAJO del marco mide lo mismo
         // que la isla cerrada: las dos cuelgan del mismo borde y llegan a la
         // misma altura. Cambia la altura de la isla y la barra la sigue.

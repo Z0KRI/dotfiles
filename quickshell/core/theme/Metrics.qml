@@ -86,6 +86,9 @@ QtObject {
 
     readonly property QtObject glass: QtObject {
         readonly property int padding: root.px(Theme.glass.padding)
+        readonly property int itemPadding: root.px(Theme.glass.itemPadding)
+        readonly property int itemSpacing: root.px(Theme.glass.itemSpacing)
+        readonly property int barText: root.text(Theme.glass.barText)
         readonly property int barHeight: root.island.closedHeight
         readonly property int itemSize: root.glass.barHeight - root.glass.padding * 2
         readonly property int panelRadius: root.px(Theme.glass.panelRadius)

@@ -32,7 +32,9 @@ Surface {
 
     implicitHeight: root.ui.glass.itemSize
     // Nunca más angosto que alto: con un ícono es círculo; con texto, cápsula.
-    implicitWidth: Math.max(implicitHeight, row.implicitWidth + root.ui.spacing.md * 2)
+    // El aire de los lados es poco a propósito: entre dos botones ya está el
+    // hueco de la pestaña, y con más la barra se veía desparramada.
+    implicitWidth: Math.max(implicitHeight, row.implicitWidth + root.ui.glass.itemPadding * 2)
     radius: height / 2
 
     // Prioridad: activo gana a hover. "Apagado" es alfa 0 del mismo color.
@@ -57,7 +59,7 @@ Surface {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: root.ui.spacing.sm
+        spacing: root.ui.glass.itemSpacing
     }
 
     HoverHandler {
