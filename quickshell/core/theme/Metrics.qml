@@ -112,7 +112,10 @@ QtObject {
         readonly property int clipboardHeight: root.px(Theme.frame.clipboardHeight)
         readonly property int deckClosedWidth: root.px(Theme.frame.deckClosedWidth)
         readonly property int cardWidth: root.px(Theme.frame.cardWidth)
-        readonly property int cardHeight: root.px(Theme.frame.cardHeight)
+        // El alto de las tarjetas no es el del lienzo (Theme, 300): es más
+        // bajo, y baja más en pantallas chicas, donde el alto es lo que falta
+        // (768 en una laptop). Primero el valor por breakpoint, luego la escala.
+        readonly property int cardHeight: root.px(root.at({ base: 230, xl: 240, "2xl": 250, "3xl": 260, "4xl": 270 }))
         readonly property int cardRadius: root.px(Theme.frame.cardRadius)
         readonly property int cardGap: root.px(Theme.frame.cardGap)
         readonly property int cardLabel: root.px(Theme.frame.cardLabel)
