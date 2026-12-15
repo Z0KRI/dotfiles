@@ -35,6 +35,7 @@ Singleton {
                 const appId = HyprlandRepository.appIdOf(toplevel);
                 const entry = AppRepository.entryFor(appId);
                 return {
+                    address: toplevel.address ?? "",
                     appId: appId,
                     name: appId !== "" ? ActiveWindow.nameOf(appId) : "Ventana",
                     icon: entry ? String(entry.icon || "") : ""
@@ -70,6 +71,29 @@ Singleton {
     function go(id): void {
         HyprlandRepository.focusWorkspace(id);
         root.close();
+    }
+
+    // Arrastrar en Mission Control.
+
+    // Una ventana a otro escritorio. Te quedas donde estás.
+    function moveWindow(address, toId): void {
+        HyprlandRepository.moveWindowTo(address, toId);
+    }
+
+    // Dos escritorios cambian de lugar: lo de uno pasa al otro y al revés.
+    // Hyprland no ordena escritorios, así que "cambiar el orden" es mudar
+    // sus ventanas. Las dos listas se toman ANTES de mover nada; si uno se
+    // queda vacío Hyprland lo borra, y al mandarle ventanas lo vuelve a crear
+    // con el mismo número.
+    function swapDesks(fromId, toId): void {
+        if (fromId === toId)
+            return;
+        const from = root.desks.find(desk => desk.id === fromId);
+        const to = root.desks.find(desk => desk.id === toId);
+        const leaving = from ? from.windows.map(window => window.address) : [];
+        const arriving = to ? to.windows.map(window => window.address) : [];
+        leaving.forEach(address => HyprlandRepository.moveWindowTo(address, toId));
+        arriving.forEach(address => HyprlandRepository.moveWindowTo(address, fromId));
     }
 
     function open(): void {

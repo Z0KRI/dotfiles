@@ -97,10 +97,39 @@ hl.config({
 -- OJO: input.follow_mouse tiene que seguir distinto de 0 (el de fábrica es 1):
 -- la isla aparece en el monitor enfocado, y eso es lo que la hace seguir al ratón.
 
+-- Trackpad: desplazamiento natural, como en macOS. El contenido sigue a los
+-- dedos: subes los dedos y la página sube. Solo toca a los trackpads; el
+-- ratón con rueda se queda como está.
+hl.config({
+    input = {
+        touchpad = {
+            natural_scroll = true,
+        },
+    },
+})
+
+-- Gestos de 3 dedos, como en macOS:
+--   de lado  cambiar de escritorio
+--   arriba   abrir Mission Control
+--   abajo    cerrarlo
+local p = require("theme.config.programs")
+
 hl.gesture({
     fingers = 3,
     direction = "horizontal",
     action = "workspace"
+})
+
+hl.gesture({
+    fingers = 3,
+    direction = "up",
+    action = function() hl.exec_cmd(p.missionOpen) end
+})
+
+hl.gesture({
+    fingers = 3,
+    direction = "down",
+    action = function() hl.exec_cmd(p.missionClose) end
 })
 
 

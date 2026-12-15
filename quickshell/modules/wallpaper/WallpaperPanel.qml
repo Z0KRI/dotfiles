@@ -77,11 +77,49 @@ Item {
         visible: !Wallpapers.empty
         orientation: ListView.Horizontal
         spacing: root.ui.frame.cardGap
-        leftMargin: root.ui.px(4)
+        leftMargin: cards.overflows ? root.ui.px(4) : (cards.width - cards.cardsWidth) / 2
         rightMargin: root.ui.px(4)
         topMargin: root.ui.px(4)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+
+        // Con menos tarjetas de las que caben, van centradas en el cajón.
+        readonly property real cardsWidth: cards.count * root.ui.frame.cardWidth
+                                           + Math.max(0, cards.count - 1) * root.ui.frame.cardGap
+        readonly property bool overflows: cards.cardsWidth + root.ui.px(8) > cards.width
+
+        // Desplazar la fila con la rueda del ratón o con dos dedos en el
+        // trackpad, hacia arriba/abajo o de lado.
+        //
+        // Un WheelHandler solo escucha UNA orientación (la vertical, si no
+        // se le dice): por eso van dos, una por eje. Y el trackpad manda su
+        // movimiento en píxeles exactos (pixelDelta); la rueda, en "muescas"
+        // (angleDelta, 120 por muesca). Se usa el que venga.
+        function scrollBy(event): void {
+            const pixels = event.pixelDelta.x !== 0 ? event.pixelDelta.x : event.pixelDelta.y;
+            const notches = event.angleDelta.x !== 0 ? event.angleDelta.x : event.angleDelta.y;
+            const delta = pixels !== 0 ? pixels : notches;
+            const first = cards.originX - cards.leftMargin;
+            const last = cards.originX + cards.contentWidth + cards.rightMargin - cards.width;
+            cards.contentX = Math.max(first, Math.min(last, cards.contentX - delta));
+        }
+
+        WheelHandler {
+            target: null
+            enabled: cards.overflows
+            orientation: Qt.Vertical
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => cards.scrollBy(event)
+        }
+
+        WheelHandler {
+            target: null
+            enabled: cards.overflows
+            orientation: Qt.Horizontal
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => cards.scrollBy(event)
+        }
+
         currentIndex: -1
 
         model: Wallpapers.list
@@ -101,6 +139,27 @@ Item {
 
         onCountChanged: Qt.callLater(root.reveal)
         Component.onCompleted: root.reveal()
+    }
+
+    // La barrita de desplazamiento, debajo de la fila: solo cuando hay más
+    // tarjetas de las que caben. Dice dónde estás, no se arrastra.
+    Rectangle {
+        visible: cards.overflows && cards.visible
+        x: cards.x + root.ui.px(4)
+        y: cards.y + cards.height + root.ui.px(2)
+        width: cards.width - root.ui.px(8)
+        height: root.ui.px(4)
+        radius: height / 2
+        color: Theme.glass.track
+
+        Rectangle {
+            x: parent.width * Math.max(0, cards.visibleArea.xPosition)
+            width: parent.width * Math.min(1, cards.visibleArea.widthRatio)
+            height: parent.height
+            radius: height / 2
+            color: Theme.glass.content
+            opacity: 0.7
+        }
     }
 
     // ── Sin fondos ──

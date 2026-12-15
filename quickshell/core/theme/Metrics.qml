@@ -112,7 +112,10 @@ QtObject {
         readonly property int clipboardHeight: root.px(Theme.frame.clipboardHeight)
         readonly property int deckClosedWidth: root.px(Theme.frame.deckClosedWidth)
         readonly property int cardWidth: root.px(Theme.frame.cardWidth)
-        readonly property int cardHeight: root.px(Theme.frame.cardHeight)
+        // El alto de las tarjetas no es el del lienzo (Theme, 300): es más
+        // bajo, y baja más en pantallas chicas, donde el alto es lo que falta
+        // (768 en una laptop). Primero el valor por breakpoint, luego la escala.
+        readonly property int cardHeight: root.px(root.at({ base: 230, xl: 240, "2xl": 250, "3xl": 260, "4xl": 270 }))
         readonly property int cardRadius: root.px(Theme.frame.cardRadius)
         readonly property int cardGap: root.px(Theme.frame.cardGap)
         readonly property int cardLabel: root.px(Theme.frame.cardLabel)
@@ -176,6 +179,17 @@ QtObject {
     readonly property int archInk: root.px(Theme.systemIcons.arch.ink)
 
     // ── los cajones de tarjetas (Mission Control, fondos) ──────────
+
+    // Cuántas tarjetas se ven a la vez: el cajón mide eso SIEMPRE, tenga 2
+    // escritorios o 20. Con más, la fila se desplaza de lado; con menos,
+    // las tarjetas van centradas. Un valor por breakpoint, como en Tailwind.
+    readonly property int deckCards: root.at({ base: 4, "2xl": 5, "4xl": 6 })
+
+    // El ancho fijo del cajón: deckCards tarjetas, o las que quepan en la
+    // pantalla si es más angosta que eso.
+    function deckFixedWidth(screenWidth: real, margin: real): int {
+        return root.deckWidth(Math.min(root.deckCards, root.deckFits(screenWidth, margin)));
+    }
 
     // El ancho del cajón para `cards` tarjetas: las tarjetas, sus huecos y el
     // aire de los lados.

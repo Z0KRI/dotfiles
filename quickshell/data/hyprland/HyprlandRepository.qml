@@ -117,6 +117,15 @@ Singleton {
         Hyprland.dispatch("hl.dsp.focus({ workspace = " + Number(id) + " })");
     }
 
+    // Mandar una ventana a otro escritorio SIN ir tras ella (follow = false):
+    // lo usa Mission Control al arrastrar. `address` llega sin el 0x.
+    function moveWindowTo(address, workspaceId): void {
+        if (!address)
+            return;
+        Hyprland.dispatch("hl.dsp.window.move({ workspace = " + Number(workspaceId)
+                          + ", follow = false, window = 'address:0x" + address + "' })");
+    }
+
     function remember(toplevel) {
         const workspace = toplevel.workspace;
         if (!workspace || toplevel.address === "")
