@@ -81,11 +81,31 @@ Item {
 
         orientation: ListView.Horizontal
         spacing: root.ui.frame.cardGap
-        leftMargin: root.ui.px(4)
+        leftMargin: cards.overflows ? root.ui.px(4) : (cards.width - cards.cardsWidth) / 2
         rightMargin: root.ui.px(4)
         topMargin: root.ui.px(4)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+
+        // Con menos tarjetas de las que caben, van centradas en el cajón.
+        readonly property real cardsWidth: cards.count * root.ui.frame.cardWidth
+                                           + Math.max(0, cards.count - 1) * root.ui.frame.cardGap
+        readonly property bool overflows: cards.cardsWidth + root.ui.px(8) > cards.width
+
+        // La rueda del ratón mueve la fila de lado (arriba/abajo o, en un
+        // touchpad, de lado). Sin esto, una lista horizontal solo se mueve
+        // arrastrando o con las flechas.
+        WheelHandler {
+            target: null
+            enabled: cards.overflows
+            onWheel: event => {
+                const delta = event.angleDelta.x !== 0 ? event.angleDelta.x : event.angleDelta.y;
+                const first = cards.originX - cards.leftMargin;
+                const last = cards.originX + cards.contentWidth + cards.rightMargin - cards.width;
+                cards.contentX = Math.max(first, Math.min(last, cards.contentX - delta));
+            }
+        }
+
         currentIndex: -1
 
         model: MissionControl.desks
@@ -180,6 +200,27 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    // La barrita de desplazamiento, debajo de la fila: solo cuando hay más
+    // tarjetas de las que caben. Dice dónde estás, no se arrastra.
+    Rectangle {
+        visible: cards.overflows && cards.visible
+        x: cards.x + root.ui.px(4)
+        y: cards.y + cards.height + root.ui.px(2)
+        width: cards.width - root.ui.px(8)
+        height: root.ui.px(4)
+        radius: height / 2
+        color: Theme.glass.track
+
+        Rectangle {
+            x: parent.width * Math.max(0, cards.visibleArea.xPosition)
+            width: parent.width * Math.min(1, cards.visibleArea.widthRatio)
+            height: parent.height
+            radius: height / 2
+            color: Theme.glass.content
+            opacity: 0.7
         }
     }
 }

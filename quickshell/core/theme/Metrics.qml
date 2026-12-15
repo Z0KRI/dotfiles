@@ -177,6 +177,17 @@ QtObject {
 
     // ── los cajones de tarjetas (Mission Control, fondos) ──────────
 
+    // Cuántas tarjetas se ven a la vez: el cajón mide eso SIEMPRE, tenga 2
+    // escritorios o 20. Con más, la fila se desplaza de lado; con menos,
+    // las tarjetas van centradas. Un valor por breakpoint, como en Tailwind.
+    readonly property int deckCards: root.at({ base: 4, "2xl": 5, "4xl": 6 })
+
+    // El ancho fijo del cajón: deckCards tarjetas, o las que quepan en la
+    // pantalla si es más angosta que eso.
+    function deckFixedWidth(screenWidth: real, margin: real): int {
+        return root.deckWidth(Math.min(root.deckCards, root.deckFits(screenWidth, margin)));
+    }
+
     // El ancho del cajón para `cards` tarjetas: las tarjetas, sus huecos y el
     // aire de los lados.
     function deckWidth(cards: int): int {
