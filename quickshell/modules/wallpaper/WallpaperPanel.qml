@@ -88,18 +88,36 @@ Item {
                                            + Math.max(0, cards.count - 1) * root.ui.frame.cardGap
         readonly property bool overflows: cards.cardsWidth + root.ui.px(8) > cards.width
 
-        // La rueda del ratón mueve la fila de lado (arriba/abajo o, en un
-        // touchpad, de lado). Sin esto, una lista horizontal solo se mueve
-        // arrastrando o con las flechas.
+        // Desplazar la fila con la rueda del ratón o con dos dedos en el
+        // trackpad, hacia arriba/abajo o de lado.
+        //
+        // Un WheelHandler solo escucha UNA orientación (la vertical, si no
+        // se le dice): por eso van dos, una por eje. Y el trackpad manda su
+        // movimiento en píxeles exactos (pixelDelta); la rueda, en "muescas"
+        // (angleDelta, 120 por muesca). Se usa el que venga.
+        function scrollBy(event): void {
+            const pixels = event.pixelDelta.x !== 0 ? event.pixelDelta.x : event.pixelDelta.y;
+            const notches = event.angleDelta.x !== 0 ? event.angleDelta.x : event.angleDelta.y;
+            const delta = pixels !== 0 ? pixels : notches;
+            const first = cards.originX - cards.leftMargin;
+            const last = cards.originX + cards.contentWidth + cards.rightMargin - cards.width;
+            cards.contentX = Math.max(first, Math.min(last, cards.contentX - delta));
+        }
+
         WheelHandler {
             target: null
             enabled: cards.overflows
-            onWheel: event => {
-                const delta = event.angleDelta.x !== 0 ? event.angleDelta.x : event.angleDelta.y;
-                const first = cards.originX - cards.leftMargin;
-                const last = cards.originX + cards.contentWidth + cards.rightMargin - cards.width;
-                cards.contentX = Math.max(first, Math.min(last, cards.contentX - delta));
-            }
+            orientation: Qt.Vertical
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => cards.scrollBy(event)
+        }
+
+        WheelHandler {
+            target: null
+            enabled: cards.overflows
+            orientation: Qt.Horizontal
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => cards.scrollBy(event)
         }
 
         currentIndex: -1
