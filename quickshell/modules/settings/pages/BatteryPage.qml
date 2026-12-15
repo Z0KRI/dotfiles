@@ -85,7 +85,7 @@ SettingsPage {
             title: "Modo de bajo consumo"
             subtitle: BatteryHealth.lowPowerAvailable
                 ? "Baja el consumo de energía para que la batería dure más; el equipo puede ir un poco más lento."
-                : "Necesita power-profiles-daemon: sudo pacman -S power-profiles-daemon"
+                : "Necesita power-profiles-daemon: corre ./install.sh. Si usas TLP o auto-cpufreq, ellos ya manejan la energía y install.sh no lo instala."
 
             PopupButton {
                 enabled: BatteryHealth.lowPowerAvailable

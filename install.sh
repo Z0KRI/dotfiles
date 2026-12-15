@@ -69,6 +69,7 @@ PACKAGES=(
     python-gobject                # el agente que enseña el código al emparejar (data/bluetooth/pair-agent.py)
     upower                        # batería del teclado y del mouse Bluetooth (UPowerRepository)
     polkit                        # pkexec: Ajustes › Teclado cambia las opciones de hid_apple
+    power-profiles-daemon         # powerprofilesctl: Ajustes › Batería › Modo de bajo consumo
 
     # Apps de programs.lua
     nautilus                      # fileManager
@@ -90,6 +91,18 @@ PACKAGES=(
 AUR_PACKAGES=(
     warp-terminal                 # programs.lua: terminal
 )
+
+# power-profiles-daemon, TLP y auto-cpufreq manejan lo mismo y se pelean (TLP
+# hasta pide desinstalarlo). Si ya usas uno de los otros, se respeta: no se
+# instala, y en Ajustes › Batería el modo de bajo consumo dice qué falta.
+if pacman -Q tlp >/dev/null 2>&1 || pacman -Q auto-cpufreq >/dev/null 2>&1; then
+    kept=()
+    for package in "${PACKAGES[@]}"; do
+        [[ "$package" == power-profiles-daemon ]] || kept+=("$package")
+    done
+    PACKAGES=("${kept[@]}")
+    unset kept package
+fi
 
 # Para compilar BlueFerry (--blueferry).
 BLUEFERRY_BUILD=(base-devel git python)
@@ -289,6 +302,17 @@ enable_services() {
             sudo systemctl enable --now "$unit" && ok "$unit habilitado"
         fi
     done
+
+    # El modo de bajo consumo de Ajustes › Batería. Solo si está instalado:
+    # con TLP o auto-cpufreq no se instala (ver PACKAGES).
+    if systemctl list-unit-files power-profiles-daemon.service >/dev/null 2>&1 \
+            && pacman -Q power-profiles-daemon >/dev/null 2>&1; then
+        if systemctl is-enabled --quiet power-profiles-daemon.service 2>/dev/null; then
+            ok "power-profiles-daemon.service"
+        else
+            sudo systemctl enable --now power-profiles-daemon.service && ok "power-profiles-daemon.service habilitado"
+        fi
+    fi
 
     # El timer corre una vez al día: la primera vez no hay índice todavía y
     # Spotlight no encontraría nada hasta mañana. Se arma ya (tarda unos
