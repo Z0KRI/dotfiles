@@ -28,6 +28,9 @@ Item {
     property string label: ""
     property bool chosen: false
 
+    // Mientras arrastras algo encima (Mission Control): borde de acento.
+    property bool dropTarget: false
+
     signal clicked()
 
     readonly property bool hovered: hover.hovered
@@ -85,8 +88,9 @@ Item {
             anchors.fill: parent
             radius: root.ui.frame.cardRadius
             color: "transparent"
-            border.width: root.chosen ? 2 : 1
-            border.color: root.chosen ? Theme.frame.cardChosen
+            border.width: root.chosen || root.dropTarget ? 2 : 1
+            border.color: root.dropTarget ? Theme.colors.accent
+                        : root.chosen ? Theme.frame.cardChosen
                         : hover.hovered ? Qt.rgba(1, 1, 1, 0.34)
                         : Qt.rgba(1, 1, 1, 0.14)
         }
