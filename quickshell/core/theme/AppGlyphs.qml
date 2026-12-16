@@ -58,7 +58,7 @@ Singleton {
     readonly property var byApp: [
         { match: "warp", glyph: "\ue20a", tint: "#01a4ff", family: Theme.font.icon },
         { match: "x", glyph: "\ue8c9", tint: "#000000", exact: true, icon: "x" },
-        { match: "apple tv", glyph: "\udb81\udd02", tint: "#000000", icon: "appletv" },
+        { match: "tv", glyph: "\udb81\udd02", tint: "#000000", icon: "appletv" },
         { match: "amazon", glyph: "\uf270", tint: "#232f3e", ink: "#ff9900", icon: "amazon" },
         { match: "outlook", glyph: "\ueb1b", tint: "#0078d4", icon: "outlook" },
         { match: "uber", glyph: "\ued31", tint: "#000000", icon: "uber" },
