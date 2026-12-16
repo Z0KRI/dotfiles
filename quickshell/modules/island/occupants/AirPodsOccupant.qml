@@ -1,18 +1,20 @@
-// Tus AirPods, como en el iPhone: al conectarlos la isla se ensancha un
-// momento con su nombre y la batería, y al cambiar el control de ruido (desde
-// el Centro de control o apretando el tallo) enseña el modo nuevo.
+// Tus AirPods, como en el iPhone.
 //
-// Se va solo, como el volumen. Va por encima de él (70 contra 60) y por
-// debajo de las notificaciones.
+// Al CONECTARLOS, la isla se despliega a una tarjeta con los audífonos
+// girando —el mismo render que enseña iOS— junto a su batería en aro, y a los
+// pocos segundos se pliega sola. Es el único ocupante con un asset de verdad:
+// un GIF, horneado sobre negro (el fondo de la isla) para que encaje sin
+// costura y sin los dientes de sierra que deja la transparencia en un GIF.
 //
-// Se ve igual que el aviso de un teclado (DevicePeek), pero su batería es un
-// ARO y no la barra horizontal: iOS distingue así los AirPods del resto, y de
-// un vistazo sabes que eso es un audífono. El color es el mismo de siempre
-// (verde cargando, ámbar con poca, rojo al límite); del aro sale sin número
-// al lado, como en el iPhone. Su ancho sigue al texto con la misma cuenta
-// (PeekWidth).
+// Lo demás es peek pequeño, como el volumen: al cambiar el control de ruido
+// enseña el modo nuevo, y cuando LibrePods lee la batería la refresca. Ahí la
+// batería es un ARO y no la barra horizontal, que es como iOS distingue los
+// AirPods del resto.
+//
+// Va por encima del volumen (70 contra 60) y por debajo de las notificaciones.
 
 import QtQuick
+import Quickshell
 import qs.domain.island
 import qs.core.theme
 import qs.core.components.atoms
@@ -35,17 +37,50 @@ IslandOccupant {
     compactGlyph: Theme.systemIcons.device.headphones
 
     ephemeral: true
-    timeout: 3200
+
+    // El de la conexión dura más: hay una animación que se tiene que ver.
+    timeout: root.reason === "connect" ? 4600 : 3200
 
     contentHeight: root.ui.island.closedHeight
 
-    // Qué enseña a la derecha: "battery" al conectarse, "mode" al cambiar de
-    // modo.
+    // ── desplegado: la tarjeta de conexión ────────────────────────
+    expandable: true
+
+    // Pero NO al pasar el ratón: la tarjeta sale sola al conectar y no se
+    // vuelve a invocar. Si se abriera por hover, rozar la píldora del modo de
+    // ruido sacaría el GIF de la conexión, que no viene a cuento.
+    expandOnHover: false
+
+    expandedWidth: root.ui.island.openWidth
+    expandedHeight: root.ui.island.openHeight
+
+    readonly property url connectGif: Quickshell.shellPath("assets/airpods/connect.gif")
+
+    // "connect" al conectar (tarjeta), "mode" al cambiar de ruido, "battery"
+    // al refrescar el nivel (los dos últimos, peek pequeño).
     property string reason: "battery"
 
     function show(reason): void {
         root.reason = reason;
         root.poke();
+    }
+
+    // Al conectar: se despliega la tarjeta y se programa su cierre. El peek
+    // queda debajo —el aro— para los últimos instantes, como un aterrizaje.
+    function connected(): void {
+        root.reason = "connect";
+        root.expanded = true;
+        root.poke();
+        connectHold.restart();
+    }
+
+    Timer {
+        id: connectHold
+        interval: 4000
+        onTriggered: {
+            if (root.reason === "connect")
+                root.collapse();
+        }
     }
 
     // Al arrancar la shell no se avisa de que ya estaban conectados: Bluetooth
@@ -60,7 +95,7 @@ IslandOccupant {
 
     // Recién conectados, LibrePods tarda unos segundos en leer el modo de
     // verdad (antes marca el primero de su lista). Ese cambio no es tuyo, y
-    // el aviso de conexión ya está en pantalla: no se anuncia.
+    // la tarjeta de conexión ya está en pantalla: no se anuncia.
     Timer {
         id: settling
         interval: 6000
@@ -75,13 +110,14 @@ IslandOccupant {
 
             settling.restart();
             if (root.armed)
-                root.show("battery");
+                root.connected();
         }
 
         // LibrePods tarda un poco en leer la batería: cuando llega, el aviso
-        // de conexión se queda lo suyo para que se alcance a ver.
+        // se queda lo suyo para que se alcance a ver. Vale para el peek y para
+        // la tarjeta (su aro lee el nivel en vivo y se actualiza solo).
         function onPiecesChanged() {
-            if (root.active && root.reason === "battery")
+            if (root.active && (root.reason === "battery" || root.reason === "connect"))
                 root.poke();
         }
 
@@ -138,6 +174,7 @@ IslandOccupant {
 
     contentWidth: measure.width
 
+    // ── plegado: el peek pequeño ──────────────────────────────────
     view: Component {
         DevicePeek {
             anchors.fill: parent
@@ -162,6 +199,95 @@ IslandOccupant {
             ringCharging: root.charging
 
             dim: !root.showsMode && !root.hasBattery
+        }
+    }
+
+    // ── desplegado: la tarjeta de conexión, como el banner de iOS ──
+    expandedView: Component {
+        Item {
+            anchors.fill: parent
+            anchors.topMargin: root.ui.island.openTopRadius
+            anchors.leftMargin: root.ui.island.openStart
+            anchors.rightMargin: root.ui.island.openEnd
+            anchors.bottomMargin: root.ui.island.openBottom
+
+            // Los audífonos girando. El GIF ya viene sobre negro, el mismo
+            // fondo de la isla, así que no hay recorte que se note: encaja. Se
+            // crea de cero cada vez que se despliega, así que arranca el giro
+            // desde el principio sin pedírselo.
+            AnimatedImage {
+                id: spin
+
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+
+                height: parent.height
+                width: spin.implicitHeight > 0
+                    ? Math.round(height * spin.implicitWidth / spin.implicitHeight)
+                    : height
+
+                source: root.connectGif
+                playing: true
+                smooth: true
+                fillMode: Image.PreserveAspectFit
+                cache: true
+            }
+
+            // Todo lo de la derecha, centrado en el hueco que deja el GIF:
+            // el nombre arriba y, debajo, el aro con el porcentaje. Centrado y
+            // no pegado al GIF para que la tarjeta no quede coja a la derecha.
+            Column {
+                // Centrado en el hueco a la derecha del GIF (eje X por `x`,
+                // eje Y por el ancla: son independientes).
+                x: spin.width + (parent.width - spin.width - width) / 2
+                anchors.verticalCenter: parent.verticalCenter
+
+                spacing: root.ui.px(12)
+
+                Label {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: AirPods.name
+                    color: Theme.island.fg
+                    font.pixelSize: root.ui.island.openTitle
+                    font.weight: Font.DemiBold
+                }
+
+                // El aro grande con el porcentaje al lado, como abajo del
+                // banner de iOS. Sin batería leída todavía, solo "Conectados".
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: root.ui.px(12)
+
+                    RingMeter {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.hasBattery
+
+                        level: AirPods.lowest
+                        tint: Theme.batteryTint(AirPods.lowest, root.charging, false)
+                        fontSize: root.ui.island.openTitle
+                    }
+
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: root.ui.px(1)
+
+                        Label {
+                            visible: root.hasBattery
+                            text: Math.round(AirPods.lowest * 100) + "%"
+                            color: Theme.batteryTint(AirPods.lowest, root.charging, false)
+                            font.pixelSize: root.ui.island.openTitle
+                            font.weight: Font.DemiBold
+                            font.features: { "tnum": 1 }
+                        }
+
+                        Label {
+                            text: root.charging && root.hasBattery ? "Cargando" : "Conectados"
+                            color: Theme.island.muted
+                            font.pixelSize: root.ui.island.openSubtitle
+                        }
+                    }
+                }
+            }
         }
     }
 }
