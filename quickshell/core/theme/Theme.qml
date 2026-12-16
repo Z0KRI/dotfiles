@@ -425,6 +425,15 @@ Singleton {
         return root.meterBody(fontSize) + Math.round(root.meterNub(fontSize) * 1.5);
     }
 
+    // El aro de los AirPods, también medido con la letra.
+    function ringSize(fontSize: real): int {
+        return Math.round(fontSize * root.island.ringRatio);
+    }
+
+    function ringThickness(fontSize: real): int {
+        return Math.max(2, Math.round(fontSize * root.island.ringThicknessRatio));
+    }
+
     // De qué color va la batería.
     //
     // El orden importa, y es el de iOS: el modo de ahorro manda sobre todo
@@ -706,6 +715,12 @@ Singleton {
         // y el alto es el de la letra.
         readonly property real meterRatio: 2.0
         readonly property real meterNubRatio: 0.16
+
+        // El anillo de los AirPods: iOS no les pone la batería horizontal
+        // sino un aro. El diámetro y el grosor salen de la letra, igual que
+        // la batería, para que crezcan con el texto y no en píxeles fijos.
+        readonly property real ringRatio: 1.9
+        readonly property real ringThicknessRatio: 0.26
 
         // La cápsula de color que la rodea en el aviso.
         readonly property int badgeWidth: 54

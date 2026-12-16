@@ -5,8 +5,12 @@
 // Se va solo, como el volumen. Va por encima de él (70 contra 60) y por
 // debajo de las notificaciones.
 //
-// Se ve igual que el aviso de un teclado (DevicePeek), y su ancho sigue al
-// texto con la misma cuenta (PeekWidth).
+// Se ve igual que el aviso de un teclado (DevicePeek), pero su batería es un
+// ARO y no la barra horizontal: iOS distingue así los AirPods del resto, y de
+// un vistazo sabes que eso es un audífono. El color es el mismo de siempre
+// (verde cargando, ámbar con poca, rojo al límite); del aro sale sin número
+// al lado, como en el iPhone. Su ancho sigue al texto con la misma cuenta
+// (PeekWidth).
 
 import QtQuick
 import qs.domain.island
@@ -98,23 +102,24 @@ IslandOccupant {
     readonly property bool showsMode: root.reason === "mode" && AirPods.mode !== ""
     readonly property bool hasBattery: AirPods.pieces.some(p => p.id !== "case")
     readonly property bool charging: AirPods.pieces.some(p => p.id !== "case" && p.charging)
-    readonly property bool lowBattery: !root.showsMode && root.hasBattery && !root.charging
-                                       && AirPods.lowest <= 0.2
 
-    readonly property string detailIcon: {
-        if (root.showsMode)
-            return Theme.systemIcons.airpods[AirPods.mode];
-        if (!root.hasBattery)
-            return "";
-        return Theme.batteryIcon(AirPods.lowest, root.charging);
-    }
+    // El aro solo sale en la cara de la batería; en la del modo de ruido
+    // manda el ícono del modo, que esa cara no es de batería.
+    readonly property bool showsRing: !root.showsMode && root.hasBattery
+    readonly property real ringLevel: root.showsRing ? AirPods.lowest : -1
 
+    readonly property string detailIcon: root.showsMode
+        ? Theme.systemIcons.airpods[AirPods.mode]
+        : ""
+
+    // Con el aro no hay texto a la derecha; sí en la cara del modo, y mientras
+    // no haya batería leída ("Conectados").
     readonly property string detailText: {
         if (root.showsMode)
             return AirPods.modes.find(m => m.id === AirPods.mode)?.short ?? "";
-        if (root.hasBattery)
-            return Math.round(AirPods.lowest * 100) + "%";
-        return "Conectados";
+        if (!root.hasBattery)
+            return "Conectados";
+        return "";
     }
 
     PeekWidth {
@@ -123,6 +128,7 @@ IslandOccupant {
         title: AirPods.name
         detailText: root.detailText
         hasDetailIcon: root.detailIcon !== ""
+        detailRing: root.showsRing
     }
 
     contentWidth: measure.width
@@ -134,7 +140,13 @@ IslandOccupant {
             title: AirPods.name
             detailIcon: root.detailIcon
             detailText: root.detailText
-            alert: root.lowBattery
+
+            // La batería en aro, con el color del estado. Del modo de ahorro
+            // no se sabe (un audífono no lo tiene), así que el color solo
+            // distingue cargando, poca y al límite.
+            ringLevel: root.ringLevel
+            ringCharging: root.charging
+
             dim: !root.showsMode && !root.hasBattery
         }
     }

@@ -36,12 +36,20 @@ Item {
     property real meterLevel: -1
     property bool meterCharging: false
 
-    readonly property bool hasMeter: root.meterLevel >= 0
+    // Lo mismo pero en ARO (los AirPods). Manda sobre la batería horizontal:
+    // un aparato es de una forma o de la otra, no de las dos.
+    property real ringLevel: -1
+    property bool ringCharging: false
 
-    // Con batería dibujada manda el tinte, que ya sabe de verde, ámbar y
+    readonly property bool hasRing: root.ringLevel >= 0
+    readonly property bool hasMeter: !root.hasRing && root.meterLevel >= 0
+
+    // Con batería (aro o barra) manda el tinte, que ya sabe de verde, ámbar y
     // rojo. Sin ella, lo de siempre. El modo de ahorro va en falso: de un
     // aparato ajeno no se sabe, y no se inventa.
-    readonly property color detailColor: root.hasMeter
+    readonly property color detailColor: root.hasRing
+        ? Theme.batteryTint(root.ringLevel, root.ringCharging, false)
+        : root.hasMeter
         ? Theme.batteryTint(root.meterLevel, root.meterCharging, false)
         : root.alert ? Theme.colors.error
         : root.dim ? Theme.island.muted
@@ -87,7 +95,7 @@ Item {
         // batería, "85 % batería".
         Icon {
             anchors.verticalCenter: parent.verticalCenter
-            visible: !root.hasMeter && root.detailIcon !== ""
+            visible: !root.hasMeter && !root.hasRing && root.detailIcon !== ""
             width: root.ui.island.peekGlyph
             size: root.ui.island.peekGlyph
             icon: root.detailIcon
@@ -96,9 +104,23 @@ Item {
 
         Label {
             anchors.verticalCenter: parent.verticalCenter
+            // El aro va solo, sin número al lado, como en el iPhone.
+            visible: !root.hasRing && root.detailText !== ""
             text: root.detailText
             color: root.detailColor
             font.pixelSize: root.ui.island.peekText
+        }
+
+        RingMeter {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.hasRing
+
+            level: root.ringLevel
+            tint: root.detailColor
+
+            // El mismo tamaño de letra que manda en todo el aviso, para que
+            // el aro crezca con él.
+            fontSize: root.ui.island.peekText
         }
 
         BatteryMeter {

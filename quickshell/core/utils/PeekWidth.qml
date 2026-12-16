@@ -21,6 +21,9 @@ QtObject {
     // El detalle lleva la batería dibujada, que ocupa más que un glifo.
     property bool detailMeter: false
 
+    // O el aro de los AirPods, que va solo y sin texto al lado.
+    property bool detailRing: false
+
     // Las medidas con que se cuenta: las del ocupante que lo usa (ver
     // Metrics.qml). Si nadie las pasa, las de diseño.
     property Metrics ui: Theme.metrics(0)
@@ -40,7 +43,9 @@ QtObject {
     }
 
     readonly property int width: {
-        const mark = root.detailMeter
+        const mark = root.detailRing
+            ? Theme.ringSize(root.ui.island.peekText)
+            : root.detailMeter
             ? Theme.meterSpan(root.ui.island.peekText)
             : root.hasDetailIcon ? root.ui.island.peekGlyph : 0;
 
