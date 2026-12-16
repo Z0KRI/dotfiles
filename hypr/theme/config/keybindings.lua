@@ -34,6 +34,16 @@ hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd(p.clipboard))
 hl.bind(mainMod .. " + comma", hl.dsp.exec_cmd(p.settings))
 
 
+-----------------
+---- CHULETA ----
+-----------------
+
+-- Todos tus atajos, en una lista que se busca. SUPER + K de "keys": SUPER + /
+-- sería lo convencional, pero en el teclado latam la barra sale con Shift + 7
+-- y el atajo acabaría siendo de tres teclas.
+hl.bind(mainMod .. " + K", hl.dsp.exec_cmd(p.shortcuts))
+
+
 -----------------------------
 ---- SYSTEM FUNDAMENTALS ----
 -----------------------------

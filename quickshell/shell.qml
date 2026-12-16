@@ -32,6 +32,7 @@ import qs.modules.island
 import qs.modules.settings
 import qs.modules.capture
 import qs.modules.keys
+import qs.modules.shortcuts
 
 ShellRoot {
     // El fondo primero: es lo de más abajo.
@@ -43,5 +44,6 @@ ShellRoot {
     Mission {}
     Settings {}
     Capture {}
+    Shortcuts {}
     MediaKeys {}
 }

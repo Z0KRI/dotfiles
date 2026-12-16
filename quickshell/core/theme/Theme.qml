@@ -200,6 +200,11 @@ Singleton {
         readonly property int spotlightWidth: 640
         readonly property int spotlightMaxList: 420
 
+        // La chuleta de atajos: más ancha que Spotlight porque lleva dos
+        // columnas (las teclas y lo que hacen), y crece desde el mismo tope.
+        readonly property int shortcutsWidth: 760
+        readonly property int shortcutsMaxList: 440
+
         // El portapapeles, en la esquina.
         readonly property int clipboardWidth: 360
         readonly property int clipboardHeight: 352

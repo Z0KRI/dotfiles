@@ -111,6 +111,8 @@ QtObject {
         readonly property int spotlightClosedWidth: root.px(Theme.frame.spotlightClosedWidth)
         readonly property int spotlightWidth: root.px(Theme.frame.spotlightWidth)
         readonly property int spotlightMaxList: root.px(Theme.frame.spotlightMaxList)
+        readonly property int shortcutsWidth: root.px(Theme.frame.shortcutsWidth)
+        readonly property int shortcutsMaxList: root.px(Theme.frame.shortcutsMaxList)
         readonly property int clipboardWidth: root.px(Theme.frame.clipboardWidth)
         readonly property int clipboardHeight: root.px(Theme.frame.clipboardHeight)
         readonly property int deckClosedWidth: root.px(Theme.frame.deckClosedWidth)
