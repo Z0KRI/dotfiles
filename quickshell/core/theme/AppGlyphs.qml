@@ -14,8 +14,10 @@ pragma Singleton
 //           Calendario es rojo sobre blanco.
 //
 // Los colores salen de Simple Icons (el registro abierto de colores de marca,
-// tomados de la guía de cada empresa) cuando la marca está ahí. BBVA, ChatGPT,
-// Cinépolis, Amazon y las apps de Apple no están: esos son los de su ícono.
+// tomados de la guía de cada empresa) cuando la marca está ahí; Plata, de su
+// propia guía de marca. BBVA, ChatGPT, Cinépolis, Amazon, Mercado Libre,
+// Santander, Liverpool y las apps de Apple no están: esos son los de su
+// ícono. Stimuler y Totalplay son aproximados.
 //
 // Una app que no está en la tabla se queda como antes: la campana, en gris
 // (computadora) o verde (iPhone).
@@ -73,6 +75,19 @@ Singleton {
         { match: "facebook", glyph: "\uf09a", tint: "#0866ff" },
         { match: "twitter", glyph: "\uf099", tint: "#1da1f2" },
         { match: "slack", glyph: "\uf198", tint: "#4a154b" },
+        { match: "liverpool", glyph: "\udb81\udc9a", tint: "#e10098" },
+        { match: "mercado pago", glyph: "\udb84\ude18", tint: "#00b1ea" },
+        { match: "mercado libre", glyph: "\udb84\ude18", tint: "#ffe600", ink: "#2d3277" },
+        { match: "nu", glyph: "\udb82\udefb", tint: "#820ad1", exact: true },
+        { match: "picsart", glyph: "\udb82\udefd", tint: "#c209c1" },
+        { match: "pinterest", glyph: "\uf0d2", tint: "#bd081c" },
+        { match: "plata", glyph: "\udb83\udfef", tint: "#ff5000", exact: true },
+        { match: "santander", glyph: "\udb80\ude38", tint: "#ec0000" },
+        { match: "stimuler", glyph: "\udb81\uddcb", tint: "#7b3fe4" },
+        { match: "threads", glyph: "\udb80\udc65", tint: "#000000" },
+        { match: "ticketmaster", glyph: "\udb81\udd16", tint: "#026cdf" },
+        { match: "tiktok", glyph: "\udb80\udf87", tint: "#000000" },
+        { match: "totalplay", glyph: "\udb81\udc69", tint: "#4b2a85", ink: "#40e0d0" },
         { match: "bbva", glyph: "\udb80\udc70", tint: "#004481" },
         { match: "chatgpt", glyph: "\udb81\udea9", tint: "#000000" },
         { match: "claude", glyph: "\udb81\udec4", tint: "#d97757" },
@@ -160,8 +175,8 @@ Singleton {
 
     // El símbolo SOLO, sin cuadrito, sobre un fondo oscuro (la isla es negra).
     // Va el color que más se reconoce de la marca:
-    //   - el ink si es de color (la sonrisa naranja de Amazon, el rojo del
-    //     Calendario);
+    //   - el ink si es de color y se ve sobre negro (la sonrisa naranja de
+    //     Amazon, el rojo del Calendario);
     //   - si no, el tint (el verde de WhatsApp);
     //   - y si el tint es negro o casi (X, ChatGPT, el azul marino de BBVA),
     //     blanco: sobre la isla negra no se vería.
@@ -172,7 +187,9 @@ Singleton {
         if (!entry)
             return "";
 
-        if (entry.ink)
+        // Un ink oscuro (el azul marino de Mercado Libre) tampoco se vería:
+        // entonces va el tint, y si tampoco, blanco.
+        if (entry.ink && root.contrastOnBlack(entry.ink) >= 3)
             return entry.ink;
 
         return root.contrastOnBlack(entry.tint) < 3 ? "#ffffff" : entry.tint;
