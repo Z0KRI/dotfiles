@@ -1,23 +1,55 @@
 // La feature. Los ocupantes viven aquí una sola vez, el árbitro decide quién
 // manda, y hay una ventana por pantalla aunque solo una la enseñe.
 //
+// Por IPC, la hoja de Taildrop (la usa el clic derecho de Nautilus):
+//   qs ipc call taildrop send "<ruta>\n<ruta>…"   elegir a quién mandarlos
+//   qs ipc call taildrop cancel                   cerrar la hoja
+//   qs ipc call taildrop toggle                   recibir sí / no
+//
 // El árbitro vive en el módulo y no en `domain` porque necesita la lista de
 // ocupantes, y los ocupantes son hijos declarados aquí. Un singleton de dominio
 // que fuera a buscarlos invertiría la regla de dependencias.
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.core.theme
 import qs.core.components.templates
 import qs.domain.desktop
 import qs.domain.island
+import qs.domain.taildrop
 import qs.modules.island.occupants
 
 Scope {
     id: root
 
     // Añadir un ocupante es declararlo y sumarlo a esta lista.
-    readonly property list<QtObject> occupants: [notification, call, battery, airpods, keyboard, phone, volume, brightness, player]
+    //
+    // En un empate gana el primero de la lista. Taildrop va primero por la
+    // hoja de dispositivos: desplegada vale 1000, igual que una notificación
+    // que tengas abierta, y si arrastras archivos a la isla es la hoja la que
+    // tiene que salir.
+    readonly property list<QtObject> occupants: [taildrop, notification, call, battery, airpods, keyboard, phone, volume, brightness, player]
+
+    // Las rutas llegan en un solo texto, una por línea: `qs ipc call` pasa
+    // cadenas, no listas.
+    IpcHandler {
+        target: "taildrop"
+
+        function send(paths: string): void {
+            Taildrop.pick(paths.split("\n"));
+        }
+        function cancel(): void {
+            Taildrop.cancel();
+        }
+        function toggle(): void {
+            Taildrop.toggleReceiving();
+        }
+    }
+
+    TaildropOccupant {
+        id: taildrop
+    }
 
     NotificationOccupant {
         id: notification

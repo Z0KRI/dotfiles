@@ -20,6 +20,7 @@
 //   qs ipc call capture  region|screen|color
 //   qs ipc call brightness up|down
 //   qs ipc call media    playPause|next|previous
+//   qs ipc call taildrop send "<rutas, una por línea>"|cancel|toggle
 
 import QtQuick
 import Quickshell

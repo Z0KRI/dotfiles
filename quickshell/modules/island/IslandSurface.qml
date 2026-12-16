@@ -31,6 +31,7 @@ import QtQuick.Shapes
 import qs.core.theme
 import qs.core.components.atoms
 import qs.domain.island
+import qs.domain.taildrop
 
 Item {
     id: root
@@ -165,6 +166,38 @@ Item {
 
         width: lead.width + root.tailSpan + root.hitPadding * 2
         height: Math.max(leadZone.height, tailZone.height)
+
+        // ── soltar archivos (Taildrop) ────────────────────────────
+        //
+        // Arrastrar archivos a la isla abre la hoja de Taildrop, la tenga
+        // quien la tenga (la música, una notificación). Va PRIMERO para
+        // quedar debajo de todo: los círculos de la hoja tienen su propia
+        // zona para soltar, y Qt le da el arrastre a la de más arriba. Aquí
+        // solo cae lo que sueltas fuera de un círculo: se queda esperando a
+        // que elijas.
+        //
+        // El arrastre no es ratón: el MouseArea y los HoverHandler de la isla
+        // no lo ven, y por eso esto no les estorba.
+        DropArea {
+            anchors.fill: parent
+            enabled: root.owner && Taildrop.installed
+
+            onEntered: drag => {
+                if (!drag.hasUrls) {
+                    drag.accepted = false;
+                    return;
+                }
+                drag.accept(Qt.CopyAction);
+                Taildrop.dragEnter("island");
+            }
+
+            onExited: Taildrop.dragLeave("island")
+
+            onDropped: drop => {
+                drop.accept(Qt.CopyAction);
+                Taildrop.drop(Taildrop.pathsFromUrls(drop.urls), null);
+            }
+        }
 
         // ── el acompañante ────────────────────────────────────────
         //
