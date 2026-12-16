@@ -3,7 +3,7 @@
 // Al CONECTARLOS, la isla se despliega a una tarjeta con los audífonos
 // girando —el mismo render que enseña iOS— junto a su batería en aro, y a los
 // pocos segundos se pliega sola. Es el único ocupante con un asset de verdad:
-// un GIF, horneado sobre negro (el fondo de la isla) para que encaje sin
+// un clip WebP, horneado sobre negro (el fondo de la isla) para que encaje sin
 // costura y sin los dientes de sierra que deja la transparencia en un GIF.
 //
 // Lo demás es peek pequeño, como el volumen: al cambiar el control de ruido
@@ -54,7 +54,7 @@ IslandOccupant {
     expandedWidth: root.ui.island.openWidth
     expandedHeight: root.ui.island.openHeight
 
-    readonly property url connectGif: Quickshell.shellPath("assets/airpods/connect.gif")
+    readonly property url connectClip: Quickshell.shellPath("assets/airpods/connect.webp")
 
     // "connect" al conectar (tarjeta), "mode" al cambiar de ruido, "battery"
     // al refrescar el nivel (los dos últimos, peek pequeño).
@@ -211,7 +211,7 @@ IslandOccupant {
             anchors.rightMargin: root.ui.island.openEnd
             anchors.bottomMargin: root.ui.island.openBottom
 
-            // Los audífonos girando. El GIF ya viene sobre negro, el mismo
+            // Los audífonos girando. El clip ya viene sobre negro, el mismo
             // fondo de la isla, así que no hay recorte que se note: encaja. Se
             // crea de cero cada vez que se despliega, así que arranca el giro
             // desde el principio sin pedírselo.
@@ -226,7 +226,7 @@ IslandOccupant {
                     ? Math.round(height * spin.implicitWidth / spin.implicitHeight)
                     : height
 
-                source: root.connectGif
+                source: root.connectClip
                 playing: true
                 smooth: true
                 fillMode: Image.PreserveAspectFit
