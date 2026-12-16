@@ -84,7 +84,7 @@ Singleton {
         { match: "nu", glyph: "\udb82\udefb", tint: "#820ad1", exact: true },
         { match: "picsart", glyph: "\udb82\udefd", tint: "#c209c1" },
         { match: "pinterest", glyph: "\uf0d2", tint: "#bd081c", icon: "pinterest" },
-        { match: "plata", glyph: "\udb83\udfef", tint: "#ff5000", exact: true },
+        { match: "plata", glyph: "\udb83\udfef", tint: "#ff5000", exact: true, icon: "plata" },
         { match: "santander", glyph: "\udb80\ude38", tint: "#ec0000" },
         { match: "stimuler", glyph: "\udb81\uddcb", tint: "#7b3fe4" },
         { match: "threads", glyph: "\udb80\udc65", tint: "#000000", icon: "threads" },
@@ -118,7 +118,7 @@ Singleton {
         { match: "steam", glyph: "\udb81\udcd3", tint: "#000000", icon: "steam" },
         { match: "github", glyph: "\udb80\udea4", tint: "#181717" },
         { match: "twitch", glyph: "\udb81\udd43", tint: "#9146ff" },
-        { match: "zen", glyph: "\ue745", tint: "#f76f53" },
+        { match: "zen", glyph: "\ue745", tint: "#f76f53", icon: "zen" },
         { match: "firefox", glyph: "\uf269", tint: "#ff7139" },
         { match: "chrom", glyph: "\uf268", tint: "#4285f4" },
         { match: "code", glyph: "\uf121", tint: "#007acc" }
