@@ -132,6 +132,7 @@ Rectangle {
                 color: root.tint
 
                 source: root.picture
+                appImage: root.entry ? AppGlyphs.iconSource(root.entry.appName) : ""
                 icon: root.appIcon
                 iconScale: 0.7
                 glyph: root.entry ? String(root.entry.glyph || "") : ""

@@ -86,6 +86,9 @@ Singleton {
     // si la app no está en la tabla (la vista pone entonces el suyo).
     readonly property string glyphColor: AppGlyphs.mark(root.appName, root.kind)
 
+    // El icono real de la app, o "" si no lo tenemos (entonces va el glifo).
+    readonly property string appIconSource: AppGlyphs.iconSource(root.appName)
+
     // En una llamada: qué acción contesta y cuál rechaza. "answer"/"decline"
     // si viene de --calls (el audio va a la PC), "ancs-positive"/"ancs-negative"
     // si son los botones del iPhone (se contesta en el iPhone).

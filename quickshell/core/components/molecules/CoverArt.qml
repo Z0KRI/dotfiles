@@ -34,6 +34,9 @@ Item {
     readonly property Metrics ui: Theme.metrics(Screen.width)
 
     property string source: ""
+    // El icono real de la app (PNG con forma de iOS). Entre la foto y el glifo:
+    // si hay foto de contacto, gana la foto; si no, este icono; si no, el glifo.
+    property string appImage: ""
     property string icon: ""
     property real iconScale: 0.5
     property string glyph: Theme.systemIcons.cover.music
@@ -52,6 +55,7 @@ Item {
 
     readonly property bool ready: image.status === Image.Ready
     readonly property bool hasIcon: root.icon !== "" && appIcon.status === Image.Ready
+    readonly property bool hasAppImage: root.appImage !== "" && appTile.status === Image.Ready
 
     // ── el halo ───────────────────────────────────────────────────
     //
@@ -97,15 +101,16 @@ Item {
         id: frame
 
         anchors.fill: parent
-        radius: root.radius
-        color: root.color
+        // Con icono real no hay recorte ni fondo: el PNG trae su forma de iOS.
+        radius: root.hasAppImage ? 0 : root.radius
+        color: root.hasAppImage ? "transparent" : root.color
 
         IconImage {
             id: appIcon
 
             anchors.centerIn: parent
             implicitSize: Math.round(root.width * root.iconScale)
-            visible: image.opacity < 1 && root.hasIcon
+            visible: image.opacity < 1 && root.hasIcon && !root.hasAppImage
 
             source: root.icon
             asynchronous: true
@@ -113,12 +118,24 @@ Item {
 
         Icon {
             anchors.centerIn: parent
-            visible: image.opacity < 1 && !root.hasIcon && root.glyph !== ""
+            visible: image.opacity < 1 && !root.hasIcon && !root.hasAppImage && root.glyph !== ""
             icon: root.glyph
             font.family: root.glyphFamily
             size: root.glyphSize
             color: root.glyphColor
             centerInk: true
+        }
+
+        Image {
+            id: appTile
+
+            anchors.fill: parent
+            visible: root.hasAppImage && image.opacity < 1
+            source: root.appImage
+            sourceSize.width: root.width * 2
+            sourceSize.height: root.width * 2
+            smooth: true
+            mipmap: true
         }
 
         Image {
