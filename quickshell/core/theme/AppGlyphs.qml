@@ -125,6 +125,19 @@ Singleton {
         { match: "code", glyph: "\uf121", tint: "#007acc" }
     ]
 
+    // Navegadores. Sus notificaciones son de sitios web, cada una con su
+    // propio icono. En las notificaciones NO se usa la marca del navegador
+    // (ni su tile ni su color): se muestra el icono que trae la notificación
+    // sobre el fondo gris de siempre. En Ajustes sí sale su icono, porque
+    // ahí la fila representa a la app.
+    readonly property var browsers: ["zen", "firefox", "chrome", "chromium",
+        "brave", "edge", "vivaldi", "opera", "librewolf"]
+
+    function isBrowser(appName): bool {
+        const name = String(appName || "").toLowerCase();
+        return root.browsers.some(b => name.indexOf(b) !== -1);
+    }
+
     // El tipo primero, el nombre después, la campana al final.
     function glyph(appName, kind): string {
         const direct = root.byKind[String(kind || "")];

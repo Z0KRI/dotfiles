@@ -87,7 +87,8 @@ Singleton {
     readonly property string glyphColor: AppGlyphs.mark(root.appName, root.kind)
 
     // El icono real de la app, o "" si no lo tenemos (entonces va el glifo).
-    readonly property string appIconSource: AppGlyphs.iconSource(root.appName)
+    readonly property string appIconSource: AppGlyphs.isBrowser(root.appName)
+        ? "" : AppGlyphs.iconSource(root.appName)
 
     // En una llamada: qué acción contesta y cuál rechaza. "answer"/"decline"
     // si viene de --calls (el audio va a la PC), "ancs-positive"/"ancs-negative"

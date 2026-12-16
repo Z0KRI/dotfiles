@@ -39,7 +39,10 @@ Rectangle {
     // como en el iPhone; gris para los avisos del teléfono; para lo demás, el
     // color de la marca (AppGlyphs) o, si la app no está en la tabla, el
     // mismo blanco tenue de los mosaicos.
-    readonly property string brand: root.entry ? AppGlyphs.tintForApp(root.entry.appName) : ""
+    // Un navegador no pinta su marca en la notificación: va el fondo gris y el
+    // icono que trae la propia notificación.
+    readonly property bool branded: root.entry !== null && !AppGlyphs.isBrowser(root.entry.appName)
+    readonly property string brand: root.branded ? AppGlyphs.tintForApp(root.entry.appName) : ""
 
     readonly property color tint: {
         switch (root.entry ? root.entry.kind : "") {
@@ -132,7 +135,7 @@ Rectangle {
                 color: root.tint
 
                 source: root.picture
-                appImage: root.entry ? AppGlyphs.iconSource(root.entry.appName) : ""
+                appImage: root.branded ? AppGlyphs.iconSource(root.entry.appName) : ""
                 icon: root.appIcon
                 iconScale: 0.7
                 glyph: root.entry ? String(root.entry.glyph || "") : ""
