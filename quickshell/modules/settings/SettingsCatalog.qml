@@ -75,6 +75,12 @@ Singleton {
                 id: "iphone", title: "iPhone", tint: "#30b94d",
                 icon: Theme.systemIcons.device.phone,
                 keywords: "telefono celular blueferry mensajes llamadas"
+            },
+            {
+                id: "taildrop", title: "Taildrop", tint: "#0a84ff",
+                icon: Theme.systemIcons.taildrop.icon,
+                keywords: "airdrop tailscale enviar recibir mandar compartir archivos "
+                          + "descargas dispositivos tailnet"
             }
         ],
         [

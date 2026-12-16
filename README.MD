@@ -3,8 +3,8 @@
 Mi escritorio en Arch Linux: **Hyprland** (config Lua) con una shell propia en
 **Quickshell** al estilo macOS — barra de menús, isla dinámica, Spotlight,
 Centro de control y Ajustes —, con el iPhone conectado por **BlueFerry**, las
-AirPods manejados con **LibrePods** y los teclados (el Apple, el Dell, el ROG…)
-integrados a la shell.
+AirPods manejados con **LibrePods**, los teclados (el Apple, el Dell, el ROG…)
+integrados a la shell y **Taildrop** (Tailscale) como AirDrop.
 
 Los mismos archivos sirven en la PC de casa y en la del trabajo; lo que cambia
 entre máquinas vive en `hypr/hosts/`.
@@ -18,6 +18,7 @@ cd ~/Projects/dotfiles
 ./install.sh --blueferry     # opcional: iPhone (notificaciones y mensajes); también lo actualiza
 ./install.sh --calls         # opcional: contestar llamadas del iPhone (oFono)
 ./install.sh --airpods       # opcional: AirPods (control de ruido y batería)
+./install.sh --taildrop      # opcional: Taildrop, tu AirDrop con Tailscale (recibir y enviar)
 ./install.sh --check         # revisar qué falta, sin cambiar nada
 ```
 
@@ -31,6 +32,8 @@ hace falta y se puede correr las veces que quieras. Lo que encuentra en
 | `~/.config/quickshell` | `quickshell/` |
 | `~/.local/share/applications/quickshell-settings.desktop` | `applications/` |
 | `~/.local/share/fonts/dotfiles/lucide.ttf` | `fonts/` |
+| `~/.config/systemd/user/taildrop.service` | `systemd/` |
+| `~/.local/share/nautilus-python/extensions/taildrop.py` | `nautilus/` |
 
 Cada paquete de `install.sh` lleva al lado el archivo que lo usa. Si quitas algo
 de la config, quita su paquete.
@@ -79,10 +82,27 @@ quickshell/                      capas, como en S.I.R.A:
 blueferry/                       llamadas del iPhone: oFono + WirePlumber (opcional)
 applications/                    el .desktop de Ajustes
 fonts/                           Lucide (íconos de la shell)
+systemd/                         taildrop.service: recibe en Descargas lo que te mandas
+nautilus/                        clic derecho › Enviar con Tailscale (abre la isla)
 ```
 
 Regla de dependencias de la shell: `modules → domain → data`, y todos pueden
 usar `core`. `core` no conoce a nadie.
+
+## Taildrop (tu AirDrop)
+
+Con `./install.sh --taildrop` (y `tailscale up` la primera vez):
+
+- **Recibir:** lo que te mandes desde el iPhone (Compartir › Tailscale), la
+  laptop u otra PC cae en Descargas, y la isla te avisa con *Abrir* y
+  *Mostrar en carpeta*. Se enciende y se apaga desde el Centro de control.
+- **Enviar:** arrastra archivos al centro de arriba de la pantalla, o clic
+  derecho › *Enviar con Tailscale…* en Nautilus. La isla se abre con tus
+  dispositivos; suelta o haz clic en uno.
+
+Si la terminal dice `client version "…" != tailscaled server version "…"`,
+Tailscale se actualizó y el demonio sigue con la versión vieja:
+`sudo systemctl restart tailscaled` (`./install.sh --check` también lo avisa).
 
 ## Una máquina nueva
 
