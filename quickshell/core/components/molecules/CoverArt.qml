@@ -101,9 +101,12 @@ Item {
         id: frame
 
         anchors.fill: parent
-        // Con icono real no hay recorte ni fondo: el PNG trae su forma de iOS.
-        radius: root.hasAppImage ? 0 : root.radius
-        color: root.hasAppImage ? "transparent" : root.color
+        // Con icono real (y sin foto encima) no hay recorte ni fondo: el PNG
+        // trae su forma de iOS. Si llega una foto de contacto, vuelve el
+        // recorte redondeado para que la foto no quede cuadrada.
+        readonly property bool showAppTile: root.hasAppImage && !root.ready
+        radius: frame.showAppTile ? 0 : root.radius
+        color: frame.showAppTile ? "transparent" : root.color
 
         IconImage {
             id: appIcon
