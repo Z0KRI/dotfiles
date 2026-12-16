@@ -112,9 +112,8 @@ Item {
             tint: root.detailColor
             surface: Theme.island.bg
 
-            bodyWidth: root.ui.island.meterWidth
-            bodyHeight: root.ui.island.meterHeight
-            nub: root.ui.island.meterNub
+            // La misma letra que el porcentaje de al lado: crecen juntos.
+            fontSize: root.ui.island.peekText
         }
     }
 }

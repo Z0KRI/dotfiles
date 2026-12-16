@@ -397,6 +397,34 @@ Singleton {
         return glyphs.low;
     }
 
+    // ── la batería dibujada ───────────────────────────────────────
+    //
+    // Se mide con el tamaño de letra al que acompaña, nunca en píxeles
+    // fijos. La razón no es de estilo: en esta shell las cajas y el texto
+    // escalan con FACTORES DISTINTOS entre breakpoints (px() y text()), así
+    // que una batería medida en píxeles y el porcentaje de al lado se van
+    // separando de una pantalla a otra. Midiéndola con la letra, crecen
+    // juntos siempre.
+    //
+    // Es, además, cómo funciona en iOS: ahí la batería es un símbolo de la
+    // fuente, no una imagen, y por eso sigue al texto.
+    function meterBody(fontSize: real): int {
+        return Math.round(fontSize * root.island.meterRatio);
+    }
+
+    function meterTall(fontSize: real): int {
+        return Math.round(fontSize);
+    }
+
+    function meterNub(fontSize: real): int {
+        return Math.max(2, Math.round(fontSize * root.island.meterNubRatio));
+    }
+
+    // Lo que ocupa entera, punta incluida: lo que hay que reservarle.
+    function meterSpan(fontSize: real): int {
+        return root.meterBody(fontSize) + Math.round(root.meterNub(fontSize) * 1.5);
+    }
+
     // De qué color va la batería.
     //
     // El orden importa, y es el de iOS: el modo de ahorro manda sobre todo
@@ -672,10 +700,12 @@ Singleton {
         readonly property int alertTitle: 15
         readonly property int alertSubtitle: 14
 
-        // La batería dibujada: el cuerpo y el tope de la punta.
-        readonly property int meterWidth: 26
-        readonly property int meterHeight: 13
-        readonly property int meterNub: 2
+        // La batería dibujada no tiene tamaño propio: se mide con la LETRA
+        // que la acompaña (ver meterBody y compañía, más abajo). Esto es la
+        // proporción, no píxeles — el cuerpo mide el doble de ancho que alto,
+        // y el alto es el de la letra.
+        readonly property real meterRatio: 2.0
+        readonly property real meterNubRatio: 0.16
 
         // La cápsula de color que la rodea en el aviso.
         readonly property int badgeWidth: 54

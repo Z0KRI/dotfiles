@@ -168,7 +168,7 @@ IslandOccupant {
         const right = root.alert
             ? root.ui.island.badgeWidth + root.ui.px(10)
             : percentWidth.advanceWidth + root.ui.island.peekIconGap
-              + root.ui.island.meterWidth + root.ui.island.meterNub * 2
+              + Theme.meterSpan(root.ui.island.peekText)
               + root.ui.island.peekEdge;
 
         const edge = root.alert ? root.ui.island.alertEdge : root.ui.island.peekEdge;

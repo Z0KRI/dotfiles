@@ -107,9 +107,9 @@ Item {
                 surface: Theme.island.bg
                 inverted: true
 
-                bodyWidth: root.ui.island.meterWidth
-                bodyHeight: root.ui.island.meterHeight
-                nub: root.ui.island.meterNub
+                // Dentro de la cápsula acompaña al título del aviso, que es
+                // la letra más grande de las dos.
+                fontSize: root.ui.island.alertTitle
             }
         }
 
@@ -142,9 +142,7 @@ Item {
             tint: root.tint
             surface: Theme.island.bg
 
-            bodyWidth: root.ui.island.meterWidth
-            bodyHeight: root.ui.island.meterHeight
-            nub: root.ui.island.meterNub
+            fontSize: root.ui.island.peekText
         }
     }
 }

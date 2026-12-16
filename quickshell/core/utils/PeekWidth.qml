@@ -41,7 +41,7 @@ QtObject {
 
     readonly property int width: {
         const mark = root.detailMeter
-            ? root.ui.island.meterWidth + root.ui.island.meterNub * 2
+            ? Theme.meterSpan(root.ui.island.peekText)
             : root.hasDetailIcon ? root.ui.island.peekGlyph : 0;
 
         const detail = (mark > 0 ? mark + root.ui.island.peekIconGap : 0)

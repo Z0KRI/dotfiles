@@ -184,9 +184,6 @@ QtObject {
         readonly property int alertEdge: root.px(Theme.island.alertEdge)
         readonly property int alertTitle: root.text(Theme.island.alertTitle)
         readonly property int alertSubtitle: root.text(Theme.island.alertSubtitle)
-        readonly property int meterWidth: root.px(Theme.island.meterWidth)
-        readonly property int meterHeight: root.px(Theme.island.meterHeight)
-        readonly property int meterNub: root.px(Theme.island.meterNub)
         readonly property int badgeWidth: root.px(Theme.island.badgeWidth)
         readonly property int badgeHeight: root.px(Theme.island.badgeHeight)
 

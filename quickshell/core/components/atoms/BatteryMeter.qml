@@ -14,9 +14,14 @@
 // el cuerpo es oscuro y lo que se llena es del color de la cápsula, justo al
 // revés. Es lo que hace iOS con el modo de ahorro.
 //
-// No importa Metrics: el tamaño entra desde fuera, como en IslandShape.
+// Y no se mide en píxeles sino con la LETRA a la que acompaña. En esta shell
+// las cajas y el texto escalan con factores distintos entre breakpoints, así
+// que una batería en píxeles fijos y el porcentaje de al lado se van
+// separando de una pantalla a otra. Con `fontSize` crecen juntos siempre —
+// que es también cómo se comporta en iOS, donde es un símbolo de la fuente.
 
 import QtQuick
+import qs.core.theme
 
 Item {
     id: root
@@ -31,10 +36,15 @@ Item {
 
     property bool inverted: false
 
-    // El cuerpo; el tope de la punta va aparte, a la derecha.
-    property int bodyWidth: 26
-    property int bodyHeight: 13
-    property int nub: 2
+    // El tamaño de letra al que acompaña. De aquí sale todo lo demás.
+    property int fontSize: 13
+
+    // El cuerpo y el tope de la punta. Normalmente no se tocan: salen de la
+    // letra. Se dejan abiertos por si algún día hace falta una batería que no
+    // acompañe a ningún texto.
+    property int bodyWidth: Theme.meterBody(root.fontSize)
+    property int bodyHeight: Theme.meterTall(root.fontSize)
+    property int nub: Theme.meterNub(root.fontSize)
 
     implicitWidth: root.bodyWidth + root.nub + Math.round(root.nub / 2)
     implicitHeight: root.bodyHeight
