@@ -345,6 +345,7 @@ IslandOccupant {
                 // su marca, como el ícono de la app en la isla del iPhone.
                 color: "transparent"
                 source: Notifications.image
+                appImage: Notifications.appIconSource
                 icon: Notifications.icon
                 iconScale: 1
                 glyph: Notifications.glyph
@@ -423,6 +424,7 @@ IslandOccupant {
                 decodeSize: root.ui.island.artOpen * 2
 
                 source: Notifications.image
+                appImage: Notifications.appIconSource
                 icon: Notifications.icon
                 glyph: Notifications.glyph
                 glyphFamily: Notifications.glyphFamily

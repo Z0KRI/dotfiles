@@ -33,6 +33,7 @@ Item {
     property color tint: Theme.colors.accent
     property string iconFamily: Theme.font.icon
     property color iconColor: "white"
+    property string image: ""
     property string glyph: ""
     property string glyphFamily: Theme.font.icon
 
@@ -84,9 +85,10 @@ Item {
 
         SymbolTile {
             anchors.centerIn: parent
-            visible: root.icon !== ""
+            visible: root.icon !== "" || root.image !== ""
             size: root.ui.px(24)
             icon: root.icon
+            image: root.image
             tint: root.tint
             iconColor: root.iconColor
             fontFamily: root.iconFamily

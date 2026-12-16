@@ -82,6 +82,8 @@ SettingsPage {
                 // La tabla de glifos vive en el tema (AppGlyphs), no en las reglas.
                 icon: AppGlyphs.forApp(app.modelData.name)
                 iconFamily: AppGlyphs.familyForApp(app.modelData.name)
+                // El icono real de la app si lo tenemos; si no, el glifo de arriba.
+                image: AppGlyphs.iconSource(app.modelData.name)
                 // El color de su marca; una app que no está en la tabla se
                 // queda verde (iPhone) o gris (computadora).
                 readonly property string brand: AppGlyphs.tintForApp(app.modelData.name)

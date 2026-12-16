@@ -1,6 +1,7 @@
 {
     "apps": [
         { "name": "Amazon", "phone": true },
+        { "name": "Apple TV", "phone": true },
         { "name": "BBVA", "phone": true },
         { "name": "blueman", "phone": false },
         { "name": "ChatGPT", "phone": true },

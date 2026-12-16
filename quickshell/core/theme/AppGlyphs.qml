@@ -19,8 +19,11 @@ pragma Singleton
 // Santander, Liverpool y las apps de Apple no están: esos son los de su
 // ícono. Stimuler y Totalplay son aproximados.
 //
-// Una app que no está en la tabla se queda como antes: la campana, en gris
-// (computadora) o verde (iPhone).
+// Las apps con `icon` tienen además su icono real (un PNG con forma de iOS en
+// assets/app-icons, bajado de dashboard-icons): las vistas lo prefieren sobre
+// el glifo. Las demás usan el glifo de color de aquí. Una app que no está en
+// la tabla se queda como antes: la campana, en gris (computadora) o verde
+// (iPhone).
 
 import QtQuick
 import Quickshell
@@ -54,48 +57,49 @@ Singleton {
     // que "mail" y "google", y "messenger" antes que "facebook".
     readonly property var byApp: [
         { match: "warp", glyph: "\ue20a", tint: "#01a4ff", family: Theme.font.icon },
-        { match: "x", glyph: "\ue8c9", tint: "#000000", exact: true },
-        { match: "amazon", glyph: "\uf270", tint: "#232f3e", ink: "#ff9900" },
-        { match: "outlook", glyph: "\ueb1b", tint: "#0078d4" },
-        { match: "uber", glyph: "\ued31", tint: "#000000" },
+        { match: "x", glyph: "\ue8c9", tint: "#000000", exact: true, icon: "x" },
+        { match: "apple tv", glyph: "\udb81\udd02", tint: "#000000", icon: "appletv" },
+        { match: "amazon", glyph: "\uf270", tint: "#232f3e", ink: "#ff9900", icon: "amazon" },
+        { match: "outlook", glyph: "\ueb1b", tint: "#0078d4", icon: "outlook" },
+        { match: "uber", glyph: "\ued31", tint: "#000000", icon: "uber" },
         { match: "coppel", glyph: "\udb80\udf06", tint: "#0266ae", ink: "#ffd100" },
-        { match: "youtube", glyph: "\uf16a", tint: "#ff0000" },
-        { match: "netflix", glyph: "\udb81\udf46", tint: "#000000", ink: "#e50914" },
-        { match: "spotify", glyph: "\uf1bc", tint: "#1ed760" },
+        { match: "youtube", glyph: "\uf16a", tint: "#ff0000", icon: "youtube" },
+        { match: "netflix", glyph: "\udb81\udf46", tint: "#000000", ink: "#e50914", icon: "netflix" },
+        { match: "spotify", glyph: "\uf1bc", tint: "#1ed760", icon: "spotify" },
         { match: "health", glyph: "\uf004", tint: "#ffffff", ink: "#ff2d55" },
         { match: "salud", glyph: "\uf004", tint: "#ffffff", ink: "#ff2d55" },
         { match: "fitness", glyph: "\udb81\udf0e", tint: "#000000", ink: "#fa114f" },
-        { match: "reddit", glyph: "\uf281", tint: "#ff4500" },
+        { match: "reddit", glyph: "\uf281", tint: "#ff4500", icon: "reddit" },
         { match: "gmail", glyph: "\udb80\udeab", tint: "#ea4335" },
         { match: "google", glyph: "\ue7f0", tint: "#4285f4" },
-        { match: "whatsapp", glyph: "\uf232", tint: "#25d366" },
+        { match: "whatsapp", glyph: "\uf232", tint: "#25d366", icon: "whatsapp" },
         { match: "telegram", glyph: "\uf2c6", tint: "#26a5e4" },
         { match: "instagram", glyph: "\uf16d", tint: "#ff0069" },
-        { match: "messenger", glyph: "\uf25f", tint: "#0866ff" },
-        { match: "facebook", glyph: "\uf09a", tint: "#0866ff" },
+        { match: "messenger", glyph: "\uf25f", tint: "#0866ff", icon: "messenger" },
+        { match: "facebook", glyph: "\uf09a", tint: "#0866ff", icon: "facebook" },
         { match: "twitter", glyph: "\uf099", tint: "#1da1f2" },
         { match: "slack", glyph: "\uf198", tint: "#4a154b" },
         { match: "liverpool", glyph: "\udb81\udc9a", tint: "#e10098" },
-        { match: "mercado pago", glyph: "\udb84\ude18", tint: "#00b1ea" },
-        { match: "mercado libre", glyph: "\udb84\ude18", tint: "#ffe600", ink: "#2d3277" },
+        { match: "mercado pago", glyph: "\udb84\ude18", tint: "#00b1ea", icon: "mercadopago" },
+        { match: "mercado libre", glyph: "\udb84\ude18", tint: "#ffe600", ink: "#2d3277", icon: "mercadolibre" },
         { match: "nu", glyph: "\udb82\udefb", tint: "#820ad1", exact: true },
-        { match: "picsart", glyph: "\udb82\udefd", tint: "#c209c1" },
-        { match: "pinterest", glyph: "\uf0d2", tint: "#bd081c" },
-        { match: "plata", glyph: "\udb83\udfef", tint: "#ff5000", exact: true },
+        { match: "picsart", glyph: "\udb82\udefd", tint: "#c209c1", icon: "picsart" },
+        { match: "pinterest", glyph: "\uf0d2", tint: "#bd081c", icon: "pinterest" },
+        { match: "plata", glyph: "\udb83\udfef", tint: "#ff5000", exact: true, icon: "plata" },
         { match: "santander", glyph: "\udb80\ude38", tint: "#ec0000" },
-        { match: "stimuler", glyph: "\udb81\uddcb", tint: "#7b3fe4" },
-        { match: "threads", glyph: "\udb80\udc65", tint: "#000000" },
-        { match: "ticketmaster", glyph: "\udb81\udd16", tint: "#026cdf" },
-        { match: "tiktok", glyph: "\udb80\udf87", tint: "#000000" },
-        { match: "totalplay", glyph: "\udb81\udc69", tint: "#4b2a85", ink: "#40e0d0" },
-        { match: "bbva", glyph: "\udb80\udc70", tint: "#004481" },
-        { match: "chatgpt", glyph: "\udb81\udea9", tint: "#000000" },
-        { match: "claude", glyph: "\udb81\udec4", tint: "#d97757" },
-        { match: "cinépolis", glyph: "\udb80\udf81", tint: "#002d72", ink: "#ffc72c" },
-        { match: "cinepolis", glyph: "\udb80\udf81", tint: "#002d72", ink: "#ffc72c" },
+        { match: "stimuler", glyph: "\udb81\uddcb", tint: "#7b3fe4", icon: "stimuler" },
+        { match: "threads", glyph: "\udb80\udc65", tint: "#000000", icon: "threads" },
+        { match: "ticketmaster", glyph: "\udb81\udd16", tint: "#026cdf", icon: "ticketmaster" },
+        { match: "tiktok", glyph: "\udb80\udf87", tint: "#000000", icon: "tiktok" },
+        { match: "totalplay", glyph: "\udb81\udc69", tint: "#4b2a85", ink: "#40e0d0", icon: "totalplay" },
+        { match: "bbva", glyph: "\udb80\udc70", tint: "#004481", icon: "bbva" },
+        { match: "chatgpt", glyph: "\udb81\udea9", tint: "#000000", icon: "chatgpt" },
+        { match: "claude", glyph: "\udb81\udec4", tint: "#d97757", icon: "claude" },
+        { match: "cinépolis", glyph: "\udb80\udf81", tint: "#002d72", ink: "#ffc72c", icon: "cinepolis" },
+        { match: "cinepolis", glyph: "\udb80\udf81", tint: "#002d72", ink: "#ffc72c", icon: "cinepolis" },
         { match: "find my", glyph: "\udb80\udda4", tint: "#34c759" },
         { match: "buscar", glyph: "\udb80\udda4", tint: "#34c759" },
-        { match: "fortnite", glyph: "\udb80\ude97", tint: "#000000" },
+        { match: "fortnite", glyph: "\udb80\ude97", tint: "#000000", icon: "fortnite" },
         { match: "blueman", glyph: "\uf293", tint: "#0082fc" },
         { match: "bluetooth", glyph: "\uf293", tint: "#0082fc" },
         { match: "software", glyph: "\udb81\udeb0", tint: "#0a84ff" },
@@ -111,11 +115,11 @@ Singleton {
         { match: "mensaje", glyph: "\uf075", tint: "#34c759" },
         { match: "message", glyph: "\uf075", tint: "#34c759" },
         { match: "signal", glyph: "\uf075", tint: "#3b45fd" },
-        { match: "discord", glyph: "\uf1ff", tint: "#5865f2" },
-        { match: "steam", glyph: "\udb81\udcd3", tint: "#000000" },
+        { match: "discord", glyph: "\uf1ff", tint: "#5865f2", icon: "discord" },
+        { match: "steam", glyph: "\udb81\udcd3", tint: "#000000", icon: "steam" },
         { match: "github", glyph: "\udb80\udea4", tint: "#181717" },
         { match: "twitch", glyph: "\udb81\udd43", tint: "#9146ff" },
-        { match: "zen", glyph: "\ue745", tint: "#f76f53" },
+        { match: "zen", glyph: "\ue745", tint: "#f76f53", icon: "zen" },
         { match: "firefox", glyph: "\uf269", tint: "#ff7139" },
         { match: "chrom", glyph: "\uf268", tint: "#4285f4" },
         { match: "code", glyph: "\uf121", tint: "#007acc" }
@@ -158,6 +162,13 @@ Singleton {
 
     function familyForApp(appName): string {
         return root.entryFor(appName)?.family ?? root.defaultFamily;
+    }
+
+    // El icono real de la app (un PNG con forma de iOS en assets/app-icons),
+    // o "" si no lo tenemos. Las vistas lo prefieren sobre el glifo.
+    function iconSource(appName): string {
+        const file = root.entryFor(appName)?.icon ?? "";
+        return file !== "" ? Quickshell.shellPath("assets/app-icons/" + file + ".png") : "";
     }
 
     // ── colores ───────────────────────────────────────────────────
