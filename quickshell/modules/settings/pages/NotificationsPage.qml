@@ -67,8 +67,9 @@ SettingsPage {
 
     SettingsGroup {
         header: "Apps"
-        footer: "Una app aparece aquí la primera vez que te notifica. Apagada, lo que "
-                + "mande no sale ni se guarda."
+        footer: "Salen las apps de tus dotfiles, iguales en todas tus computadoras, y las "
+                + "que te notifican aquí por primera vez. Apagada, lo que mande no sale ni "
+                + "se guarda; eso se decide en cada computadora."
 
         Repeater {
             model: NotificationSettings.apps
@@ -81,13 +82,20 @@ SettingsPage {
                 // La tabla de glifos vive en el tema (AppGlyphs), no en las reglas.
                 icon: AppGlyphs.forApp(app.modelData.name)
                 iconFamily: AppGlyphs.familyForApp(app.modelData.name)
-                tint: app.modelData.phone ? "#30b94d" : "#8e8e93"
+                // El color de su marca; una app que no está en la tabla se
+                // queda verde (iPhone) o gris (computadora).
+                readonly property string brand: AppGlyphs.tintForApp(app.modelData.name)
+
+                tint: app.brand !== "" ? app.brand : app.modelData.phone ? "#30b94d" : "#8e8e93"
+                iconColor: AppGlyphs.inkForApp(app.modelData.name)
                 title: app.modelData.name
                 subtitle: app.modelData.phone ? "Desde el iPhone" : ""
                 checked: app.modelData.allowed !== false
                 onToggled: NotificationSettings.setAllowed(app.modelData.name, !app.checked)
 
+                // Las de los dotfiles no se quitan desde aquí.
                 Icon {
+                    visible: !app.modelData.shared
                     icon: Theme.systemIcons.trash
                     size: root.ui.px(13)
                     color: forgetHover.hovered ? Theme.colors.error : Theme.window.textMuted
@@ -107,6 +115,21 @@ SettingsPage {
         SettingsRow {
             visible: NotificationSettings.apps.length === 0
             title: "Todavía ninguna app te ha notificado."
+        }
+
+        // Lo que esta computadora conoce y las demás todavía no.
+        SettingsRow {
+            visible: NotificationSettings.pending.length > 0
+            glyph: Theme.systemIcons.mirror
+            title: NotificationSettings.pending.length === 1
+                ? "1 app solo está en esta computadora"
+                : NotificationSettings.pending.length + " apps solo están en esta computadora"
+            subtitle: "Guárdalas y sube el cambio para tenerlas en las demás."
+
+            PushButton {
+                text: "Guardar en dotfiles"
+                onClicked: NotificationSettings.share()
+            }
         }
     }
 

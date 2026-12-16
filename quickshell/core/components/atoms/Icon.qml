@@ -40,6 +40,39 @@ Text {
         font.pixelSize: 100   // solo para medir el glifo: no se escala
     }
 
+    // Centrar el DIBUJO, no la celda. Un glifo de Nerd Font Mono se dibuja
+    // desde una celda del ancho de una letra, y los anchos (los logos, casi
+    // todos) se salen por la derecha: centrado por la celda, el logo queda
+    // corrido hacia la derecha. Con `centerInk` se mide el dibujo que de
+    // verdad se pinta (tightBoundingRect, con la fuente y el tamaño reales,
+    // incluida la de respaldo) y se corre lo que haga falta para que su
+    // centro caiga en el centro del ícono.
+    //
+    // Solo de lado. De alto, los glifos de Nerd Font ya vienen centrados en
+    // la línea: medido, quedan a menos de un píxel del centro, y corregirlos
+    // con las métricas de la línea los descentraba más.
+    //
+    // Es para un glifo solo dentro de un cuadro (un cuadrito, un círculo),
+    // no para uno junto a texto.
+    property bool centerInk: false
+
+    FontMetrics {
+        id: actual
+        font: root.font
+    }
+
+    readonly property rect inkRect: root.centerInk && root.icon !== ""
+        ? actual.tightBoundingRect(root.icon)
+        : Qt.rect(0, 0, 0, 0)
+
+    // El texto se centra por su avance; el dibujo empieza en inkRect.x desde
+    // ahí.
+    transform: Translate {
+        x: root.inkRect.width > 0
+            ? Math.round(actual.advanceWidth(root.icon) / 2 - (root.inkRect.x + root.inkRect.width / 2))
+            : 0
+    }
+
     readonly property real inkPixelSize: {
         if (root.ink <= 0 || root.icon === "")
             return 0;

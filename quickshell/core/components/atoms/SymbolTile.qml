@@ -20,6 +20,9 @@ Rectangle {
     property string fontFamily: Theme.font.icon
     property real iconScale: 0.6
 
+    // Blanco, salvo los logos que son un símbolo de color (AppGlyphs.ink).
+    property color iconColor: "white"
+
     implicitWidth: root.size
     implicitHeight: root.size
     radius: Math.round(root.size * 0.24)
@@ -38,7 +41,8 @@ Rectangle {
         anchors.centerIn: parent
         icon: root.icon
         size: Math.round(root.size * root.iconScale)
-        color: "white"
+        color: root.iconColor
+        centerInk: true
         font.family: root.fontFamily
     }
 }

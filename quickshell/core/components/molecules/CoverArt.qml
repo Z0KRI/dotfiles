@@ -118,6 +118,7 @@ Item {
             font.family: root.glyphFamily
             size: root.glyphSize
             color: root.glyphColor
+            centerInk: true
         }
 
         Image {
