@@ -179,6 +179,17 @@ QtObject {
         readonly property int peekText: root.text(Theme.island.peekText)
         readonly property int peekMaxWidth: root.px(Theme.island.peekMaxWidth)
 
+        readonly property int alertHeight: root.px(Theme.island.alertHeight)
+        readonly property int alertRadius: root.px(Theme.island.alertRadius)
+        readonly property int alertEdge: root.px(Theme.island.alertEdge)
+        readonly property int alertTitle: root.text(Theme.island.alertTitle)
+        readonly property int alertSubtitle: root.text(Theme.island.alertSubtitle)
+        readonly property int meterWidth: root.px(Theme.island.meterWidth)
+        readonly property int meterHeight: root.px(Theme.island.meterHeight)
+        readonly property int meterNub: root.px(Theme.island.meterNub)
+        readonly property int badgeWidth: root.px(Theme.island.badgeWidth)
+        readonly property int badgeHeight: root.px(Theme.island.badgeHeight)
+
         readonly property int splitGap: root.px(Theme.island.splitGap)
         readonly property int compactWidth: root.px(Theme.island.compactWidth)
         readonly property int compactGlyph: root.px(Theme.island.compactGlyph)

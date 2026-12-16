@@ -37,6 +37,14 @@ QtObject {
     property int contentWidth: 201
     property int contentHeight: 32
 
+    // Cuánto se redondea abajo cuando está plegado. 0 = el del tema.
+    //
+    // Existe por el aviso de batería: es mucho más alto que los demás (dos
+    // líneas), y con el radio de un notch de una línea se vería cuadrado. El
+    // redondeo de una píldora depende de su altura, así que quien decide la
+    // altura tiene que poder decidir el radio.
+    property int contentBottomRadius: 0
+
     // La vista, instanciada por cada ventana. Al declararla DENTRO del archivo
     // del ocupante puede leer sus propiedades directamente: un Component se
     // lleva consigo el ámbito donde se escribió, no el del Loader que lo carga.

@@ -397,6 +397,24 @@ Singleton {
         return glyphs.low;
     }
 
+    // De qué color va la batería.
+    //
+    // El orden importa, y es el de iOS: el modo de ahorro manda sobre todo
+    // —por eso sale ámbar aunque esté cargando— y el nivel crítico manda
+    // sobre el cargador. Se ve en el propio iPhone: al 2 % cargando con
+    // ahorro sale ámbar, y al 3 % cargando sin ahorro sale rojo.
+    function batteryTint(level: real, charging: bool, saving: bool): color {
+        if (saving)
+            return root.island.batteryLow;
+        if (level >= 0 && level <= 0.05)
+            return root.island.batteryCritical;
+        if (charging)
+            return root.island.batteryGood;
+        if (level >= 0 && level <= 0.2)
+            return root.island.batteryLow;
+        return root.island.fg;
+    }
+
     readonly property QtObject systemIcons: QtObject {
         // El logo de Arch es un glifo de Nerd Font: su tamaño va por `ink`
         // (lo que mide el DIBUJO), no por tamaño de fuente. Ver Icon.qml.
@@ -642,6 +660,32 @@ Singleton {
         readonly property int peekIconGap: 6      // ícono → texto, a la derecha
         readonly property int peekText: 12
         readonly property int peekMaxWidth: 476   // más allá, el nombre se corta (alas incluidas)
+
+        // ── el aviso de batería ───────────────────────────────
+        //
+        // Más alto que un aviso normal porque lleva dos líneas (el nivel y
+        // el modo de ahorro), como el de iOS. Y mucho más redondeado: a esta
+        // altura, el radio de un notch de una línea lo dejaría cuadrado.
+        readonly property int alertHeight: 60
+        readonly property int alertRadius: 27
+        readonly property int alertEdge: 20
+        readonly property int alertTitle: 15
+        readonly property int alertSubtitle: 14
+
+        // La batería dibujada: el cuerpo y el tope de la punta.
+        readonly property int meterWidth: 26
+        readonly property int meterHeight: 13
+        readonly property int meterNub: 2
+
+        // La cápsula de color que la rodea en el aviso.
+        readonly property int badgeWidth: 54
+        readonly property int badgeHeight: 40
+
+        // Los tres estados, con los colores de sistema de Apple: verde
+        // cargando, ámbar en ahorro o con poca, rojo al límite.
+        readonly property color batteryGood: "#30d158"
+        readonly property color batteryLow: "#f5c84c"
+        readonly property color batteryCritical: "#ff453a"
         // ── partida en dos ────────────────────────────────────
         // Cuando dos ocupantes la quieren a la vez: a la izquierda el que
         // manda, a la derecha una pastilla con el símbolo del otro. El ancho

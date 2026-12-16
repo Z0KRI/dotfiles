@@ -408,8 +408,15 @@ Item {
 
                 topRadius: root.expanded ? root.ui.island.openTopRadius
                                          : root.ui.island.closedTopRadius
-                bottomRadius: root.expanded ? root.ui.island.openBottomRadius
-                                            : root.ui.island.closedBottomRadius
+                // Plegada, el ocupante puede pedir el suyo (el aviso de
+                // batería, que es más alto y necesita más redondeo).
+                bottomRadius: {
+                    if (root.expanded)
+                        return root.ui.island.openBottomRadius;
+
+                    const asked = root.occupant ? root.occupant.contentBottomRadius : 0;
+                    return asked > 0 ? asked : root.ui.island.closedBottomRadius;
+                }
 
                 opacity: root.shown ? 1 : 0
 

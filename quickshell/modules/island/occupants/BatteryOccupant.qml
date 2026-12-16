@@ -1,13 +1,22 @@
-// La batería de la laptop en la isla, como en la Mac:
-//   - al conectar el cargador, el porcentaje y lo que falta para llenarse;
-//   - al bajar del 20 %, del 10 % y del 5 %, el aviso en rojo.
+// La batería de la laptop en la isla, con la forma que tiene en el iPhone:
+//
+//   - al conectar el cargador, una línea: "Cargando", el porcentaje y la
+//     batería llenándose;
+//   - al bajar del 20 %, del 10 % y del 5 %, un aviso de dos líneas, más
+//     alto y más redondo, con la cápsula de color a la derecha.
+//
+// Que sean dos formas distintas no es capricho: lo del cargador es un dato
+// de paso, lo miras y sigues; lo de la poca batería es una decisión que te
+// están pidiendo, y por eso ocupa más sitio y lleva color.
+//
+// El color lo decide Theme.batteryTint, y su regla es la de iOS: el modo de
+// ahorro manda sobre todo y el nivel crítico manda sobre el cargador. Se ve
+// en el propio teléfono: al 2 % cargando con ahorro sale ámbar, y al 3 %
+// cargando sin ahorro sale rojo.
 //
 // Se va solo. Va por encima de los AirPods y del teclado (75 contra 70): si
-// los conectas con la laptop al 5 %, el aviso que importa es el de la batería.
-// Por debajo de las notificaciones y de una llamada.
-//
-// Se ve igual que el aviso de un teclado o de los AirPods (DevicePeek), y su
-// ancho sigue al texto con la misma cuenta (PeekWidth).
+// los conectas con la laptop al 5 %, el aviso que importa es el de la
+// batería. Por debajo de las notificaciones y de una llamada.
 //
 // En una computadora de escritorio no existe: `Battery.present` es falso y
 // nunca se activa. Los mismos dotfiles sirven en las dos máquinas.
@@ -16,7 +25,6 @@ import QtQuick
 import qs.domain.island
 import qs.core.theme
 import qs.core.components.molecules
-import qs.core.utils
 import qs.domain.power
 
 IslandOccupant {
@@ -30,23 +38,25 @@ IslandOccupant {
     name: "battery"
     priority: 75
 
-    // De acompañante, en la pastilla de la derecha: el mismo que enseña
-    // entera, el nivel o el aviso.
-    compactGlyph: root.detailIcon
+    // De acompañante, en la pastilla de la derecha: el nivel, o el aviso.
+    compactGlyph: Battery.level < 0
+        ? ""
+        : (root.alert ? Theme.systemIcons.batteryLevel.warning
+                      : Theme.batteryIcon(Battery.level, Battery.charging))
 
     ephemeral: true
 
     // El aviso de poca batería se queda más: es una decisión ("ve por el
     // cargador"), no un dato de paso como el del enchufe.
-    timeout: root.reason === "low" ? 4600 : 3000
-
-    contentHeight: root.ui.island.closedHeight
+    timeout: root.alert ? 4600 : 3000
 
     // "charger" al enchufarla, "low" al quedarse sin batería.
     property string reason: "charger"
 
     // El umbral que disparó el último aviso, para el texto.
     property real threshold: 0
+
+    readonly property bool alert: root.reason === "low"
 
     function show(reason, threshold): void {
         if (!Battery.present)
@@ -72,66 +82,116 @@ IslandOccupant {
         // necesita unos minutos de medición. Cuando el dato llega, el aviso se
         // queda lo suyo para que se alcance a leer con el tiempo puesto.
         function onRemainingChanged() {
-            if (root.active && root.reason === "charger" && Battery.remaining !== "")
+            if (root.active && !root.alert && Battery.remaining !== "")
                 root.poke();
         }
     }
 
     // ── lo que enseña ─────────────────────────────────────────────
 
-    readonly property bool alert: root.reason === "low" && !Battery.plugged
-
     readonly property string title: {
-        if (root.reason === "low")
-            return "Queda poca batería";
+        if (root.alert)
+            return Battery.percent + "% de batería";
         if (Battery.full)
             return "Batería cargada";
-        return "Conectada al cargador";
+        return "Cargando";
     }
 
-    // En el aviso de poca batería, el triángulo; enchufada, el rayo; y si no,
-    // el nivel. Lo decide Theme, que es quien sabe de glifos.
-    readonly property string detailIcon: {
-        if (Battery.level < 0)
+    // La segunda línea solo existe en el aviso, y dice qué pasa con el
+    // ahorro: si ya está puesto, o que es el momento de ponerlo. En iOS esa
+    // línea es la que cambia de color, y aquí también.
+    readonly property string subtitle: {
+        if (!root.alert)
             return "";
-        if (root.alert)
-            return Theme.systemIcons.batteryLevel.warning;
-        return Theme.batteryIcon(Battery.level, Battery.charging);
+        if (Battery.saving)
+            return "Modo de ahorro activado";
+        return "Conecta el cargador";
     }
 
-    // Enchufada: el porcentaje y, si UPower ya lo estimó, lo que falta.
-    // En el aviso: solo el porcentaje, que es lo único que hay que leer.
-    readonly property string detailText: {
+    // Con el cargador: el porcentaje y, si UPower ya lo estimó, lo que falta.
+    readonly property string percentText: {
         if (Battery.percent < 0)
             return "";
 
         const percent = Battery.percent + "%";
 
-        if (root.reason === "charger" && !Battery.full && Battery.remaining !== "")
+        if (!root.alert && !Battery.full && Battery.remaining !== "")
             return percent + " · " + Battery.remaining;
 
         return percent;
     }
 
-    PeekWidth {
-        id: measure
-        ui: root.ui
-        title: root.title
-        detailText: root.detailText
-        hasDetailIcon: root.detailIcon !== ""
+    // ── cuánto mide ───────────────────────────────────────────────
+    //
+    // El aviso es más alto porque lleva dos líneas, y más redondo porque a
+    // esa altura el radio de un notch de una línea lo dejaría cuadrado.
+    contentHeight: root.alert ? root.ui.island.alertHeight
+                              : root.ui.island.closedHeight
+
+    contentBottomRadius: root.alert ? root.ui.island.alertRadius : 0
+
+    // El ancho se mide con el texto, como los demás avisos, pero esta vez a
+    // mano: PeekWidth cuenta un ícono y una línea, y aquí hay una cápsula y
+    // puede haber dos.
+    TextMetrics {
+        id: titleWidth
+
+        font.family: Theme.font.ui
+        font.pixelSize: root.alert ? root.ui.island.alertTitle : root.ui.island.peekText
+        font.weight: Font.DemiBold
+        text: root.title
     }
 
-    contentWidth: measure.width
+    TextMetrics {
+        id: subtitleWidth
+
+        font.family: Theme.font.ui
+        font.pixelSize: root.ui.island.alertSubtitle
+        font.weight: Font.DemiBold
+        text: root.subtitle
+    }
+
+    TextMetrics {
+        id: percentWidth
+
+        font.family: Theme.font.ui
+        font.pixelSize: root.ui.island.peekText
+        font.weight: Font.DemiBold
+        text: root.percentText
+    }
+
+    contentWidth: {
+        const text = Math.max(titleWidth.advanceWidth,
+                              root.alert ? subtitleWidth.advanceWidth : 0);
+
+        // A la derecha: la cápsula, o el porcentaje con la batería.
+        const right = root.alert
+            ? root.ui.island.badgeWidth + root.ui.px(10)
+            : percentWidth.advanceWidth + root.ui.island.peekIconGap
+              + root.ui.island.meterWidth + root.ui.island.meterNub * 2
+              + root.ui.island.peekEdge;
+
+        const edge = root.alert ? root.ui.island.alertEdge : root.ui.island.peekEdge;
+        const inner = edge + text + root.ui.island.peekSplit + right;
+
+        // Más las alas, que el item de la isla las mide dentro.
+        const total = Math.ceil(inner) + root.ui.island.closedTopRadius * 2;
+
+        return Math.max(root.ui.island.minWidth,
+                        Math.min(root.ui.island.peekMaxWidth, total));
+    }
 
     view: Component {
-        DevicePeek {
+        BatteryPeek {
             anchors.fill: parent
-            glyph: Theme.systemIcons.device.laptop
+
             title: root.title
-            detailIcon: root.detailIcon
-            detailText: root.detailText
-            alert: root.alert
-            dim: Battery.percent < 0
+            subtitle: root.subtitle
+            percentText: root.percentText
+
+            level: Battery.level
+            charging: Battery.charging
+            saving: Battery.saving
         }
     }
 }
