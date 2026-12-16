@@ -32,6 +32,7 @@ Item {
     property string icon: ""
     property color tint: Theme.colors.accent
     property string iconFamily: Theme.font.icon
+    property color iconColor: "white"
     property string glyph: ""
     property string glyphFamily: Theme.font.icon
 
@@ -87,6 +88,7 @@ Item {
             size: root.ui.px(24)
             icon: root.icon
             tint: root.tint
+            iconColor: root.iconColor
             fontFamily: root.iconFamily
         }
 

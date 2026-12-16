@@ -82,7 +82,12 @@ SettingsPage {
                 // La tabla de glifos vive en el tema (AppGlyphs), no en las reglas.
                 icon: AppGlyphs.forApp(app.modelData.name)
                 iconFamily: AppGlyphs.familyForApp(app.modelData.name)
-                tint: app.modelData.phone ? "#30b94d" : "#8e8e93"
+                // El color de su marca; una app que no está en la tabla se
+                // queda verde (iPhone) o gris (computadora).
+                readonly property string brand: AppGlyphs.tintForApp(app.modelData.name)
+
+                tint: app.brand !== "" ? app.brand : app.modelData.phone ? "#30b94d" : "#8e8e93"
+                iconColor: AppGlyphs.inkForApp(app.modelData.name)
                 title: app.modelData.name
                 subtitle: app.modelData.phone ? "Desde el iPhone" : ""
                 checked: app.modelData.allowed !== false

@@ -336,8 +336,8 @@ IslandOccupant {
                 height: root.ui.island.artClosed
                 radius: root.ui.island.artClosedRadius
 
-                // Sin cuadro gris: sin foto, el logo de la app en blanco, como
-                // el ícono de la app en la isla del iPhone.
+                // Sin cuadro gris: sin foto, el logo de la app con el color de
+                // su marca, como el ícono de la app en la isla del iPhone.
                 color: "transparent"
                 source: Notifications.image
                 icon: Notifications.icon
@@ -345,7 +345,7 @@ IslandOccupant {
                 glyph: Notifications.glyph
                 glyphFamily: Notifications.glyphFamily
                 glyphSize: root.ui.px(15)
-                glyphColor: Theme.island.fg
+                glyphColor: Notifications.glyphColor !== "" ? Notifications.glyphColor : Theme.island.fg
             }
 
             Label {
@@ -422,6 +422,7 @@ IslandOccupant {
                 glyph: Notifications.glyph
                 glyphFamily: Notifications.glyphFamily
                 glyphSize: root.ui.px(52)
+                glyphColor: Notifications.glyphColor !== "" ? Notifications.glyphColor : Theme.island.muted
                 glow: true
             }
 

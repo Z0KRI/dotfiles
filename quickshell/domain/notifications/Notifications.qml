@@ -17,6 +17,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import qs.core.theme
 import qs.data.notifications
 import qs.domain.phone
 
@@ -80,6 +81,10 @@ Singleton {
     readonly property string icon: root.typed.icon
     readonly property string glyph: root.typed.glyph
     readonly property string glyphFamily: root.typed.glyphFamily
+
+    // El color del símbolo solo, sobre la isla negra: el de la marca, o ""
+    // si la app no está en la tabla (la vista pone entonces el suyo).
+    readonly property string glyphColor: AppGlyphs.mark(root.appName, root.kind)
 
     // En una llamada: qué acción contesta y cuál rechaza. "answer"/"decline"
     // si viene de --calls (el audio va a la PC), "ancs-positive"/"ancs-negative"

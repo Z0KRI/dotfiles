@@ -37,14 +37,28 @@ Rectangle {
 
     // El círculo del símbolo: verde para Mensajes y rojo para las llamadas,
     // como en el iPhone; gris para los avisos del teléfono; para lo demás, el
+    // color de la marca (AppGlyphs) o, si la app no está en la tabla, el
     // mismo blanco tenue de los mosaicos.
+    readonly property string brand: root.entry ? AppGlyphs.tintForApp(root.entry.appName) : ""
+
     readonly property color tint: {
         switch (root.entry ? root.entry.kind : "") {
         case "phone-message": return Theme.accents.green.dark;
         case "missed-call":
         case "call": return Theme.accents.red.dark;
         case "phone-battery": return "#636366";
-        default: return Theme.glass.tileHover;
+        default: return root.brand !== "" ? root.brand : Theme.glass.tileHover;
+        }
+    }
+
+    // El símbolo encima: blanco, salvo los logos de color (AppGlyphs.ink).
+    readonly property color glyphInk: {
+        switch (root.entry ? root.entry.kind : "") {
+        case "phone-message":
+        case "missed-call":
+        case "call":
+        case "phone-battery": return "#ffffff";
+        default: return root.entry ? AppGlyphs.inkForApp(root.entry.appName) : "#ffffff";
         }
     }
 
@@ -123,7 +137,7 @@ Rectangle {
                 glyph: root.entry ? String(root.entry.glyph || "") : ""
                 glyphFamily: root.entry ? String(root.entry.glyphFamily || "") : ""
                 glyphSize: root.ui.px(12)
-                glyphColor: "#ffffff"
+                glyphColor: root.glyphInk
             }
 
             Label {
