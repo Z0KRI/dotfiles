@@ -64,8 +64,6 @@ IslandOccupant {
     readonly property real battery: root.live ? root.live.battery : -1
     readonly property bool charging: root.live ? root.live.charging : false
     readonly property bool hasBattery: root.battery >= 0
-    readonly property bool low: root.hasBattery && !root.charging && root.battery <= 0.2
-
     // Un bool solo avisa cuando de verdad cambia: esto pasa una vez, cuando
     // llega el porcentaje, y no con cada cambio de cualquier aparato.
     onHasBatteryChanged: {
@@ -74,10 +72,6 @@ IslandOccupant {
     }
 
     readonly property string title: root.live ? root.live.name : "iPhone"
-
-    readonly property string detailIcon: root.hasBattery
-        ? Theme.batteryIcon(root.battery, root.charging)
-        : ""
 
     readonly property string detailText: root.hasBattery
         ? Math.round(root.battery * 100) + "%"
@@ -88,7 +82,7 @@ IslandOccupant {
         ui: root.ui
         title: root.title
         detailText: root.detailText
-        hasDetailIcon: root.detailIcon !== ""
+        detailMeter: root.hasBattery
     }
 
     contentWidth: measure.width
@@ -98,9 +92,16 @@ IslandOccupant {
             anchors.fill: parent
             glyph: Theme.systemIcons.device.phone
             title: root.title
-            detailIcon: root.detailIcon
             detailText: root.detailText
-            alert: root.low
+
+            // La batería dibujada, igual que la de la laptop: el porcentaje
+            // del color del estado y al lado la batería llenándose. Del
+            // iPhone no se sabe si tiene el modo de ahorro puesto —eso no
+            // viaja por Bluetooth—, así que aquí el color solo distingue
+            // cargando (verde), poca (ámbar) y al límite (rojo).
+            meterLevel: root.hasBattery ? root.battery : -1
+            meterCharging: root.charging
+
             dim: !root.hasBattery
         }
     }

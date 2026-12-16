@@ -1,7 +1,13 @@
 // MOLÉCULA: el aviso de una línea de un aparato en la isla plegada: su ícono
 // y su nombre a la izquierda; a la derecha, un detalle con ícono (la batería,
-// el modo de ruido) o solo texto ("Conectados"). Lo usan los AirPods y los
-// teclados.
+// el modo de ruido) o solo texto ("Conectados"). Lo usan los AirPods, los
+// teclados y el iPhone.
+//
+// El detalle puede ser una batería DIBUJADA en vez de un glifo: con
+// `meterLevel`, el porcentaje se pinta del color del estado y al lado va la
+// batería llenándose, como en el aviso de la batería de la laptop. Entonces
+// el orden se invierte —primero el número, después la batería—, que es como
+// lo pone iOS. Para que otro aparato lo use basta pasarle su nivel.
 //
 // Las medidas son Theme.island.peek*: las mismas con que PeekWidth calcula
 // el ancho de la isla, así el texto cabe justo.
@@ -26,9 +32,20 @@ Item {
     // Lo de la derecha, tenue: no hay dato todavía ("Conectados").
     property bool dim: false
 
-    readonly property color detailColor: root.alert ? Theme.colors.error
-                                         : root.dim ? Theme.island.muted
-                                         : Theme.island.fg
+    // De 0 a 1 para dibujar la batería; por debajo de 0, el glifo de siempre.
+    property real meterLevel: -1
+    property bool meterCharging: false
+
+    readonly property bool hasMeter: root.meterLevel >= 0
+
+    // Con batería dibujada manda el tinte, que ya sabe de verde, ámbar y
+    // rojo. Sin ella, lo de siempre. El modo de ahorro va en falso: de un
+    // aparato ajeno no se sabe, y no se inventa.
+    readonly property color detailColor: root.hasMeter
+        ? Theme.batteryTint(root.meterLevel, root.meterCharging, false)
+        : root.alert ? Theme.colors.error
+        : root.dim ? Theme.island.muted
+        : Theme.island.fg
 
     Icon {
         id: glyphIcon
@@ -65,9 +82,12 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: root.ui.island.peekIconGap
 
+        // Los tres en una sola fila, y el orden lo decide la visibilidad:
+        // Row se salta lo que no se ve. Con glifo sale "glifo 85 %"; con
+        // batería, "85 % batería".
         Icon {
             anchors.verticalCenter: parent.verticalCenter
-            visible: root.detailIcon !== ""
+            visible: !root.hasMeter && root.detailIcon !== ""
             width: root.ui.island.peekGlyph
             size: root.ui.island.peekGlyph
             icon: root.detailIcon
@@ -79,6 +99,22 @@ Item {
             text: root.detailText
             color: root.detailColor
             font.pixelSize: root.ui.island.peekText
+        }
+
+        BatteryMeter {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.hasMeter
+
+            // Que esté cargando lo dice el color (verde), no un rayo dentro:
+            // con el 10 % de relleno, un rayo encima del hueco oscuro no se
+            // vería. `meterCharging` entra igual, pero por el tinte.
+            level: root.meterLevel
+            tint: root.detailColor
+            surface: Theme.island.bg
+
+            bodyWidth: root.ui.island.meterWidth
+            bodyHeight: root.ui.island.meterHeight
+            nub: root.ui.island.meterNub
         }
     }
 }

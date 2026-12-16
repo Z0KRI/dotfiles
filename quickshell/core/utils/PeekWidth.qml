@@ -18,6 +18,9 @@ QtObject {
     property string detailText: ""
     property bool hasDetailIcon: false
 
+    // El detalle lleva la batería dibujada, que ocupa más que un glifo.
+    property bool detailMeter: false
+
     // Las medidas con que se cuenta: las del ocupante que lo usa (ver
     // Metrics.qml). Si nadie las pasa, las de diseño.
     property Metrics ui: Theme.metrics(0)
@@ -37,7 +40,11 @@ QtObject {
     }
 
     readonly property int width: {
-        const detail = (root.hasDetailIcon ? root.ui.island.peekGlyph + root.ui.island.peekIconGap : 0)
+        const mark = root.detailMeter
+            ? root.ui.island.meterWidth + root.ui.island.meterNub * 2
+            : root.hasDetailIcon ? root.ui.island.peekGlyph : 0;
+
+        const detail = (mark > 0 ? mark + root.ui.island.peekIconGap : 0)
                        + root._detail.advanceWidth;
         const inner = root.ui.island.peekEdge + root.ui.island.peekGlyph + root.ui.island.peekGap
                       + root._title.advanceWidth + root.ui.island.peekSplit
