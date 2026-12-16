@@ -42,6 +42,7 @@ Rectangle {
         icon: root.icon
         size: Math.round(root.size * root.iconScale)
         color: root.iconColor
+        centerInk: true
         font.family: root.fontFamily
     }
 }

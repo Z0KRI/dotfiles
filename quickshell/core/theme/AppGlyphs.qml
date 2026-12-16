@@ -175,7 +175,7 @@ Singleton {
         if (entry.ink)
             return entry.ink;
 
-        return root.luma(entry.tint) < 0.3 ? "#ffffff" : entry.tint;
+        return root.contrastOnBlack(entry.tint) < 3 ? "#ffffff" : entry.tint;
     }
 
     // Lo mismo, pero con el tipo primero: una llamada es verde aunque la haya
@@ -189,9 +189,17 @@ Singleton {
         return root.markForApp(appName);
     }
 
-    // Qué tan claro es un color, de 0 (negro) a 1 (blanco), como lo ve el ojo.
-    function luma(hex): real {
+    // Cuánto se distingue un color sobre negro: la razón de contraste de las
+    // pautas de accesibilidad (WCAG), de 1 (negro) a 21 (blanco). Por debajo
+    // de 3 un símbolo ya cuesta verlo.
+    //
+    // Se mide así y no con un promedio simple de los canales porque el ojo
+    // no ve igual cada color: el rosa de Instagram se ve de sobra sobre
+    // negro y el azul marino de BBVA no, aunque "pesen" parecido.
+    function contrastOnBlack(hex): real {
         const c = Qt.color(hex);
-        return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+        const lin = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        const luminance = 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+        return (luminance + 0.05) / 0.05;
     }
 }
