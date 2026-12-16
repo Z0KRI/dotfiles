@@ -23,6 +23,16 @@ Item {
     readonly property Metrics ui: Theme.metrics(Screen.width)
 
     property string glyph: ""
+
+    // Si se da, se dibuja ESTO a la izquierda en vez del glifo de fuente: lo
+    // usan los AirPods, que tienen silueta propia (AirPodsGlyph).
+    property Component glyphItem: null
+
+    // El lado del cuadro del glifo. Por defecto el de un glifo normal; los
+    // AirPods lo piden un poco mayor, que su silueta tiene más detalle y en
+    // el iPhone también sale más grande que un ícono de aparato.
+    property int glyphSize: root.ui.island.peekGlyph
+
     property string title: ""
     property string detailIcon: ""
     property string detailText: ""
@@ -55,17 +65,31 @@ Item {
         : root.dim ? Theme.island.muted
         : Theme.island.fg
 
-    Icon {
+    Item {
         id: glyphIcon
 
         anchors.left: parent.left
         anchors.leftMargin: root.ui.island.peekEdge
         anchors.verticalCenter: parent.verticalCenter
 
-        width: root.ui.island.peekGlyph
-        icon: root.glyph
-        size: root.ui.island.peekGlyph
-        color: Theme.island.fg
+        width: root.glyphSize
+        height: root.glyphSize
+
+        // El glifo de fuente de siempre…
+        Icon {
+            anchors.fill: parent
+            visible: root.glyphItem === null
+            icon: root.glyph
+            size: root.ui.island.peekGlyph
+            color: Theme.island.fg
+        }
+
+        // …o la silueta que le pasen (los AirPods).
+        Loader {
+            anchors.fill: parent
+            active: root.glyphItem !== null
+            sourceComponent: root.glyphItem
+        }
     }
 
     Label {

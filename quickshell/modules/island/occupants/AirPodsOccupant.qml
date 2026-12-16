@@ -15,6 +15,7 @@
 import QtQuick
 import qs.domain.island
 import qs.core.theme
+import qs.core.components.atoms
 import qs.core.components.molecules
 import qs.core.utils
 import qs.domain.airpods
@@ -122,6 +123,9 @@ IslandOccupant {
         return "";
     }
 
+    // Un punto más grande que un glifo normal: la silueta tiene más detalle.
+    readonly property int glyphSize: Math.round(root.ui.island.peekGlyph * 1.3)
+
     PeekWidth {
         id: measure
         ui: root.ui
@@ -129,6 +133,7 @@ IslandOccupant {
         detailText: root.detailText
         hasDetailIcon: root.detailIcon !== ""
         detailRing: root.showsRing
+        glyphSize: root.glyphSize
     }
 
     contentWidth: measure.width
@@ -136,7 +141,16 @@ IslandOccupant {
     view: Component {
         DevicePeek {
             anchors.fill: parent
-            glyph: Theme.systemIcons.device.headphones
+
+            // La silueta de AirPods de verdad, no el glifo de audífonos
+            // genérico. Se tiñe del mismo color que el resto del aviso.
+            glyphSize: root.glyphSize
+            glyphItem: Component {
+                AirPodsGlyph {
+                    color: Theme.island.fg
+                }
+            }
+
             title: AirPods.name
             detailIcon: root.detailIcon
             detailText: root.detailText

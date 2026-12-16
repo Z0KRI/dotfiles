@@ -24,6 +24,9 @@ QtObject {
     // O el aro de los AirPods, que va solo y sin texto al lado.
     property bool detailRing: false
 
+    // El lado del cuadro del glifo de la izquierda (los AirPods lo agrandan).
+    property int glyphSize: root.ui.island.peekGlyph
+
     // Las medidas con que se cuenta: las del ocupante que lo usa (ver
     // Metrics.qml). Si nadie las pasa, las de diseño.
     property Metrics ui: Theme.metrics(0)
@@ -51,7 +54,7 @@ QtObject {
 
         const detail = (mark > 0 ? mark + root.ui.island.peekIconGap : 0)
                        + root._detail.advanceWidth;
-        const inner = root.ui.island.peekEdge + root.ui.island.peekGlyph + root.ui.island.peekGap
+        const inner = root.ui.island.peekEdge + root.glyphSize + root.ui.island.peekGap
                       + root._title.advanceWidth + root.ui.island.peekSplit
                       + detail + root.ui.island.peekEdge;
         const total = Math.ceil(inner) + root.ui.island.closedTopRadius * 2;   // las alas
