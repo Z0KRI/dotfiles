@@ -5,14 +5,23 @@
 // Se va solo, como el volumen. Va por encima de él (70 contra 60) y por debajo
 // de las notificaciones.
 //
-// Una línea, como el teclado o el iPhone (DevicePeek). La diferencia es que su
-// batería es un ARO y no la barra horizontal, con el porcentaje al lado: así
-// iOS distingue los AirPods del resto. El color es el de siempre (verde
-// cargando, ámbar con poca, rojo al límite); del modo de ahorro no se sabe
-// —un audífono no lo tiene—. Su ancho sigue al texto con la misma cuenta
-// (PeekWidth).
+// Una línea, como el teclado o el iPhone (DevicePeek), con dos detalles
+// propios de los AirPods:
+//
+//   · Al CONECTARSE, el dibujito de la izquierda GIRA —el mismo giro del
+//     iPhone (assets/airpods/connect.webp, con fondo transparente)—. Es el
+//     aviso de que acaban de entrar. En un cambio de modo de ruido no gira:
+//     ahí la silueta se queda quieta, que no es una conexión nueva.
+//
+//   · Su batería es un ARO y no la barra horizontal, con el porcentaje al
+//     lado: así iOS distingue los AirPods del resto. El color es el de
+//     siempre (verde cargando, ámbar con poca, rojo al límite); del modo de
+//     ahorro no se sabe —un audífono no lo tiene—.
+//
+// Su ancho sigue al texto con la misma cuenta (PeekWidth).
 
 import QtQuick
+import Quickshell
 import qs.domain.island
 import qs.core.theme
 import qs.core.components.atoms
@@ -42,6 +51,10 @@ IslandOccupant {
     // Qué enseña a la derecha: "battery" al conectarse, "mode" al cambiar de
     // modo de ruido.
     property string reason: "battery"
+
+    // El giro es la seña de "acaban de conectarse": solo en esa cara, no al
+    // cambiar de modo de ruido.
+    readonly property bool spinning: root.reason === "battery"
 
     function show(reason): void {
         root.reason = reason;
@@ -123,8 +136,9 @@ IslandOccupant {
         return Math.round(AirPods.lowest * 100) + "%";
     }
 
-    // Un punto más grande que un glifo normal: la silueta tiene más detalle.
-    readonly property int glyphSize: Math.round(root.ui.island.peekGlyph * 1.3)
+    // El cuadro del dibujito. Un poco mayor que un glifo normal para que el
+    // giro se alcance a ver; el webp es más ancho que alto y entra centrado.
+    readonly property int glyphSize: Math.round(root.ui.island.peekGlyph * 1.7)
 
     PeekWidth {
         id: measure
@@ -142,12 +156,28 @@ IslandOccupant {
         DevicePeek {
             anchors.fill: parent
 
-            // La silueta de AirPods de verdad, no el glifo de audífonos
-            // genérico. Se tiñe del mismo color que el resto del aviso.
+            // A la izquierda, los AirPods de verdad. Al conectarse, el giro
+            // del iPhone; si no (un cambio de modo), la silueta quieta. Las
+            // dos se tiñen igual que el resto del aviso.
             glyphSize: root.glyphSize
             glyphItem: Component {
-                AirPodsGlyph {
-                    color: Theme.island.fg
+                Item {
+                    AirPodsGlyph {
+                        anchors.fill: parent
+                        color: Theme.island.fg
+                        visible: !root.spinning
+                    }
+
+                    AnimatedImage {
+                        anchors.fill: parent
+                        fillMode: Image.PreserveAspectFit
+                        source: Quickshell.shellPath("assets/airpods/connect.webp")
+                        visible: root.spinning
+                        playing: root.spinning
+                        // Mientras el aviso está puesto da vueltas; se repite
+                        // solo. Pausado cuando no se ve, para no gastar.
+                        paused: !root.spinning
+                    }
                 }
             }
 
