@@ -577,6 +577,29 @@ Singleton {
         readonly property string send: "\ue152"          // send
         readonly property string sending: "\ue109"       // loader
 
+        // Taildrop, tu AirDrop: la píldora del Centro de control, la isla y
+        // Ajustes. Lucide no trae el de AirDrop; `radio` (un punto con ondas a
+        // los lados) es el que más se le parece. Cada dispositivo lleva el
+        // ícono de su tipo (Taildrop.devices[].kind).
+        readonly property var taildrop: ({
+            icon: "\ue142",           // radio
+            send: "\ue152",           // send
+            received: "\ue455",       // arrow-down-to-line
+            folder: "\ue247",         // folder-open
+            file: "\ue0c0",           // file
+            files: "\ue0cf",          // files
+            done: "\ue06c",           // check
+            failed: "\ue193",         // alert-triangle
+            cancel: "\ue1b2",         // x
+            device: {
+                phone: "\ue163",      // smartphone
+                tablet: "\ue17e",     // tablet
+                laptop: "\ue1cd",     // laptop
+                desktop: "\ue11d",    // monitor
+                tv: "\ue195"          // tv
+            }
+        })
+
         // Llamada en curso (Lucide). Colgar es el mismo teléfono, girado.
         readonly property var call: ({
             phone: "\ue133",         // phone

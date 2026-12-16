@@ -1,0 +1,41 @@
+# Taildrop: recibe en Descargas los archivos que te mandas con Tailscale
+# (desde el iPhone, la laptop o la PC del trabajo). Es tu "AirDrop".
+#
+# Servicio de USUARIO (como blueferry.service): corre contigo, no como root,
+# así que los archivos llegan con tu dueño y no con el de root. Para eso
+# tailscaled tiene que dejarte operarlo sin sudo:
+#
+#     sudo tailscale set --operator=$USER      (lo hace ./install.sh --taildrop)
+#
+# Cómo funciona por dentro: Tailscale guarda lo que te llega en una bandeja de
+# entrada suya. `tailscale file get --loop` se queda esperando y, en cuanto
+# algo cae en la bandeja, lo mueve a tu carpeta. Con --verbose escribe una
+# línea por archivo ("wrote foto.jpg as /home/…/Descargas/foto.jpg (…)"), que
+# va al registro de systemd; la shell lee ese registro para avisarte en la
+# isla (data/taildrop/TaildropRepository.qml).
+#
+# --conflict=rename: si ya tienes un foto.jpg, el nuevo llega como
+# "foto (1).jpg" en vez de quedarse atorado en la bandeja.
+#
+# La carpeta es la de descargas de tu sesión (xdg-user-dir DOWNLOAD): en
+# español, ~/Descargas. Va por sh -c porque systemd no sabe ejecutar $(…).
+#
+# El Centro de control y Ajustes › Taildrop lo encienden y lo apagan
+# (systemctl --user start/stop). Lo habilita ./install.sh --taildrop.
+
+[Unit]
+Description=Taildrop: recibir archivos de tus dispositivos de Tailscale
+Documentation=https://tailscale.com/kb/1106/taildrop
+
+[Service]
+Type=simple
+ExecStartPre=/bin/sh -c 'mkdir -p "$(xdg-user-dir DOWNLOAD)"'
+ExecStart=/bin/sh -c 'exec tailscale file get --loop --verbose --conflict=rename "$(xdg-user-dir DOWNLOAD)"'
+# Si tailscaled no está o no te deja (falta --operator), `--loop` no se cae:
+# reintenta cada 5 s por su cuenta. Esto es para lo demás (la carpeta no
+# existe, se mató el proceso).
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
