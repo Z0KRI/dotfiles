@@ -41,9 +41,9 @@ Scope {
         open: MissionControl.shown
         dim: Theme.frame.missionDim
 
-        // Ancho fijo: no crece con los escritorios. Si hay más de los que
-        // caben, la fila se desplaza de lado (ver MissionPanel).
-        bodyWidth: drawer.ui.deckFixedWidth(drawer.width, 160)
+        // A la medida de los escritorios que haya, hasta un máximo (deckCards).
+        // Con más, deja de crecer y la fila se desplaza de lado (ver MissionPanel).
+        bodyWidth: drawer.ui.deckWidthFor(MissionControl.desks.length, drawer.width, 160)
         bodyHeight: drawer.ui.frame.deckHeight
         closedWidth: drawer.ui.frame.deckClosedWidth
 

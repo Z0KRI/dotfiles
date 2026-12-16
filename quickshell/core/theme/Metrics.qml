@@ -200,6 +200,12 @@ QtObject {
         return root.deckWidth(Math.min(root.deckCards, root.deckFits(screenWidth, margin)));
     }
 
+    // El ancho del cajón para `count` tarjetas: a su medida mientras sean
+    // pocas, y nunca más que deckFixedWidth. Con más, la fila se desplaza.
+    function deckWidthFor(count: int, screenWidth: real, margin: real): int {
+        return root.deckWidth(Math.min(count, root.deckCards, root.deckFits(screenWidth, margin)));
+    }
+
     // El ancho del cajón para `cards` tarjetas: las tarjetas, sus huecos y el
     // aire de los lados.
     function deckWidth(cards: int): int {

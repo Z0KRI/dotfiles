@@ -71,7 +71,7 @@ Scope {
         // la fila se desplaza de lado (ver WallpaperPanel).
         bodyWidth: Wallpapers.empty
             ? drawer.ui.px(560)
-            : drawer.ui.deckFixedWidth(drawer.width, 160)
+            : drawer.ui.deckWidthFor(Wallpapers.list.length, drawer.width, 160)
         bodyHeight: drawer.ui.frame.deckHeight
         closedWidth: drawer.ui.frame.deckClosedWidth
 
