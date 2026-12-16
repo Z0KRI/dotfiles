@@ -114,9 +114,11 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: root.ui.island.peekIconGap
 
-        // Los tres en una sola fila, y el orden lo decide la visibilidad:
-        // Row se salta lo que no se ve. Con glifo sale "glifo 85 %"; con
-        // batería, "85 % batería".
+        // En una sola fila; el orden lo decide la visibilidad, que Row salta
+        // lo que no se ve:
+        //   modo de ruido  →  "ícono  texto"
+        //   AirPods        →  "aro  80%"      (el aro primero, como en iOS)
+        //   batería barra  →  "85%  batería"  (el número primero)
         Icon {
             anchors.verticalCenter: parent.verticalCenter
             visible: !root.hasMeter && !root.hasRing && root.detailIcon !== ""
@@ -124,15 +126,6 @@ Item {
             size: root.ui.island.peekGlyph
             icon: root.detailIcon
             color: root.detailColor
-        }
-
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            // El aro va solo, sin número al lado, como en el iPhone.
-            visible: !root.hasRing && root.detailText !== ""
-            text: root.detailText
-            color: root.detailColor
-            font.pixelSize: root.ui.island.peekText
         }
 
         RingMeter {
@@ -145,6 +138,15 @@ Item {
             // El mismo tamaño de letra que manda en todo el aviso, para que
             // el aro crezca con él.
             fontSize: root.ui.island.peekText
+        }
+
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.detailText !== ""
+            text: root.detailText
+            color: root.detailColor
+            font.pixelSize: root.ui.island.peekText
+            font.features: { "tnum": 1 }
         }
 
         BatteryMeter {
