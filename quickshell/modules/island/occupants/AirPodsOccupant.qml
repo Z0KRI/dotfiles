@@ -9,8 +9,11 @@
 // propios de los AirPods:
 //
 //   · Al CONECTARSE, el dibujito de la izquierda GIRA —el mismo giro del
-//     iPhone (assets/airpods/connect.webp, con fondo transparente)—. Es el
-//     aviso de que acaban de entrar. En un cambio de modo de ruido no gira:
+//     iPhone (assets/airpods/connect.gif, horneado sobre el negro de la isla)—.
+//     Es un GIF y no un WebP a propósito: el WebP animado necesita el plugin
+//     qt6-imageformats, que no siempre está, y entonces no se ve nada; el GIF
+//     lo decodifica Qt siempre. Es el aviso de que acaban de entrar. En un
+//     cambio de modo de ruido no gira:
 //     ahí la silueta se queda quieta, que no es una conexión nueva.
 //
 //   · Su batería es un ARO y no la barra horizontal, con el porcentaje al
@@ -171,7 +174,7 @@ IslandOccupant {
                     AnimatedImage {
                         anchors.fill: parent
                         fillMode: Image.PreserveAspectFit
-                        source: Quickshell.shellPath("assets/airpods/connect.webp")
+                        source: Quickshell.shellPath("assets/airpods/connect.gif")
                         visible: root.spinning
                         playing: root.spinning
                         // Mientras el aviso está puesto da vueltas; se repite
