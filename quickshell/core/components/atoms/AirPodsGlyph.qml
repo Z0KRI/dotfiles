@@ -1,9 +1,9 @@
 // ATOM: la silueta de unos AirPods Pro, dibujada.
 //
-// Los demás aparatos de la isla salen con un glifo de Lucide, pero Lucide no
-// trae AirPods —evita los iconos de marca—, y un glifo de Nerd Font dependería
-// de qué fuentes tengas instaladas. Así que esto es un trazado propio: se tiñe
-// con el color que se le pase y escala sin pixelarse, como el notch.
+// Los demás aparatos de la isla salen con un SF Symbol, pero SF no trae AirPods
+// —evita los iconos de marca—, y un glifo de Nerd Font dependería de qué
+// fuentes tengas instaladas. Así que esto es un trazado propio: se tiñe con el
+// color que se le pase y escala sin pixelarse, como el notch.
 //
 // Un solo pod dibujado (el derecho) y su espejo para el izquierdo, con un
 // Scale alrededor del centro del lienzo de 24. Así hay una sola forma que

@@ -11,8 +11,8 @@
 // línea que sale encima al pasar el ratón: la isla no tiene tooltips de
 // sistema.
 //
-// El ícono es de Lucide; `iconFamily` lo cambia (los del reproductor son de
-// la Nerd Font).
+// El ícono es un SF Symbol (Theme.font.icon); `iconFamily` lo cambia si hace
+// falta otra fuente.
 
 import QtQuick
 import qs.core.theme
