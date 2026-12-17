@@ -147,18 +147,24 @@ Singleton {
         // Ver atoms/LiquidGlass.qml y shaders/liquidglass.frag.
         // Negro pegado a la pestaña hasta esta fracción de la altura; de ahí
         // hacia abajo se vuelve vidrio.
-        readonly property real glassSolidUntil: 0.45
+        readonly property real glassSolidUntil: 0.3
         // Cuánto negro queda en la orilla de abajo (0 = vidrio limpio).
-        readonly property real glassEdgeAlpha: 0.2
+        readonly property real glassEdgeAlpha: 0.05
         // El canto: qué tan ancho es (px) y cuánto dobla lo de atrás (px).
-        readonly property real glassBevel: 40
-        readonly property real glassRefraction: 32
+        readonly property real glassBevel: 56
+        readonly property real glassRefraction: 48
         // Separación de colores en el canto, como un prisma (px).
-        readonly property real glassAberration: 2
+        readonly property real glassAberration: 2.5
         // Colores de atrás un poco más vivos (1 = igual).
-        readonly property real glassSaturation: 1.35
+        readonly property real glassSaturation: 1.4
+        // Lupa: todo el vidrio agranda lo de atrás (1 = igual).
+        readonly property real glassMagnify: 1.06
         // Desenfoque de lo de atrás (0–1 de MultiEffect, sobre blurMax 32).
-        readonly property real glassBlur: 0.35
+        readonly property real glassBlur: 0.2
+        // Con hyprglass (vidrio en vivo del compositor) el negro de la
+        // orilla no baja tanto: Hyprland solo pone vidrio donde la capa
+        // tiene algo visible (mask_threshold en hypr/theme/config/glass.lua).
+        readonly property real glassLiveEdgeAlpha: 0.25
 
         // Rojo de aviso o de "borrar", sobre el negro: más suave que el de la
         // isla (#ff453a) porque aquí compite con fondos y texto blanco, no

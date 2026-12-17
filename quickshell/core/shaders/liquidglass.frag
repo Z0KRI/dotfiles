@@ -3,6 +3,8 @@
 // Recibe una foto de lo que hay detrás (ya desenfocada un poco) del tamaño
 // de toda la pantalla, y la dibuja dentro del cajón como la vería un vidrio:
 //
+//  0. Lupa. Todo el vidrio agranda un poco lo de atrás, como un vidrio
+//     grueso.
 //  1. Refracción. Cerca de la orilla libre (izquierda, esquina y abajo) el
 //     vidrio es como el canto de una lente: lo de atrás se dobla hacia
 //     adentro. Es lo que hace que se vea "líquido" y no solo transparente.
@@ -33,6 +35,7 @@ layout(std140, binding = 0) uniform buf {
     float refraction;   // cuánto se dobla lo de atrás en el canto, en px
     float aberration;   // cuánto se separan los colores en el canto, en px
     float saturation;   // 1 = igual; más = colores más vivos
+    float magnify;      // 1 = igual; más = lo de atrás se ve más grande
     float solidUntil;   // hasta qué fracción de la altura es negro
     float edgeAlpha;    // opacidad del negro en la orilla de abajo
 };
@@ -72,8 +75,11 @@ void main() {
     float t = clamp(1.0 - d / bevel, 0.0, 1.0);
     float bend = t * t;
 
-    // Lo de atrás se toma de más adentro: la orilla "jala" la imagen.
+    // Lo de atrás se toma de más adentro: la orilla "jala" la imagen. Y
+    // todo se acerca al centro del cajón: la lupa.
     vec2 q = p - n * refraction * bend;
+    vec2 mid = boxSize * 0.5;
+    q = mid + (q - mid) / magnify;
     vec2 ab = n * aberration * bend;
     vec3 col;
     col.r = backdrop(q + ab).r;

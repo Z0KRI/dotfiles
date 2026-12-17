@@ -53,6 +53,10 @@ PanelWindow {
     property real sidePanelHeight: 0
 
     property bool rightPanelOpen: false
+    // El vidrio del cajón derecho lo dibuja el compositor (hyprglass), en
+    // vivo y debajo de la ventana. Si no, la ventana lo dibuja sola sobre una
+    // foto de la pantalla (LiquidGlass).
+    property bool liveGlass: false
     property bool sidePanelOpen: false
 
     // El panel lateral. NO es modal: es una barra lateral que convive con
@@ -163,7 +167,7 @@ PanelWindow {
     // (si se reabre a medio cerrar, se queda la foto anterior: la nueva
     // saldría con el cajón adentro).
     onRightPanelOpenChanged: {
-        if (root.rightPanelOpen && root.rightProgress < 0.05)
+        if (root.rightPanelOpen && !root.liveGlass && root.rightProgress < 0.05)
             backdropShot.captureFrame();
     }
 
@@ -434,8 +438,9 @@ PanelWindow {
 
             // El negro del cajón derecho se va volviendo transparente: la
             // máscara deja el marco opaco y baja la opacidad solo dentro del
-            // cajón. Encima va el vidrio (LiquidGlass), que lo tapa entero;
-            // esto es lo que se ve si la captura de pantalla no llega.
+            // cajón. Con hyprglass, el vidrio en vivo queda debajo y se ve por
+            // ahí. Sin él, encima va LiquidGlass, que lo tapa entero; esto es
+            // lo que se ve si la captura de pantalla no llega.
             layer.enabled: true
             layer.effect: MultiEffect {
                 maskEnabled: true
@@ -525,7 +530,10 @@ PanelWindow {
                 height: Math.max(0, root.rightDepth - root.tabDepth)
 
                 readonly property real solid: Theme.glass.glassSolidUntil
-                readonly property real edge: Theme.glass.glassEdgeAlpha
+                // Con hyprglass el vidrio va debajo y solo aparece donde la
+                // capa tiene algo visible: la orilla no puede quedar vacía.
+                readonly property real edge: root.liveGlass ? Theme.glass.glassLiveEdgeAlpha
+                                                            : Theme.glass.glassEdgeAlpha
 
                 gradient: Gradient {
                     GradientStop { position: 0.0; color: "white" }
@@ -553,7 +561,7 @@ PanelWindow {
             width: Math.max(0, root.width - root.thickness - root.rightEdge)
             height: Math.max(0, root.rightDepth - root.tabDepth)
 
-            visible: root.rightPanelPresent && backdropShot.hasContent && height > 1
+            visible: !root.liveGlass && root.rightPanelPresent && backdropShot.hasContent && height > 1
 
             backdrop: backdropTexture
             screenOrigin: Qt.point(x, y)

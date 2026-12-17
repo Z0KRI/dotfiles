@@ -33,6 +33,7 @@ ShaderEffect {
     readonly property real refraction: Theme.glass.glassRefraction
     readonly property real aberration: Theme.glass.glassAberration
     readonly property real saturation: Theme.glass.glassSaturation
+    readonly property real magnify: Theme.glass.glassMagnify
     readonly property real solidUntil: Theme.glass.glassSolidUntil
     readonly property real edgeAlpha: Theme.glass.glassEdgeAlpha
 
