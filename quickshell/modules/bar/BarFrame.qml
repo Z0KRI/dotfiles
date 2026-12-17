@@ -176,12 +176,14 @@ FrameWindow {
                 font.pixelSize: root.textSize
             }
 
-            Icon {
+            // Batería DIBUJADA (la misma de la isla), no un glifo: se llena de
+            // verdad y cambia de color por estado (verde cargando, ámbar con
+            // poca, rojo al límite). Como macOS.
+            BatteryMeter {
                 anchors.verticalCenter: parent.verticalCenter
-                icon: Theme.batteryIcon(BarStatus.batteryLevel, BarStatus.batteryCharging)
-                size: root.iconSize
-                color: BarStatus.batteryCritical ? Theme.colors.error : root.iconColor
-                font.family: Theme.font.icon
+                level: BarStatus.batteryLevel
+                tint: Theme.batteryTint(BarStatus.batteryLevel, BarStatus.batteryCharging, false)
+                fontSize: root.textSize
             }
         }
 
@@ -191,11 +193,10 @@ FrameWindow {
             active: root.controlOwns("wifi")
             onClicked: root.toggleControl("wifi")
 
-            Icon {
-                icon: Theme.systemIcons.wifi[BarStatus.wifiLevel]
+            SfIcon {
+                source: Theme.sfWifiIcon(BarStatus.wifiLevel)
                 size: root.iconSize
                 color: root.iconColor
-                font.family: Theme.font.icon
             }
         }
 
@@ -203,11 +204,10 @@ FrameWindow {
             active: LauncherControl.shown
             onClicked: LauncherControl.toggle()
 
-            Icon {
-                icon: Theme.systemIcons.search
+            SfIcon {
+                source: Theme.sfIcons.search
                 size: root.iconSize
                 color: root.iconColor
-                font.family: Theme.font.icon
             }
         }
 
@@ -217,11 +217,10 @@ FrameWindow {
             active: root.controlOwns("home")
             onClicked: root.toggleControl("home")
 
-            Icon {
-                icon: Theme.systemIcons.controlCenter
+            SfIcon {
+                source: Theme.sfIcons.controlCenter
                 size: root.iconSize
                 color: root.iconColor
-                font.family: Theme.font.icon
             }
         }
 
@@ -243,11 +242,10 @@ FrameWindow {
             active: root.notificationsOpen
             onClicked: NotificationCenter.toggle(root.screen.name)
 
-            Icon {
-                icon: Theme.systemIcons.bell
+            SfIcon {
+                source: Theme.sfIcons.bell
                 size: root.iconSize
                 color: root.iconColor
-                font.family: Theme.font.icon
 
                 Rectangle {
                     x: parent.width - root.ui.px(3)

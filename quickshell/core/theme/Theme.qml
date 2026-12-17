@@ -383,6 +383,24 @@ Singleton {
         return root.metrics(screens.length > 0 ? screens[0].width : 0);
     }
 
+    // SF Symbols reales (los de la barra, estilo macOS). No se pueden usar como
+    // fuente en Linux, así que van como SVG en assets/sf/; SfIcon los tiñe. Ver
+    // SfIcon.qml. La batería NO está aquí: se dibuja con BatteryMeter, que se
+    // llena de verdad y cambia de color por estado.
+    readonly property QtObject sfIcons: QtObject {
+        readonly property url wifi: Quickshell.shellPath("assets/sf/wifi.svg")
+        readonly property url wifiSlash: Quickshell.shellPath("assets/sf/wifi.slash.svg")
+        readonly property url search: Quickshell.shellPath("assets/sf/magnifyingglass.svg")
+        readonly property url controlCenter: Quickshell.shellPath("assets/sf/switch.2.svg")
+        readonly property url bell: Quickshell.shellPath("assets/sf/bell.svg")
+    }
+
+    // SF tiene un solo símbolo de Wi-Fi (no uno por barra de señal, como Lucide):
+    // el wifi lleno cuando hay red, y el tachado cuando el radio está apagado.
+    function sfWifiIcon(level: string): url {
+        return level === "off" ? root.sfIcons.wifiSlash : root.sfIcons.wifi;
+    }
+
     // El ícono de batería para un nivel de 0 a 1: cargando gana; de 60 % para
     // arriba, llena; hasta 20 %, baja. Lo usan los AirPods, los teclados y el
     // iPhone, en la isla y en Ajustes.

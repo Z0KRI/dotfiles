@@ -102,11 +102,10 @@ Item {
             active: LauncherControl.shown
             onClicked: LauncherControl.toggle()
 
-            Icon {
-                icon: Theme.systemIcons.search
+            SfIcon {
+                source: Theme.sfIcons.search
                 size: root.iconSize
                 color: root.iconColor
-                font.family: Theme.font.icon
             }
         }
 
@@ -118,11 +117,10 @@ Item {
             onClicked: root.toggleMenu(controlCenter, root.controlCenterOpen,
                                        () => root.controlCenterOpen = true)
 
-            Icon {
-                icon: Theme.systemIcons.controlCenter
+            SfIcon {
+                source: Theme.sfIcons.controlCenter
                 size: root.iconSize
                 color: root.iconColor
-                font.family: Theme.font.icon
             }
         }
 
