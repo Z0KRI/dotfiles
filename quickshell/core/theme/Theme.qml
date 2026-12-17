@@ -639,7 +639,7 @@ Singleton {
         // arriba; los propios —el radar de AirDrop, recibir, iPad, escritorio y
         // TV— se añadieron a la fuente (U+E969..E96D).
         readonly property var taildrop: ({
-            icon: "\ue969",      // SF: dot.radiowaves.up.forward (tipo AirDrop)
+            icon: "\ue969",      // SF: shareplay (persona entre arcos, tipo AirDrop)
             send: "\ue93b",      // SF: paperplane.fill
             received: "\ue96a",  // SF: square.and.arrow.down
             folder: "\ue94b",    // SF: folder

@@ -278,6 +278,8 @@ FrameDrawer {
                     // Mandar no pasa por aquí: es arrastrar a la isla o el clic
                     // derecho de Nautilus.
                     ControlButton {
+                        width: root.cellHeight
+                        height: root.cellHeight
                         enabled: Taildrop.installed
                         opacity: enabled ? 1 : 0.45
                         icon: Theme.systemIcons.taildrop.icon
