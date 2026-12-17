@@ -98,12 +98,20 @@ FrameWindow {
     // Los de la derecha: salen de la pestaña, del mismo lado que las
     // notificaciones.
     readonly property var rightDrawers: ["control", "clock", "battery"]
-    readonly property bool rightDrawerOpen: root.rightDrawers.indexOf(root.drawer) >= 0
+
+    function isRight(name): bool {
+        return root.rightDrawers.indexOf(name) >= 0;
+    }
+
+    // OJO: dentro de onDrawerChanged se pregunta con isRight(root.drawer) y
+    // no leyendo una propiedad que dependa de `drawer`. Al cambiar `drawer`,
+    // el manejador puede correr ANTES de que esa propiedad se recalcule, y
+    // leería el valor viejo (así se rompieron todos los menús de la derecha).
 
     // El Centro de control, el calendario y la batería salen del mismo lado
     // que las notificaciones, y la pestaña se disuelve en el panel: uno a la vez.
     onDrawerChanged: {
-        if (root.rightDrawerOpen) {
+        if (root.isRight(root.drawer)) {
             root.rightShown = root.drawer;
             if (NotificationCenter.isOpenOn(root.screen.name))
                 NotificationCenter.close();
@@ -113,13 +121,13 @@ FrameWindow {
     notificationsOpen: NotificationCenter.isOpenOn(root.screen.name)
 
     onNotificationsOpenChanged: {
-        if (root.notificationsOpen && root.rightDrawerOpen)
+        if (root.notificationsOpen && root.isRight(root.drawer))
             root.drawer = "";
     }
 
     onDismissed: root.drawer = ""
 
-    rightPanelOpen: root.rightDrawerOpen
+    rightPanelOpen: root.isRight(root.drawer)
 
     // El vidrio del cajón: en vivo con hyprglass, o sobre una foto.
     liveGlass: Glass.live && !Theme.glass.glassPreferPhoto
