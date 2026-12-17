@@ -54,20 +54,24 @@ hl.window_rule({
 -- las demás ventanas que deben flotar. Allí se declara una sola vez y sirve
 -- tanto para la window rule como para el respaldo por evento.
 
--- Gestor de archivos siempre flotante, centrado y al 60 % × 65 %.
+-- Gestor de archivos siempre flotante, centrado y al 60 % × 65 % del monitor.
 --
--- Sin persistent_size, a propósito. Ese efecto hace que Hyprland guarde el
--- tamaño con el que CIERRAS la ventana y lo use al abrirla, por encima de
--- `size`. El problema: si la cierras en pantalla completa, guarda el tamaño
--- del monitor (1920×1080) y ya nunca vuelve al 60 %. Lo guarda en memoria
--- (desktop/state/FloatState.cpp), así que ni `hyprctl reload` lo borra: solo
--- reiniciar Hyprland. Mejor un tamaño fijo y predecible.
+-- Desde Hyprland 0.57, `size` son dos EXPRESIONES matemáticas (las calcula
+-- muParser, ver helpers/math/Expression.cpp), con variables como monitor_w y
+-- monitor_h. Los porcentajes ("60% 65%") ya no se entienden: la regla falla
+-- en silencio (solo queda "failed to parse" en el log) y Nautilus abre del
+-- tamaño que él guardó, que era la pantalla entera.
+--
+-- Sin persistent_size: con él, Hyprland guarda el tamaño con el que cierras
+-- la ventana y lo pone por encima de `size`. Lo guarda en memoria, así que
+-- un tamaño malo (cerrarla en pantalla completa, o los 1920×1080 de cuando
+-- esta regla fallaba) se queda hasta reiniciar Hyprland.
 hl.window_rule({
     name  = "nautilus-float",
     match = { class = [[^org\.gnome\.Nautilus$]] },
 
     float  = true,
-    size   = "60% 65%",
+    size   = { "monitor_w * 0.6", "monitor_h * 0.65" },
     center = true,
 })
 
