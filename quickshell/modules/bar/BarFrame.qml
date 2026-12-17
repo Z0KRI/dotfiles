@@ -8,6 +8,7 @@
 //   cajón derecho       Centro de control o calendario, desde la pestaña
 //   cajón izquierdo     menú del sistema, desde el borde, a media pantalla
 //   panel lateral       notificaciones: el borde derecho, de arriba abajo
+//   arriba al centro    la zona para soltar archivos de Taildrop (abre la isla)
 
 import QtQuick
 import Quickshell
@@ -20,6 +21,7 @@ import qs.domain.desktop
 import qs.domain.island
 import qs.domain.notifications
 import qs.domain.status
+import qs.domain.taildrop
 import qs.domain.time
 
 FrameWindow {
@@ -290,6 +292,43 @@ FrameWindow {
         sourceComponent: NotificationPanel {
             // Tocaste una que abrió su app: el panel se va, como en macOS.
             onOpened: NotificationCenter.close()
+        }
+    }
+
+    // ── Taildrop: arrastrar archivos hacia la isla ────────────────────
+    //
+    // Como el notch de Boring Notch: acercas archivos al centro de arriba y
+    // la isla se abre con tus dispositivos. Hace falta aquí porque casi
+    // siempre la isla NO existe (sin ocupante no hay ventana) y no hay nada
+    // que sienta el arrastre; el marco, en cambio, siempre está.
+    //
+    // Solo cuenta lo que la máscara deja pasar: la franja de arriba, sin el
+    // hueco de la isla. Por eso basta con que mida lo de la isla abierta: en
+    // cuanto la isla aparece, su hueco se resta de aquí y el arrastre pasa a
+    // su propia zona (IslandSurface), que sigue la cuenta.
+    DropArea {
+        x: Math.round((root.width - width) / 2)
+        y: 0
+        width: root.ui.island.openWidth
+        height: root.ui.island.openHeight
+        enabled: Taildrop.installed
+
+        onEntered: drag => {
+            if (!drag.hasUrls) {
+                drag.accepted = false;
+                return;
+            }
+            drag.accept(Qt.CopyAction);
+            Taildrop.dragEnter("frame:" + root.screen.name);
+        }
+
+        onExited: Taildrop.dragLeave("frame:" + root.screen.name)
+
+        // Soltaste antes de que la isla terminara de bajar: cuenta como
+        // soltar en la isla.
+        onDropped: drop => {
+            drop.accept(Qt.CopyAction);
+            Taildrop.drop(Taildrop.pathsFromUrls(drop.urls), null);
         }
     }
 

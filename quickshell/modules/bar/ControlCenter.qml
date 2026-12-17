@@ -23,6 +23,7 @@ import qs.domain.session
 import qs.domain.notifications
 import qs.domain.phone
 import qs.domain.settings
+import qs.domain.taildrop
 
 FrameDrawer {
     id: root
@@ -38,8 +39,11 @@ FrameDrawer {
     readonly property int fullWidth: root.panelWidth - root.padding * 2
     readonly property int halfWidth: (root.fullWidth - root.cellGap) / 2
     readonly property int tallHeight: root.cellHeight * 2 + root.cellGap
+    // Wi-Fi, Bluetooth y Taildrop apilados, como en macOS Tahoe.
+    readonly property int tripleHeight: root.cellHeight * 3 + root.cellGap * 2
 
-    // Página visible: "home", "wifi", "bluetooth", "sound" o "airpods".
+    // Página visible: "home", "wifi", "bluetooth", "taildrop", "sound" o
+    // "airpods".
     property string page: "home"
 
     // En qué página se abre. Casi siempre el inicio; el ícono de Wi-Fi de la
@@ -104,6 +108,7 @@ FrameDrawer {
         root.page = root.startPage;
         if (!root.watching) {
             PhoneService.watch();
+            Taildrop.watch();
             root.watching = true;
         }
     }
@@ -111,13 +116,16 @@ FrameDrawer {
     onClosed: {
         if (root.watching) {
             PhoneService.unwatch();
+            Taildrop.unwatch();
             root.watching = false;
         }
     }
 
     Component.onDestruction: {
-        if (root.watching)
+        if (root.watching) {
             PhoneService.unwatch();
+            Taildrop.unwatch();
+        }
         if (root.wantsScan)
             WifiControl.stopScan();
     }
@@ -152,7 +160,7 @@ FrameDrawer {
         visible: root.page === "home"
         bodySpacing: root.cellGap
 
-        // Filas 1–2: Wi-Fi y Bluetooth · Reproduciendo
+        // Filas 1–3: Wi-Fi, Bluetooth y Taildrop · Reproduciendo
         Row {
             spacing: root.cellGap
 
@@ -182,11 +190,26 @@ FrameDrawer {
                     onToggled: BluetoothControl.toggle()
                     onOpened: root.page = "bluetooth"
                 }
+
+                // Tu AirDrop. El círculo enciende y apaga RECIBIR (mandar
+                // siempre se puede: arrastrando a la isla o desde Nautilus);
+                // el texto abre la lista de tus dispositivos.
+                ControlPill {
+                    width: root.halfWidth
+                    height: root.cellHeight
+                    enabled: Taildrop.installed
+                    icon: Theme.systemIcons.taildrop.icon
+                    title: "Taildrop"
+                    subtitle: Taildrop.status
+                    active: Taildrop.receiving
+                    onToggled: Taildrop.toggleReceiving()
+                    onOpened: root.page = "taildrop"
+                }
             }
 
             NowPlayingTile {
                 width: root.halfWidth
-                height: root.tallHeight
+                height: root.tripleHeight
                 title: Player.hasTrack ? Player.title : "No se reproduce nada"
                 subtitle: Player.hasTrack ? Player.artist : ""
                 artUrl: Player.hasTrack ? Player.artUrl : ""
@@ -404,6 +427,88 @@ FrameDrawer {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "Ajustes de Wi-Fi…"
             onClicked: root.openSettings("wifi")
+        }
+    }
+
+    // ── Taildrop ────────────────────────────────────────────
+    //
+    // Como el detalle de AirDrop: el interruptor de recibir y quién está a tu
+    // alcance. Desde aquí no se manda (no hay archivos que mandar): eso es
+    // arrastrar a la isla o el clic derecho de Nautilus, y lo dice abajo.
+    PanelPage {
+        visible: root.page === "taildrop"
+        title: "Taildrop"
+        showSwitch: Taildrop.installed
+        switchOn: Taildrop.receiving
+        onBack: root.page = "home"
+        onSwitchToggled: Taildrop.toggleReceiving()
+
+        SectionLabel {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: Taildrop.problem !== "" ? Taildrop.problem
+                : Taildrop.receiving ? "Recibes en " + Taildrop.downloadName
+                : "No recibes archivos"
+        }
+
+        SectionLabel {
+            visible: Taildrop.devices.length > 0
+            text: "Tus dispositivos"
+        }
+
+        ScrollList {
+            Repeater {
+                // Las IP como modelo, por lo mismo que las redes de Wi-Fi.
+                model: ScriptModel {
+                    values: Taildrop.devices.map(device => device.ip)
+                }
+
+                ChoiceRow {
+                    id: deviceRow
+
+                    required property var modelData
+                    readonly property var device: Taildrop.devices.find(device => device.ip === deviceRow.modelData) ?? null
+
+                    contentColor: Theme.glass.content
+                    icon: deviceRow.device
+                        ? (Theme.systemIcons.taildrop.device[deviceRow.device.kind] ?? Theme.systemIcons.taildrop.device.desktop)
+                        : ""
+                    text: deviceRow.device ? deviceRow.device.name : ""
+                    subtitle: deviceRow.device
+                        ? [deviceRow.device.system, deviceRow.device.state].filter(part => part !== "").join(" · ")
+                        : ""
+                    selected: deviceRow.device ? deviceRow.device.online : false
+                }
+            }
+        }
+
+        SectionLabel {
+            visible: Taildrop.installed && Taildrop.connected && Taildrop.devicesLoaded
+                     && Taildrop.devices.length === 0
+            text: "No hay otros dispositivos tuyos en Tailscale"
+        }
+
+        SectionLabel {
+            visible: Taildrop.installed
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: "Para enviar, arrastra archivos a la isla o usa clic derecho › "
+                  + "Enviar con Tailscale en Nautilus."
+        }
+
+        Item { width: 1; height: root.ui.px(6) }
+
+        PillButton {
+            anchors.horizontalCenter: parent.horizontalCenter
+            icon: Theme.systemIcons.taildrop.folder
+            text: "Abrir " + Taildrop.downloadName
+            onClicked: root.run(() => Taildrop.openDownloads())
+        }
+
+        PillButton {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: "Ajustes de Taildrop…"
+            onClicked: root.openSettings("taildrop")
         }
     }
 

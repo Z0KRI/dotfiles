@@ -10,8 +10,9 @@
 #   ./install.sh --blueferry   además instala o actualiza BlueFerry (iPhone)
 #   ./install.sh --calls       además prepara las llamadas del iPhone (oFono)
 #   ./install.sh --airpods     además LibrePods (AirPods); te pregunta por el modo Apple
+#   ./install.sh --taildrop    además Tailscale y Taildrop (tu AirDrop): recibir y enviar archivos
 #
-# Las opciones se combinan: ./install.sh --blueferry --airpods
+# Las opciones se combinan: ./install.sh --blueferry --airpods --taildrop
 #
 # Cada paquete está aquí porque un archivo concreto lo usa; el comentario dice
 # cuál. Si quitas algo de la config, quita su paquete; si agregas, agrégalo.
@@ -120,6 +121,14 @@ BT_CONF=/etc/bluetooth/main.conf
 APPLE_DEVICE_ID="bluetooth:004C:0000:0000"
 APPLE_MARK="# dotfiles: modo Apple para los AirPods (./install.sh --airpods)"
 
+# Taildrop (--taildrop): mandar archivos entre tus dispositivos de Tailscale.
+# `script` (util-linux) y `journalctl` (systemd) también se usan, pero vienen
+# en la base de Arch.
+TAILDROP_PACKAGES=(
+    tailscale                     # tailscaled + la CLI (data/taildrop/TaildropRepository.qml, systemd/taildrop.service)
+    python-nautilus               # clic derecho › Enviar con Tailscale (nautilus/taildrop.py)
+)
+
 
 # ── Utilidades ────────────────────────────────────────────────────────
 
@@ -167,6 +176,57 @@ aur_helper() {
 # ruta contiene "/", así que con un índice cualquiera encuentra algo.
 plocate_ready() {
     command -v plocate >/dev/null && plocate -l 1 -- / >/dev/null 2>&1
+}
+
+# La versión x.y.z del comando `tailscale` y la de tailscaled. Distintas =
+# pacman actualizó Tailscale y el demonio sigue corriendo el binario viejo
+# (la CLI lo avisa: 'client version "…" != tailscaled server version "…"').
+tailscale_stale() {
+    local client daemon
+    client="$(tailscale version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)"
+    daemon="$(tailscale version --daemon 2>/dev/null | sed -n 's/^Daemon: //p' \
+              | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)"
+    [[ -n "$client" && -n "$daemon" && "$client" != "$daemon" ]]
+}
+
+# A quién deja tailscaled operarlo sin sudo (vacío = solo a root). Taildrop
+# lo necesita: recibir y mandar son operaciones de "escritura".
+tailscale_operator() {
+    tailscale debug prefs 2>/dev/null \
+        | sed -n 's/.*"OperatorUser": *"\([^"]*\)".*/\1/p' | head -n1 || true
+}
+
+# Running, NeedsLogin, Stopped…
+tailscale_state() {
+    tailscale status --json 2>/dev/null \
+        | sed -n 's/.*"BackendState": *"\([^"]*\)".*/\1/p' | head -n1 || true
+}
+
+# Justo después de (re)arrancar tailscaled, pasa unos segundos en NoState o
+# Starting antes de volver a Running. Se espera hasta 15 s a que se asiente,
+# para no decir "no está conectado" por haberle preguntado demasiado pronto.
+tailscale_settle() {
+    local i state
+    for i in $(seq 15); do
+        state="$(tailscale_state)"
+        case "$state" in
+            ""|NoState|Starting) sleep 1 ;;
+            *) break ;;
+        esac
+    done
+}
+
+# El estado en palabras, con lo que hay que hacer. Vacío = conectado.
+tailscale_state_problem() {
+    case "$1" in
+        Running) ;;
+        NeedsLogin|NeedsMachineAuth)
+            echo "Tailscale espera que inicies sesión ($1): tailscale up   (te da un enlace)" ;;
+        Stopped) echo "Tailscale está apagado (Stopped): tailscale up" ;;
+        NoState|Starting) echo "Tailscale sigue conectando ($1); revisa en unos segundos: tailscale status" ;;
+        "") echo "tailscaled no contestó; revisa: tailscale status" ;;
+        *) echo "Tailscale no está conectado ($1): tailscale status" ;;
+    esac
 }
 
 # "0.56.2" >= "0.56"
@@ -268,6 +328,12 @@ install_links() {
     for desktop in "$DOTFILES"/applications/*.desktop; do
         link "$desktop" "$DATA/applications/$(basename "$desktop")"
     done
+
+    # Taildrop: el servicio que recibe (de usuario) y la opción de Nautilus.
+    # Se enlazan siempre —no estorban—; los enciende ./install.sh --taildrop.
+    link "$DOTFILES/systemd/taildrop.service" "$CONFIG/systemd/user/taildrop.service"
+    link "$DOTFILES/nautilus/taildrop.py"     "$DATA/nautilus-python/extensions/taildrop.py"
+    systemctl --user daemon-reload 2>/dev/null || true
 
     say "Fuente de íconos (Lucide)"
     local font
@@ -396,6 +462,58 @@ install_airpods() {
     fi
 
     apple_mode
+}
+
+install_taildrop() {
+    say "Taildrop (Tailscale)"
+
+    local missing
+    mapfile -t missing < <(missing_packages "${TAILDROP_PACKAGES[@]}")
+    if (( ${#missing[@]} )); then
+        pacman_install "${missing[@]}"
+    else
+        ok "tailscale y python-nautilus"
+    fi
+
+    if systemctl is-enabled --quiet tailscaled.service 2>/dev/null; then
+        ok "tailscaled.service"
+    else
+        sudo systemctl enable --now tailscaled.service && ok "tailscaled.service habilitado"
+    fi
+
+    # Tras actualizar Tailscale, el demonio sigue con el binario viejo hasta
+    # que se reinicia.
+    if tailscale_stale; then
+        sudo systemctl restart tailscaled.service && ok "tailscaled reiniciado: tenía la versión vieja"
+        tailscale_settle
+    fi
+
+    # Sin esto, recibir y mandar piden sudo, y el servicio de usuario no puede.
+    if [[ "$(tailscale_operator)" == "$USER" ]]; then
+        ok "operador de Tailscale: $USER"
+    elif sudo tailscale set --operator="$USER"; then
+        ok "operador de Tailscale: $USER (Taildrop sin sudo)"
+    else
+        warn "no se pudo poner el operador; a mano: sudo tailscale set --operator=$USER"
+    fi
+
+    tailscale_settle
+    local problem
+    problem="$(tailscale_state_problem "$(tailscale_state)")"
+    if [[ -z "$problem" ]]; then
+        ok "conectado a tu tailnet"
+    else
+        warn "$problem"
+    fi
+
+    systemctl --user daemon-reload
+    if systemctl --user is-enabled --quiet taildrop.service 2>/dev/null; then
+        systemctl --user restart taildrop.service && ok "taildrop.service (reiniciado)"
+    else
+        systemctl --user enable --now taildrop.service && ok "taildrop.service habilitado: recibes en Descargas"
+    fi
+
+    ok "Para que salga en el clic derecho, cierra Nautilus del todo: nautilus -q"
 }
 
 # ¿Ya está el DeviceID de Apple, activo (sin comentar)?
@@ -610,6 +728,37 @@ check() {
         warn "LibrePods no está: tus AirPods suenan, pero sin control de ruido (./install.sh --airpods)"
     fi
 
+    if command -v tailscale >/dev/null; then
+        ok "Tailscale $(tailscale version 2>/dev/null | head -n1 || true)"
+        if ! systemctl is-active --quiet tailscaled.service 2>/dev/null; then
+            warn "tailscaled no está corriendo: sudo systemctl enable --now tailscaled"
+            problems=$((problems + 1))
+        elif tailscale_stale; then
+            warn "tailscaled sigue con la versión vieja: sudo systemctl restart tailscaled"
+            problems=$((problems + 1))
+        fi
+        if [[ "$(tailscale_operator)" != "$USER" ]]; then
+            warn "Taildrop necesita: sudo tailscale set --operator=$USER"
+            problems=$((problems + 1))
+        fi
+        local ts_problem
+        ts_problem="$(tailscale_state_problem "$(tailscale_state)")"
+        if [[ -n "$ts_problem" ]]; then
+            warn "$ts_problem"
+            problems=$((problems + 1))
+        fi
+        if systemctl --user is-enabled --quiet taildrop.service 2>/dev/null; then
+            ok "Taildrop recibe en $(xdg-user-dir DOWNLOAD 2>/dev/null || echo "$HOME")"
+        else
+            warn "taildrop.service no está habilitado: no recibes archivos (./install.sh --taildrop)"
+        fi
+        if [[ -n "$(missing_packages python-nautilus)" ]]; then
+            warn "falta python-nautilus: sin «Enviar con Tailscale» en Nautilus (./install.sh --taildrop)"
+        fi
+    else
+        warn "Tailscale no está: sin Taildrop (./install.sh --taildrop)"
+    fi
+
     if (( problems == 0 )); then
         ok "todo en orden"
     else
@@ -618,7 +767,7 @@ check() {
 }
 
 usage() {
-    sed -n '3,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 
@@ -626,7 +775,7 @@ usage() {
 
 main() {
     local only_links=false only_check=false only_missing=false with_blueferry=false with_calls=false
-    local with_airpods=false arg
+    local with_airpods=false with_taildrop=false arg
     for arg in "$@"; do
         case "$arg" in
             --links)     only_links=true ;;
@@ -635,6 +784,7 @@ main() {
             --blueferry) with_blueferry=true ;;
             --calls)     with_calls=true ;;
             --airpods)   with_airpods=true ;;
+            --taildrop)  with_taildrop=true ;;
             -h|--help)   usage; exit 0 ;;
             *)           usage; die "opción desconocida: $arg" ;;
         esac
@@ -664,6 +814,7 @@ main() {
     $with_blueferry && install_blueferry
     $with_calls && "$DOTFILES/blueferry/install.sh"
     $with_airpods && install_airpods
+    $with_taildrop && install_taildrop
 
     echo
     check

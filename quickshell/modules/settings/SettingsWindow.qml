@@ -51,6 +51,7 @@ AppWindow {
         network: networkPage,
         battery: batteryPage,
         iphone: phonePage,
+        taildrop: taildropPage,
         notifications: notificationsPage,
         sound: soundPage,
         appearance: appearancePage,
@@ -238,6 +239,7 @@ AppWindow {
     Component { id: networkPage; NetworkPage {} }
     Component { id: batteryPage; BatteryPage {} }
     Component { id: phonePage; PhonePage {} }
+    Component { id: taildropPage; TaildropPage {} }
     Component { id: notificationsPage; NotificationsPage {} }
     Component { id: soundPage; SoundPage {} }
     Component { id: appearancePage; AppearancePage {} }
