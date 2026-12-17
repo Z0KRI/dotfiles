@@ -12,7 +12,9 @@ Surface {
     readonly property Metrics ui: Theme.metrics(Screen.width)
 
     property string icon: ""
-    property int iconSize: root.ui.px(20)
+    // Por defecto, proporcional al botón (~40 % del círculo, como macOS). El
+    // de "regresar" de las páginas pasa el suyo.
+    property int iconSize: Math.round(root.width * 0.4)
     property bool active: false
 
     signal clicked()

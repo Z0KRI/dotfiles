@@ -27,14 +27,19 @@ import qs.domain.settings
 FrameDrawer {
     id: root
 
-    padding: root.ui.px(14)
+    padding: root.ui.px(16)
     // Arriba ya está el aire de la pestaña: el contenido empieza justo debajo.
-    topPadding: root.ui.px(6)
-    panelWidth: root.ui.px(340)
+    topPadding: root.ui.px(8)
+    panelWidth: root.ui.px(372)
 
     // ── Medidas de la cuadrícula ────────────────────────────
-    readonly property int cellGap: root.ui.px(10)
-    readonly property int cellHeight: root.ui.px(60)
+    // Con las proporciones del de macOS Tahoe: una celda mide de alto casi la
+    // mitad de su ancho (72 contra 164), y los botones redondos de acceso
+    // rápido miden lo mismo que una fila. Las píldoras, tarjetas y botones
+    // sacan sus círculos e íconos de este alto, así que para afinar todo el
+    // panel basta con mover estos números.
+    readonly property int cellGap: root.ui.px(12)
+    readonly property int cellHeight: root.ui.px(72)
     readonly property int fullWidth: root.panelWidth - root.padding * 2
     readonly property int halfWidth: (root.fullWidth - root.cellGap) / 2
     readonly property int tallHeight: root.cellHeight * 2 + root.cellGap
@@ -143,7 +148,7 @@ FrameDrawer {
         readonly property Metrics ui: Theme.metrics(Screen.width)
 
         color: Theme.glass.content
-        font.pixelSize: ui.font.small + 1
+        font.pixelSize: ui.font.small + 2
         font.weight: Font.DemiBold
     }
 
@@ -232,7 +237,7 @@ FrameDrawer {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    height: root.ui.px(18)
+                    height: root.ui.px(22)
                     value: Microphone.shownVolume
                     leadingIcon: Microphone.silent ? Theme.systemIcons.micOff : Theme.systemIcons.mic
                     onMoved: value => Microphone.setVolume(value)
@@ -254,23 +259,31 @@ FrameDrawer {
                     spacing: root.cellGap
 
                     ControlButton {
+                        width: root.cellHeight
+                        height: root.cellHeight
                         icon: Theme.systemIcons.darkMode
                         active: Appearance.dark
                         onClicked: Appearance.toggle()
                     }
 
                     ControlButton {
+                        width: root.cellHeight
+                        height: root.cellHeight
                         icon: Theme.systemIcons.stayAwake
                         active: StayAwake.active
                         onClicked: StayAwake.toggle()
                     }
 
                     ControlButton {
+                        width: root.cellHeight
+                        height: root.cellHeight
                         icon: Theme.systemIcons.screenshot
                         onClicked: root.run(() => QuickActions.screenshot())
                     }
 
                     ControlButton {
+                        width: root.cellHeight
+                        height: root.cellHeight
                         icon: Theme.systemIcons.colorPicker
                         onClicked: root.run(() => QuickActions.pickColor())
                     }
@@ -291,7 +304,7 @@ FrameDrawer {
         // Pantalla
         ControlTile {
             width: root.fullWidth
-            height: root.ui.px(68)
+            height: root.ui.px(78)
 
             TileTitle {
                 anchors.top: parent.top
@@ -303,7 +316,7 @@ FrameDrawer {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: root.ui.px(22)
+                height: root.ui.px(26)
                 value: Brightness.value
                 leadingIcon: Theme.systemIcons.sunDim
                 trailingIcon: Theme.systemIcons.sun
@@ -314,7 +327,7 @@ FrameDrawer {
         // Sonido
         ControlTile {
             width: root.fullWidth
-            height: root.ui.px(72)
+            height: root.ui.px(82)
 
             TileTitle {
                 anchors.top: parent.top
@@ -326,7 +339,7 @@ FrameDrawer {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: root.ui.px(26)
+                height: root.ui.px(30)
                 value: Audio.muted ? 0 : Audio.volume
                 leadingIcon: Theme.systemIcons.volume.low
                 trailingIcon: Theme.systemIcons.volume.high

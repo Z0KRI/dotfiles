@@ -41,10 +41,10 @@ Surface {
     Rectangle {
         anchors.top: parent.top
         anchors.left: parent.left
-        anchors.margins: root.ui.px(14)
-        width: root.ui.px(40)
-        height: root.ui.px(40)
-        radius: root.ui.px(20)
+        anchors.margins: root.ui.px(16)
+        width: root.ui.px(44)
+        height: root.ui.px(44)
+        radius: width / 2
         color: root.active ? Theme.glass.controlOn : Theme.glass.control
 
         Behavior on color {
@@ -54,7 +54,7 @@ Surface {
         Icon {
             anchors.centerIn: parent
             icon: root.icon
-            size: root.ui.px(18)
+            size: Math.round(parent.width * 0.55)
             color: root.active ? Theme.colors.accent : Theme.glass.content
         }
     }
@@ -63,7 +63,7 @@ Surface {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.margins: root.ui.px(14)
+        anchors.margins: root.ui.px(16)
 
         Label {
             width: parent.width
