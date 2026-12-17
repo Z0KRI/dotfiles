@@ -216,6 +216,43 @@ tailscale_settle() {
     done
 }
 
+# ¿Está tailscaled corriendo y con su socket abierto? Se le dan hasta 15 s:
+# justo después de arrancar, el servicio ya está "activo" pero el socket
+# todavía no existe, y cualquier `tailscale …` falla con "no such file".
+tailscale_daemon_up() {
+    local i
+    for i in $(seq 15); do
+        if systemctl is-active --quiet tailscaled.service \
+            && [[ -S /run/tailscale/tailscaled.sock ]]; then
+            return 0
+        fi
+        sleep 1
+    done
+    return 1
+}
+
+# El kernel que corre ya no tiene sus módulos en disco: pacman actualizó el
+# kernel (con el -Syu de este mismo script, por ejemplo) y falta reiniciar.
+# Mientras tanto no se puede cargar ningún módulo nuevo, como `tun`, que es
+# la interfaz de red que crea tailscaled.
+kernel_needs_reboot() {
+    [[ ! -d "/usr/lib/modules/$(uname -r)" ]]
+}
+
+# Por qué no arrancó tailscaled, en palabras.
+tailscale_daemon_why() {
+    if kernel_needs_reboot; then
+        warn "se actualizó el kernel y el que corre ($(uname -r)) ya no tiene sus módulos:"
+        warn "tailscaled no puede crear su interfaz de red (tun). Reinicia y vuelve a correr:"
+        warn "    ./install.sh --taildrop"
+        return
+    fi
+    warn "tailscaled no arrancó. Lo último que dijo:"
+    sudo journalctl -u tailscaled.service -b -n 15 --no-pager -o cat 2>/dev/null \
+        | sed 's/^/       /' || true
+    warn "cuando lo arregles, vuelve a correr: ./install.sh --taildrop"
+}
+
 # El estado en palabras, con lo que hay que hacer. Vacío = conectado.
 tailscale_state_problem() {
     case "$1" in
@@ -475,17 +512,30 @@ install_taildrop() {
         ok "tailscale y python-nautilus"
     fi
 
-    if systemctl is-enabled --quiet tailscaled.service 2>/dev/null; then
-        ok "tailscaled.service"
-    else
-        sudo systemctl enable --now tailscaled.service && ok "tailscaled.service habilitado"
+    # El servicio de usuario se deja listo pase lo que pase: si tailscaled
+    # todavía no anda (falta reiniciar, falta iniciar sesión), `file get
+    # --loop` reintenta solo y empieza a recibir en cuanto pueda.
+    taildrop_user_service
+
+    # Habilitado no es lo mismo que corriendo: `enable --now` puede salir
+    # bien y el demonio caerse un segundo después. Se arranca si hace falta
+    # y se ESPERA a que abra su socket antes de pedirle nada.
+    if ! systemctl is-enabled --quiet tailscaled.service 2>/dev/null; then
+        sudo systemctl enable --now tailscaled.service || true
+    elif ! systemctl is-active --quiet tailscaled.service; then
+        sudo systemctl restart tailscaled.service || true
+    elif tailscale_stale; then
+        # Tras actualizar Tailscale, el demonio sigue con el binario viejo
+        # hasta que se reinicia.
+        sudo systemctl restart tailscaled.service || true
+        ok "tailscaled reiniciado: tenía la versión vieja"
     fi
 
-    # Tras actualizar Tailscale, el demonio sigue con el binario viejo hasta
-    # que se reinicia.
-    if tailscale_stale; then
-        sudo systemctl restart tailscaled.service && ok "tailscaled reiniciado: tenía la versión vieja"
-        tailscale_settle
+    if tailscale_daemon_up; then
+        ok "tailscaled corriendo"
+    else
+        tailscale_daemon_why
+        return 0
     fi
 
     # Sin esto, recibir y mandar piden sudo, y el servicio de usuario no puede.
@@ -498,22 +548,38 @@ install_taildrop() {
     fi
 
     tailscale_settle
+    local state
+    state="$(tailscale_state)"
+
+    # Equipo nuevo: se entra a la tailnet aquí mismo. `tailscale up` imprime
+    # un enlace, lo abres en el navegador y espera hasta que inicies sesión.
+    # Solo si hay alguien en la terminal para hacerlo.
+    if [[ "$state" == NeedsLogin && -t 0 ]]; then
+        ok "Abre el enlace que sigue para meter este equipo a tu tailnet (Ctrl+C para salir y hacerlo después con: tailscale up):"
+        if tailscale up; then
+            tailscale_settle
+            state="$(tailscale_state)"
+        fi
+    fi
+
     local problem
-    problem="$(tailscale_state_problem "$(tailscale_state)")"
+    problem="$(tailscale_state_problem "$state")"
     if [[ -z "$problem" ]]; then
         ok "conectado a tu tailnet"
     else
         warn "$problem"
     fi
 
+    ok "Para que salga en el clic derecho, cierra Nautilus del todo: nautilus -q"
+}
+
+taildrop_user_service() {
     systemctl --user daemon-reload
     if systemctl --user is-enabled --quiet taildrop.service 2>/dev/null; then
         systemctl --user restart taildrop.service && ok "taildrop.service (reiniciado)"
     else
         systemctl --user enable --now taildrop.service && ok "taildrop.service habilitado: recibes en Descargas"
     fi
-
-    ok "Para que salga en el clic derecho, cierra Nautilus del todo: nautilus -q"
 }
 
 # ¿Ya está el DeviceID de Apple, activo (sin comentar)?
@@ -731,7 +797,11 @@ check() {
     if command -v tailscale >/dev/null; then
         ok "Tailscale $(tailscale version 2>/dev/null | head -n1 || true)"
         if ! systemctl is-active --quiet tailscaled.service 2>/dev/null; then
-            warn "tailscaled no está corriendo: sudo systemctl enable --now tailscaled"
+            if kernel_needs_reboot; then
+                warn "tailscaled no corre: se actualizó el kernel y falta reiniciar"
+            else
+                warn "tailscaled no está corriendo: sudo systemctl enable --now tailscaled"
+            fi
             problems=$((problems + 1))
         elif tailscale_stale; then
             warn "tailscaled sigue con la versión vieja: sudo systemctl restart tailscaled"
@@ -741,8 +811,10 @@ check() {
             warn "Taildrop necesita: sudo tailscale set --operator=$USER"
             problems=$((problems + 1))
         fi
-        local ts_problem
-        ts_problem="$(tailscale_state_problem "$(tailscale_state)")"
+        local ts_problem=""
+        if systemctl is-active --quiet tailscaled.service 2>/dev/null; then
+            ts_problem="$(tailscale_state_problem "$(tailscale_state)")"
+        fi
         if [[ -n "$ts_problem" ]]; then
             warn "$ts_problem"
             problems=$((problems + 1))
