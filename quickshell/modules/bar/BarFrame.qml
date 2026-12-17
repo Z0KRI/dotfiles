@@ -117,7 +117,7 @@ FrameWindow {
     rightPanelOpen: root.drawer === "control" || root.drawer === "clock"
 
     // El vidrio del cajón: en vivo con hyprglass, o sobre una foto.
-    liveGlass: Glass.live
+    liveGlass: Glass.live && !Theme.glass.glassPreferPhoto
     sidePanelOpen: root.drawer === "system"
 
     // Lo que mide cada uno lo dice su contenido.

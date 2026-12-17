@@ -164,7 +164,10 @@ Singleton {
         // Con hyprglass (vidrio en vivo del compositor) el negro de la
         // orilla no baja tanto: Hyprland solo pone vidrio donde la capa
         // tiene algo visible (mask_threshold en hypr/theme/config/glass.lua).
-        readonly property real glassLiveEdgeAlpha: 0.25
+        readonly property real glassLiveEdgeAlpha: 0.12
+        // Con hyprglass cargado, usar de todos modos la versión con foto
+        // (lupa incluida, pero sin movimiento).
+        readonly property bool glassPreferPhoto: false
 
         // Rojo de aviso o de "borrar", sobre el negro: más suave que el de la
         // isla (#ff453a) porque aquí compite con fondos y texto blanco, no

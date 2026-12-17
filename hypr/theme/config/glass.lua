@@ -39,19 +39,34 @@ hg.config({
     layers = { enabled = true },
 })
 
--- El vidrio de la shell: refracción y lente, sin brillos. Nada de filos
--- blancos (fresnel, specular, bevel en 0) ni tinte: el oscuro lo pone la
--- propia shell con su degradado de negro.
+-- El vidrio de la shell. Afinado para verse como la versión con foto de la
+-- shell (shaders/liquidglass.frag), pero en vivo:
+--   - Canto de lente (edge_height): la orilla es una pared de vidrio convexa
+--     de 30 px de alto y 28 de ancho que dobla lo de atrás, como el labio de
+--     la píldora de iOS. Más limpio en la esquina que el canto suave.
+--   - Poco desenfoque, para que lo de atrás se lea.
+--   - Colores vivos: el tema oscuro de hyprglass los apaga (brillo 0.82,
+--     saturación 0.8, adaptive_dim 0.4); aquí van como la versión con foto.
+--   - Sin brillos ni tinte (fresnel, specular, bevel, tint en 0): nada de
+--     filos blancos; el oscuro lo pone la shell con su degradado de negro.
 hg.preset("z0", {
     inherits = "clear",
-    blur_strength = 1.2,
-    refraction_strength = 0.9,
-    lens_distortion = 0.7,
-    chromatic_aberration = 0.6,
+    blur_strength = 0.5,
+    refraction_strength = 1.2,
+    chromatic_aberration = 0.5,
+    edge_height = 30,
+    edge_thickness_px = 28,
     fresnel_strength = 0.0,
     specular_strength = 0.0,
     bevel_strength = 0.0,
     tint_color = 0x00000000,
+    dark = {
+        brightness = 1.0,
+        contrast = 1.0,
+        saturation = 1.35,
+        vibrancy = 0.2,
+        adaptive_dim = 0.0,
+    },
 })
 
 -- El marco. Es una sola capa: la franja, las pestañas y los cajones. Todo
