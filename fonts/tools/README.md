@@ -47,5 +47,7 @@ cambias la fuente base, habría que recalcular ese ajuste.
 
 ## Siri y Atajos
 
-No tienen un SF Symbol propio. En el manifest van con sustitutos
-(`mic.circle.fill` y `command.square.fill`); cámbialos por el `sf` que quieras.
+No tienen un SF Symbol propio. No van en el manifest: reutilizan glifos que ya
+están en la fuente (`sparkles` para Siri, `command` para Atajos), apuntados
+desde `Theme.qml` (`siri`, `shortcuts`). Si quieres otros, añádelos al manifest
+como cualquier icono.

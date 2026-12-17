@@ -564,17 +564,16 @@ Singleton {
         readonly property string resolution: "\ue933"          // SF: aspectratio
         readonly property string vrr: "\ue934"          // SF: bolt
 
-        // Añadidos a la fuente desde el .fig de SF Symbols (U+E96E..E974).
-        // Siri y atajos no tienen un SF Symbol propio: estos son provisionales
-        // (mic.circle.fill y command.square.fill) y se pueden cambiar por
-        // cualquiera de los 2459 del .fig.
+        // Añadidos a la fuente desde el .fig de SF Symbols (U+E96E..E972).
         readonly property string airplaneMode: "\ue96e"       // SF: airplane
         readonly property string focus: "\ue96f"              // SF: moon.fill (Concentración)
         readonly property string home: "\ue970"               // SF: house.fill
         readonly property string voiceMemo: "\ue971"          // SF: waveform
         readonly property string vpn: "\ue972"                // SF: lock.shield.fill
-        readonly property string siri: "\ue973"               // SF: mic.circle.fill (provisional)
-        readonly property string shortcuts: "\ue974"          // SF: command.square.fill (provisional)
+        // Siri y atajos no tienen un SF Symbol propio: reutilizan glifos que ya
+        // están en la fuente (sparkles y command).
+        readonly property string siri: "\ue942"               // SF: sparkles
+        readonly property string shortcuts: "\ue936"          // SF: command
 
         readonly property var airpods: ({
             off: "\ue940",  // SF: circle.slash
