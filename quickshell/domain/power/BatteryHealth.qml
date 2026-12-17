@@ -24,6 +24,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import qs.core.theme
 import qs.data.power
 import qs.data.system
 
@@ -121,6 +122,37 @@ Singleton {
         else if (BatteryInfoRepository.profile === "power-saver")
             BatteryInfoRepository.setProfile("balanced");
     }
+
+    // ── Modo de energía (el menú de la batería) ─────────────
+    //
+    // Como el "Modo de energía" de las MacBook Pro: Bajo consumo, Automático
+    // y Alto rendimiento. Son los perfiles de power-profiles-daemon; Alto
+    // rendimiento solo si este equipo lo tiene.
+    readonly property var energyModes: [
+        { value: "power-saver", label: "Bajo consumo", icon: Theme.systemIcons.batteryLevel.low },
+        { value: "balanced", label: "Automático", icon: Theme.systemIcons.cpu },
+        { value: "performance", label: "Alto rendimiento", icon: Theme.systemIcons.vrr }
+    ].filter(mode => BatteryInfoRepository.profiles.indexOf(mode.value) >= 0)
+
+    readonly property string energyMode: BatteryInfoRepository.profile
+
+    // Ya se le preguntó al equipo (para no decir "falta" antes de saber).
+    readonly property bool infoLoaded: BatteryInfoRepository.loaded
+
+    // Elegirlo en el menú es decidir "desde ahora": Bajo consumo queda como
+    // "Siempre" en Ajustes, y los otros dos lo apagan ("Nunca"). Así el
+    // cargador no te lo cambia por detrás.
+    function setEnergyMode(mode: string): void {
+        if (mode === "power-saver") {
+            root.setLowPowerMode("always");
+            return;
+        }
+        PreferencesRepository.lowPowerMode = "never";
+        BatteryInfoRepository.setProfile(mode);
+    }
+
+    // De dónde viene la energía, como lo dice macOS.
+    readonly property string powerSource: Battery.plugged ? "Adaptador de corriente" : "Batería"
 
     // Conectar o quitar el cargador: la regla se vuelve a aplicar. Solo en
     // ese momento, para no pelear con quien cambie el modo por otro lado.

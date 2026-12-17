@@ -5,7 +5,7 @@
 //   pestaña izquierda   logo de Arch (menú del sistema) · app activa
 //   pestaña derecha     batería · Wi-Fi · Spotlight · Centro de control · reloj ·
 //                       notificaciones
-//   cajón derecho       Centro de control o calendario, desde la pestaña
+//   cajón derecho       Centro de control, calendario o batería, desde la pestaña
 //   cajón izquierdo     menú del sistema, desde el borde, a media pantalla
 //   panel lateral       notificaciones: el borde derecho, de arriba abajo
 //   arriba al centro    la zona para soltar archivos de Taildrop (abre la isla)
@@ -48,7 +48,7 @@ FrameWindow {
 
     // ── Los cajones ───────────────────────────────────────────────────
     //
-    // Uno a la vez: "", "system", "control" o "clock". Abrir otro cierra el
+    // Uno a la vez: "", "system", "control", "clock" o "battery". Abrir otro cierra el
     // que estaba; si los dos son de la derecha, el cajón no se cierra: cambia
     // de forma hacia el nuevo.
     property string drawer: ""
@@ -95,10 +95,15 @@ FrameWindow {
         root.drawer = "control";
     }
 
-    // El Centro de control y el calendario salen del mismo lado que las
-    // notificaciones, y la pestaña se disuelve en el panel: uno a la vez.
+    // Los de la derecha: salen de la pestaña, del mismo lado que las
+    // notificaciones.
+    readonly property var rightDrawers: ["control", "clock", "battery"]
+    readonly property bool rightDrawerOpen: root.rightDrawers.indexOf(root.drawer) >= 0
+
+    // El Centro de control, el calendario y la batería salen del mismo lado
+    // que las notificaciones, y la pestaña se disuelve en el panel: uno a la vez.
     onDrawerChanged: {
-        if (root.drawer === "control" || root.drawer === "clock") {
+        if (root.rightDrawerOpen) {
             root.rightShown = root.drawer;
             if (NotificationCenter.isOpenOn(root.screen.name))
                 NotificationCenter.close();
@@ -108,13 +113,13 @@ FrameWindow {
     notificationsOpen: NotificationCenter.isOpenOn(root.screen.name)
 
     onNotificationsOpenChanged: {
-        if (root.notificationsOpen && (root.drawer === "control" || root.drawer === "clock"))
+        if (root.notificationsOpen && root.rightDrawerOpen)
             root.drawer = "";
     }
 
     onDismissed: root.drawer = ""
 
-    rightPanelOpen: root.drawer === "control" || root.drawer === "clock"
+    rightPanelOpen: root.rightDrawerOpen
 
     // El vidrio del cajón: en vivo con hyprglass, o sobre una foto.
     liveGlass: Glass.live && !Theme.glass.glassPreferPhoto
@@ -172,11 +177,13 @@ FrameWindow {
     rightTab: Row {
         spacing: root.ui.glass.padding
 
-        // Batería: solo en una computadora que tenga (ver BarStatus).
-        // Informa y ya; no abre nada.
+        // Batería: solo en una computadora que tenga (ver BarStatus). Al
+        // tocarla, su menú: fuente de energía, modo de energía, apps que
+        // gastan mucho y Ajustes de batería, como en macOS.
         BarItem {
             visible: BarStatus.showBattery
-            interactive: false
+            active: root.drawer === "battery"
+            onClicked: root.toggle("battery")
 
             Label {
                 visible: BarStatus.showBatteryPercent
@@ -284,7 +291,7 @@ FrameWindow {
         id: rightLoader
 
         active: root.rightPanelPresent && root.rightShown !== ""
-        sourceComponent: root.rightShown === "clock" ? clockMenu : controlCenter
+        sourceComponent: ({ clock: clockMenu, battery: batteryMenu })[root.rightShown] ?? controlCenter
     }
 
     sidePanel: Loader {
@@ -357,6 +364,15 @@ FrameWindow {
 
         ClockMenu {
             open: root.drawer === "clock"
+            onCloseRequested: root.drawer = ""
+        }
+    }
+
+    Component {
+        id: batteryMenu
+
+        BatteryMenu {
+            open: root.drawer === "battery"
             onCloseRequested: root.drawer = ""
         }
     }

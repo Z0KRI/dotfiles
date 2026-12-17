@@ -44,6 +44,10 @@ Singleton {
     // "power-saver", "balanced", "performance", o "" sin power-profiles-daemon.
     property string profile: ""
 
+    // Los modos que este equipo tiene. "performance" no está en todos: el
+    // procesador tiene que poder ir más rápido que lo normal.
+    property var profiles: []
+
     property bool applying: false
     property string lastError: ""
 
@@ -134,6 +138,9 @@ Singleton {
         "  done",
         "fi",
         "p=$(powerprofilesctl get 2>/dev/null) && printf 'profile\\t%s\\n' \"$p\"",
+        // `powerprofilesctl list` pone cada modo como "  balanced:" (o
+        // "* balanced:" el actual); lo demás son detalles de cada uno.
+        "powerprofilesctl list 2>/dev/null | sed -n 's/^[* ] *\\([a-z-]*\\):$/available\\t\\1/p'",
         "exit 0"
     ].join("\n")
 
@@ -141,6 +148,7 @@ Singleton {
         const batteries = [];
         const history = [];
         let profile = "";
+        const profiles = [];
         let current = null;
 
         for (const line of text.split("\n")) {
@@ -157,6 +165,8 @@ Singleton {
                     history.push({ t: t, level: level, charging: rest[2] === "charging" || rest[2] === "fully-charged" });
             } else if (key === "profile") {
                 profile = value;
+            } else if (key === "available") {
+                profiles.push(value);
             } else if (current && key !== "") {
                 current.values[key] = value;
             }
@@ -165,6 +175,8 @@ Singleton {
         root.batteries = batteries.map(root.toBattery);
         root.history = history.sort((a, b) => a.t - b.t);
         root.profile = profile;
+        // Un powerprofilesctl viejo, sin `list`: al menos los dos de siempre.
+        root.profiles = profiles.length > 0 ? profiles : (profile !== "" ? ["power-saver", "balanced"] : []);
         root.loaded = true;
     }
 
