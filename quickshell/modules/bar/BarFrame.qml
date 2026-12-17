@@ -226,7 +226,10 @@ FrameWindow {
             }
         }
 
+        // Spotlight. Se puede ocultar en Ajustes › Barra de menús (el atajo
+        // sigue funcionando).
         BarItem {
+            visible: BarVisibility.showSpotlight
             active: LauncherControl.shown
             onClicked: LauncherControl.toggle()
 
@@ -254,6 +257,7 @@ FrameWindow {
 
         // Reloj: fecha corta y hora. Al hacer clic, calendario.
         BarItem {
+            visible: BarVisibility.showClock
             active: root.drawer === "clock"
             onClicked: root.toggle("clock")
 
@@ -267,6 +271,7 @@ FrameWindow {
         // Notificaciones. El punto azul: llegó algo desde la última vez que
         // abriste el panel.
         BarItem {
+            visible: BarVisibility.showNotifications
             active: root.notificationsOpen
             onClicked: NotificationCenter.toggle(root.screen.name)
 

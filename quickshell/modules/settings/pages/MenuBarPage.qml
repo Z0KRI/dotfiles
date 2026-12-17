@@ -92,12 +92,43 @@ SettingsPage {
             checked: BarStatus.showBatteryPercent
             onToggled: BarStatus.setShowBatteryPercent(!BarStatus.showBatteryPercent)
         }
+
+        // Solo si esta computadora tiene tarjeta de Wi-Fi.
+        ToggleRow {
+            visible: BarStatus.hasWifi
+            title: "Mostrar el Wi-Fi"
+            subtitle: "El ícono del Wi-Fi. Abre la lista de redes."
+            checked: BarStatus.wifiEnabled
+            onToggled: BarStatus.setShowWifi(!BarStatus.wifiEnabled)
+        }
+
+        ToggleRow {
+            title: "Mostrar Spotlight"
+            subtitle: "La lupa de búsqueda. El atajo sigue funcionando aunque la ocultes."
+            checked: BarVisibility.showSpotlight
+            onToggled: BarVisibility.setShowSpotlight(!BarVisibility.showSpotlight)
+        }
+
+        ToggleRow {
+            title: "Mostrar las notificaciones"
+            subtitle: "La campana que abre el panel de notificaciones."
+            checked: BarVisibility.showNotifications
+            onToggled: BarVisibility.setShowNotifications(!BarVisibility.showNotifications)
+        }
     }
 
     SettingsGroup {
         header: "Reloj"
 
         ToggleRow {
+            title: "Mostrar el reloj"
+            subtitle: "La fecha y la hora, al final de la pestaña derecha."
+            checked: BarVisibility.showClock
+            onToggled: BarVisibility.setShowClock(!BarVisibility.showClock)
+        }
+
+        ToggleRow {
+            enabled: BarVisibility.showClock
             title: "Mostrar la fecha"
             checked: Clock.showDate
             onToggled: Clock.setShowDate(!Clock.showDate)

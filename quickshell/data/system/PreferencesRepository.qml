@@ -50,6 +50,10 @@ Singleton {
     property alias barShowBattery: adapter.barShowBattery
     property alias lowPowerMode: adapter.lowPowerMode
     property alias barShowBatteryPercent: adapter.barShowBatteryPercent
+    property alias barShowWifi: adapter.barShowWifi
+    property alias barShowSpotlight: adapter.barShowSpotlight
+    property alias barShowClock: adapter.barShowClock
+    property alias barShowNotifications: adapter.barShowNotifications
     property alias clockShowDate: adapter.clockShowDate
     property alias clock24h: adapter.clock24h
 
@@ -127,6 +131,10 @@ Singleton {
             // batería) o "adapter" (solo con el cargador). Ajustes › Batería.
             property string lowPowerMode: "never"
             property bool barShowBatteryPercent: true
+            property bool barShowWifi: true             // el ícono de Wi-Fi (si hay tarjeta)
+            property bool barShowSpotlight: true        // la lupa de Spotlight
+            property bool barShowClock: true            // la fecha y la hora
+            property bool barShowNotifications: true     // la campana
             property bool clockShowDate: true
             property bool clock24h: false
 

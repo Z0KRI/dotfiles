@@ -58,7 +58,16 @@ Singleton {
     // ── Wi-Fi ─────────────────────────────────────────────────────
 
     readonly property bool showWifi: WifiControl.available
+                                     && PreferencesRepository.barShowWifi
                                      && (WifiControl.powered || !WifiControl.wired)
+
+    // Hay tarjeta de Wi-Fi (aunque el ícono esté apagado en Ajustes).
+    readonly property bool hasWifi: WifiControl.available
+    readonly property bool wifiEnabled: PreferencesRepository.barShowWifi
+
+    function setShowWifi(on): void {
+        PreferencesRepository.barShowWifi = on;
+    }
 
     // La llave del ícono: "high", "medium", "low", "none" u "off"
     // (Theme.systemIcons.wifi).
