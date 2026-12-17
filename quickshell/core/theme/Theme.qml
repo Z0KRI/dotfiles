@@ -82,6 +82,10 @@ Singleton {
     readonly property QtObject font: QtObject {
         readonly property string icon: "lucide"
         readonly property string iconNerd: "JetBrainsMono Nerd Font Propo"
+        // Los SF Symbols de la barra, hechos fuente a partir de los SVG reales
+        // (fonts/sf-symbols.ttf). Fuente y no imagen para que salgan nítidos a
+        // cualquier resolución —en 1366×768 un PNG se veía borroso—. Ver sfIcons.
+        readonly property string sf: "SFShellSymbols"
         readonly property string ui: "Adwaita Sans"
         readonly property string mono: "JetBrainsMono Nerd Font"
         readonly property int small: 11
@@ -383,24 +387,24 @@ Singleton {
         return root.metrics(screens.length > 0 ? screens[0].width : 0);
     }
 
-    // SF Symbols reales (los de la barra, estilo macOS). No se pueden usar como
-    // fuente en Linux, así que van como imagen en assets/sf/; SfIcon los tiñe.
-    // Son PNG y no SVG a propósito: el motor SVG de Qt (qtsvg) dibuja mal los
-    // trazos compuestos de algunos símbolos (switch.2 salía deforme), así que
-    // se rasterizan a PNG blanco con fondo transparente. Ver SfIcon.qml. La
-    // batería NO está aquí: se dibuja con BatteryMeter, que se llena de verdad
-    // y cambia de color por estado.
+    // SF Symbols reales (los de la barra, estilo macOS), hechos FUENTE a partir
+    // de los SVG de Apple: fonts/sf-symbols.ttf, familia "SFShellSymbols". Se
+    // usan como cualquier glifo —Icon con font.family: Theme.font.sf— así que se
+    // tiñen con `color` y salen nítidos a cualquier resolución (un PNG se veía
+    // borroso en 1366×768). Cada símbolo es un carácter del área de uso privado.
+    // La batería NO está aquí: se dibuja con BatteryMeter, que se llena de
+    // verdad y cambia de color por estado.
     readonly property QtObject sfIcons: QtObject {
-        readonly property url wifi: Quickshell.shellPath("assets/sf/wifi.png")
-        readonly property url wifiSlash: Quickshell.shellPath("assets/sf/wifi.slash.png")
-        readonly property url search: Quickshell.shellPath("assets/sf/magnifyingglass.png")
-        readonly property url controlCenter: Quickshell.shellPath("assets/sf/switch.2.png")
-        readonly property url bell: Quickshell.shellPath("assets/sf/bell.png")
+        readonly property string wifi: "\ue900"
+        readonly property string wifiSlash: "\ue901"
+        readonly property string search: "\ue902"
+        readonly property string controlCenter: "\ue903"
+        readonly property string bell: "\ue904"
     }
 
     // SF tiene un solo símbolo de Wi-Fi (no uno por barra de señal, como Lucide):
     // el wifi lleno cuando hay red, y el tachado cuando el radio está apagado.
-    function sfWifiIcon(level: string): url {
+    function sfWifiIcon(level: string): string {
         return level === "off" ? root.sfIcons.wifiSlash : root.sfIcons.wifi;
     }
 
