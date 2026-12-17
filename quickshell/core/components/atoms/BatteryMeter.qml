@@ -61,21 +61,25 @@ Item {
         // Invertida, el cuerpo es el hueco oscuro dentro de la cápsula.
         color: root.inverted ? root.surface : Qt.rgba(root.tint.r, root.tint.g, root.tint.b, 0.3)
 
-        // Lo que queda de carga. Se recorta contra el cuerpo para que el
-        // redondeo de la izquierda sea el mismo; sin esto, un 4 % se ve como
-        // una pastilla suelta flotando dentro.
+        // Lo que queda de carga, PROPORCIONAL al nivel en todo el rango.
+        //
+        // Antes tenía un ancho mínimo igual a su alto (para que un 1 % se
+        // viera), pero en una barra chica ese mínimo equivalía a casi el 40 %:
+        // de 0 a 39 % la batería se veía igual. Ahora el mínimo es de 2 px y
+        // el redondeo se achica con el ancho (nunca más de la mitad), así que
+        // un 5 % es una rayita a la izquierda —como en iOS— y un 30 % se ve
+        // distinto de un 15 %.
         Rectangle {
             x: inset
             y: inset
             height: parent.height - inset * 2
-            radius: Math.round(height * 0.3)
+            radius: Math.min(Math.round(height * 0.3), width / 2)
 
             readonly property int inset: Math.max(1, Math.round(parent.height * 0.14))
 
-            // Nunca cero cuando hay algo: un 1 % tiene que verse.
             width: root.level <= 0
                 ? 0
-                : Math.max(height, Math.round((parent.width - inset * 2) * Math.min(1, root.level)))
+                : Math.max(2, Math.round((parent.width - inset * 2) * Math.min(1, root.level)))
 
             color: root.tint
 

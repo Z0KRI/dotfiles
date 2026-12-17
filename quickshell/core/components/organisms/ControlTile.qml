@@ -12,7 +12,7 @@ Surface {
     readonly property Metrics ui: Theme.metrics(Screen.width)
 
     default property alias content: holder.data
-    property int padding: root.ui.px(12)
+    property int padding: root.ui.px(14)
 
     radius: root.ui.glass.tileRadius
     color: Theme.glass.tile

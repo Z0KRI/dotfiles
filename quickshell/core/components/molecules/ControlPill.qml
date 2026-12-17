@@ -42,10 +42,12 @@ Surface {
     Rectangle {
         id: circle
 
+        // Un poco más de la mitad del alto, con el mismo aire a la izquierda
+        // que arriba y abajo: así queda en macOS.
         anchors.left: parent.left
-        anchors.leftMargin: root.ui.px(10)
+        anchors.leftMargin: Math.round((root.height - width) / 2)
         anchors.verticalCenter: parent.verticalCenter
-        width: root.height - root.ui.px(20)
+        width: Math.round(root.height * 0.56)
         height: width
         radius: width / 2
         color: root.active ? Theme.glass.controlOn : Theme.glass.control
@@ -66,7 +68,8 @@ Surface {
         Icon {
             anchors.centerIn: parent
             icon: root.icon
-            size: root.ui.px(17)
+            // El ícono ocupa algo más de la mitad del círculo, como en macOS.
+            size: Math.round(circle.width * 0.55)
             color: root.active ? Theme.colors.accent : Theme.glass.content
         }
 
@@ -85,7 +88,7 @@ Surface {
         anchors.left: circle.right
         anchors.leftMargin: root.ui.px(10)
         anchors.right: parent.right
-        anchors.rightMargin: root.ui.px(14)
+        anchors.rightMargin: root.ui.px(10)
         anchors.top: parent.top
         anchors.bottom: parent.bottom
 
@@ -98,7 +101,7 @@ Surface {
                 width: parent.width
                 text: root.title
                 color: Theme.glass.content
-                font.pixelSize: root.ui.font.normal
+                font.pixelSize: root.ui.font.small + 2
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
@@ -109,6 +112,10 @@ Surface {
                 text: root.subtitle
                 color: Theme.glass.contentMuted
                 font.pixelSize: root.ui.font.small
+                // Un nombre largo (la red, los audífonos) pasa a una segunda
+                // línea antes de cortarse, como en macOS.
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
                 elide: Text.ElideRight
             }
         }

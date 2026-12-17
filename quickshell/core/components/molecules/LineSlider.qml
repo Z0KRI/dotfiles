@@ -38,7 +38,7 @@ Item {
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         icon: root.leadingIcon
-        size: root.ui.px(13)
+        size: root.ui.px(16)
         color: Theme.glass.content
     }
 
@@ -61,7 +61,7 @@ Item {
         Icon {
             anchors.centerIn: parent
             icon: root.actionIcon
-            size: root.ui.px(13)
+            size: root.ui.px(16)
             color: Theme.glass.content
         }
 
@@ -80,19 +80,19 @@ Item {
 
         visible: root.trailingIcon !== ""
         anchors.right: action.visible ? action.left : parent.right
-        anchors.rightMargin: action.visible ? root.ui.px(10) : 0
+        anchors.rightMargin: action.visible ? root.ui.px(12) : 0
         anchors.verticalCenter: parent.verticalCenter
         icon: root.trailingIcon
-        size: root.ui.px(17)
+        size: root.ui.px(19)
         color: Theme.glass.content
     }
 
     // Zona de la pista; también es la que recibe el mouse.
     Item {
         anchors.left: leading.visible ? leading.right : parent.left
-        anchors.leftMargin: leading.visible ? root.ui.px(10) : 0
+        anchors.leftMargin: leading.visible ? root.ui.px(12) : 0
         anchors.right: trailing.visible ? trailing.left : (action.visible ? action.left : parent.right)
-        anchors.rightMargin: (trailing.visible || action.visible) ? root.ui.px(10) : 0
+        anchors.rightMargin: (trailing.visible || action.visible) ? root.ui.px(12) : 0
         anchors.top: parent.top
         anchors.bottom: parent.bottom
 

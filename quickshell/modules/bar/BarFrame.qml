@@ -126,6 +126,11 @@ FrameWindow {
     // Íconos y texto sobre el negro: blancos en ambos modos.
     readonly property color iconColor: Theme.glass.content
     readonly property int iconSize: root.ui.px(14)
+    // Los íconos de estado se miden con la LETRA (text), no con px: así crecen
+    // y se encogen con el mismo factor que el porcentaje y la batería dibujada
+    // (que también va por letra). Con px, en una laptop de 1366 las cajas se
+    // encogen más que el texto y los íconos quedaban chicos junto a la batería.
+    readonly property int sfIconSize: root.ui.text(16)
     readonly property int textSize: root.ui.glass.barText
 
     // ── Pestaña izquierda ─────────────────────────────────────────────
@@ -178,12 +183,14 @@ FrameWindow {
                 font.pixelSize: root.textSize
             }
 
-            Icon {
+            // Batería DIBUJADA (la misma de la isla), no un glifo: se llena de
+            // verdad y cambia de color por estado (verde cargando, ámbar con
+            // poca, rojo al límite). Como macOS.
+            BatteryMeter {
                 anchors.verticalCenter: parent.verticalCenter
-                icon: Theme.batteryIcon(BarStatus.batteryLevel, BarStatus.batteryCharging)
-                size: root.iconSize
-                color: BarStatus.batteryCritical ? Theme.colors.error : root.iconColor
-                font.family: Theme.font.icon
+                level: BarStatus.batteryLevel
+                tint: Theme.batteryTint(BarStatus.batteryLevel, BarStatus.batteryCharging, false)
+                fontSize: root.textSize
             }
         }
 
@@ -195,7 +202,7 @@ FrameWindow {
 
             Icon {
                 icon: Theme.systemIcons.wifi[BarStatus.wifiLevel]
-                size: root.iconSize
+                size: root.sfIconSize
                 color: root.iconColor
                 font.family: Theme.font.icon
             }
@@ -207,7 +214,7 @@ FrameWindow {
 
             Icon {
                 icon: Theme.systemIcons.search
-                size: root.iconSize
+                size: root.sfIconSize
                 color: root.iconColor
                 font.family: Theme.font.icon
             }
@@ -221,7 +228,7 @@ FrameWindow {
 
             Icon {
                 icon: Theme.systemIcons.controlCenter
-                size: root.iconSize
+                size: root.sfIconSize
                 color: root.iconColor
                 font.family: Theme.font.icon
             }
@@ -247,7 +254,7 @@ FrameWindow {
 
             Icon {
                 icon: Theme.systemIcons.bell
-                size: root.iconSize
+                size: root.sfIconSize
                 color: root.iconColor
                 font.family: Theme.font.icon
 

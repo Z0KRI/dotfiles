@@ -16,13 +16,14 @@ Singleton {
     readonly property bool muted: AudioRepository.muted
     readonly property int percent: Math.round(AudioRepository.volume * 100)
 
-    // Glifos de tu Nerd Font (rango Font Awesome, igual que tu "\uf002").
+    // Glifos de SF Symbols (Theme.systemIcons.volume), para dibujar con
+    // Theme.font.icon como el resto de la shell.
     readonly property string icon: {
         if (root.muted || root.percent === 0)
-            return "\uf026"
+            return Theme.systemIcons.volume.muted
         if (root.percent < 50)
-            return "\uf027"
-        return "\uf028"
+            return Theme.systemIcons.volume.low
+        return Theme.systemIcons.volume.high
     }
 
     readonly property string label: root.muted

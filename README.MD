@@ -31,7 +31,7 @@ hace falta y se puede correr las veces que quieras. Lo que encuentra en
 | `~/.config/hypr` | `hypr/` |
 | `~/.config/quickshell` | `quickshell/` |
 | `~/.local/share/applications/quickshell-settings.desktop` | `applications/` |
-| `~/.local/share/fonts/dotfiles/lucide.ttf` | `fonts/` |
+| `~/.local/share/fonts/dotfiles/*.ttf` | `fonts/` |
 | `~/.config/systemd/user/taildrop.service` | `systemd/` |
 | `~/.local/share/nautilus-python/extensions/taildrop.py` | `nautilus/` |
 
@@ -82,8 +82,6 @@ quickshell/                      capas, como en S.I.R.A:
 blueferry/                       llamadas del iPhone: oFono + WirePlumber (opcional)
 applications/                    el .desktop de Ajustes
 fonts/                           Lucide (íconos de la shell)
-systemd/                         taildrop.service: recibe en Descargas lo que te mandas
-nautilus/                        clic derecho › Enviar con Tailscale (abre la isla)
 ```
 
 Regla de dependencias de la shell: `modules → domain → data`, y todos pueden

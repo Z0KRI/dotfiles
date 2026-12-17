@@ -133,9 +133,9 @@ IslandOccupant {
                 anchors.leftMargin: root.ui.px(11)
                 anchors.verticalCenter: parent.verticalCenter
 
-                text: "\uf095"
+                text: Theme.systemIcons.call.phone
                 color: Theme.island.callGreen
-                font.family: Theme.font.mono
+                font.family: Theme.font.icon
                 font.pixelSize: root.ui.text(15)
 
                 // Latido mientras suena, para que se note de reojo.
