@@ -77,11 +77,11 @@ quickshell/                      capas, como en S.I.R.A:
 ├── core/                        componentes (atoms → templates), tema y utilidades
 ├── data/                        lo único que habla con el sistema (Pipewire, BlueZ, hyprctl…)
 ├── domain/                      las reglas (qué se muestra, cuándo, cómo se guarda)
-└── modules/                     las features: bar, island, launcher, clipboard, mission, wallpaper, settings, capture, keys
+└── modules/                     las features: bar, island, launcher, clipboard, mission, wallpaper, settings, capture, keys, shortcuts
 
 blueferry/                       llamadas del iPhone: oFono + WirePlumber (opcional)
 applications/                    el .desktop de Ajustes
-fonts/                           Lucide (íconos de la shell)
+fonts/                           SF Symbols (íconos de la shell, SFShellSymbols)
 ```
 
 Regla de dependencias de la shell: `modules → domain → data`, y todos pueden
@@ -229,6 +229,8 @@ qs ipc call settings go wifi        # bluetooth, airpods, iphone, sound, about�
 qs ipc call capture region|screen|color
 qs ipc call brightness up|down      # un paso de 16, como macOS
 qs ipc call media playPause|next|previous
+qs ipc call shortcuts open|close|toggle   # la chuleta de atajos
+qs ipc call taildrop send "<rutas, una por línea>"|cancel|toggle
 ```
 
 Las preferencias de la shell (`preferences.json`, `usage.json`) se guardan en
@@ -359,14 +361,11 @@ su propia llave.
 
 - **Bloquear pantalla** (menú de Arch) usa `loginctl lock-session`, que necesita
   un bloqueador escuchando (hypridle + hyprlock). Aún no está configurado.
-- **No suspender** (Centro de control) inhibe la inactividad, pero sin un
-  demonio de inactividad todavía no hay nada que inhibir.
 - **Spotlight**: calculadora y secciones de Ajustes como resultados.
 - **Portapapeles**: cliphist no guarda cuándo se copió cada cosa, así que el
   panel no dice "hace 2 min" como el lienzo; solo el tipo.
-- **Liquid Glass**: Spotlight ya lo tiene (átomo `GlassSurface` + `hl.layer_rule`
-  con desenfoque). El marco (barra, menús, Centro de control) y la isla son
-  negros a propósito: son dos ventanas que se tocan, y con vidrio translúcido
-  se vería la unión. Para el marco de vidrio del lienzo habría que dibujar la
-  isla dentro del marco. La refracción de Apple (el vidrio que deforma lo de
-  atrás en los bordes) no está: necesita un shader.
+- **Liquid Glass**: el Centro de control y el portapapeles lo tienen. Con el
+  plugin hyprglass lo dibuja el compositor en vivo (`domain/desktop/Glass`);
+  sin él, la shell lo pinta con un shader sobre una foto de la pantalla tomada
+  al abrir (átomo `LiquidGlass`, `core/shaders/liquidglass.frag`). Falta llevarlo
+  a los demás cajones.
