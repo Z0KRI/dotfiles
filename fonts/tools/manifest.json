@@ -1,0 +1,9 @@
+[
+  { "cp": "E96E", "sf": "airplane",            "key": "airplaneMode" },
+  { "cp": "E96F", "sf": "moon.fill",           "key": "focus" },
+  { "cp": "E970", "sf": "house.fill",          "key": "home" },
+  { "cp": "E971", "sf": "waveform",            "key": "voiceMemo" },
+  { "cp": "E972", "sf": "lock.shield.fill",    "key": "vpn" },
+  { "cp": "E973", "sf": "mic.circle.fill",     "key": "siri" },
+  { "cp": "E974", "sf": "command.square.fill", "key": "shortcuts" }
+]
