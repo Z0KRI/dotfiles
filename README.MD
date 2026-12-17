@@ -30,7 +30,7 @@ hace falta y se puede correr las veces que quieras. Lo que encuentra en
 | `~/.config/hypr` | `hypr/` |
 | `~/.config/quickshell` | `quickshell/` |
 | `~/.local/share/applications/quickshell-settings.desktop` | `applications/` |
-| `~/.local/share/fonts/dotfiles/lucide.ttf` | `fonts/` |
+| `~/.local/share/fonts/dotfiles/*.ttf` | `fonts/` |
 
 Cada paquete de `install.sh` lleva al lado el archivo que lo usa. Si quitas algo
 de la config, quita su paquete.
@@ -78,7 +78,7 @@ quickshell/                      capas, como en S.I.R.A:
 
 blueferry/                       llamadas del iPhone: oFono + WirePlumber (opcional)
 applications/                    el .desktop de Ajustes
-fonts/                           Lucide (íconos de la shell)
+fonts/                           SF Symbols (íconos de la shell, sf-symbols.ttf) y Lucide
 ```
 
 Regla de dependencias de la shell: `modules → domain → data`, y todos pueden

@@ -197,10 +197,10 @@ FrameWindow {
             onClicked: root.toggleControl("wifi")
 
             Icon {
-                icon: Theme.sfWifiIcon(BarStatus.wifiLevel)
+                icon: Theme.systemIcons.wifi[BarStatus.wifiLevel]
                 size: root.sfIconSize
                 color: root.iconColor
-                font.family: Theme.font.sf
+                font.family: Theme.font.icon
             }
         }
 
@@ -209,10 +209,10 @@ FrameWindow {
             onClicked: LauncherControl.toggle()
 
             Icon {
-                icon: Theme.sfIcons.search
+                icon: Theme.systemIcons.search
                 size: root.sfIconSize
                 color: root.iconColor
-                font.family: Theme.font.sf
+                font.family: Theme.font.icon
             }
         }
 
@@ -223,10 +223,10 @@ FrameWindow {
             onClicked: root.toggleControl("home")
 
             Icon {
-                icon: Theme.sfIcons.controlCenter
+                icon: Theme.systemIcons.controlCenter
                 size: root.sfIconSize
                 color: root.iconColor
-                font.family: Theme.font.sf
+                font.family: Theme.font.icon
             }
         }
 
@@ -249,10 +249,10 @@ FrameWindow {
             onClicked: NotificationCenter.toggle(root.screen.name)
 
             Icon {
-                icon: Theme.sfIcons.bell
+                icon: Theme.systemIcons.bell
                 size: root.sfIconSize
                 color: root.iconColor
-                font.family: Theme.font.sf
+                font.family: Theme.font.icon
 
                 Rectangle {
                     x: parent.width - root.ui.px(3)
