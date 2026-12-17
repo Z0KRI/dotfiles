@@ -2,7 +2,9 @@
 //
 // Los SF Symbols NO se pueden usar como fuente en Linux: la SF Pro que Apple
 // deja descargar trae solo la tipografía de texto, no los símbolos (esos viven
-// en la app SF Symbols, solo de macOS). Así que van como SVG, en assets/sf/.
+// en la app SF Symbols, solo de macOS). Así que van como imagen, en assets/sf/.
+// Son PNG y no SVG porque el motor SVG de Qt dibuja mal algunos (switch.2 salía
+// deforme); rasterizados a PNG blanco con fondo transparente se ven perfectos.
 //
 // Son dibujos de una sola tinta. Aquí NO se usa su color: se toma solo su FORMA
 // como recorte (máscara) y se rellena con el color del tema. Por eso sirve de

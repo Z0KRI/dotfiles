@@ -124,6 +124,9 @@ FrameWindow {
     // Íconos y texto sobre el negro: blancos en ambos modos.
     readonly property color iconColor: Theme.glass.content
     readonly property int iconSize: root.ui.px(14)
+    // Los SF Symbols llenan su cuadro (un glifo deja aire dentro), así que van
+    // un poco mayores para pesar igual que el texto. Un solo número para afinar.
+    readonly property int sfIconSize: root.ui.px(16)
     readonly property int textSize: root.ui.glass.barText
 
     // ── Pestaña izquierda ─────────────────────────────────────────────
@@ -195,7 +198,7 @@ FrameWindow {
 
             SfIcon {
                 source: Theme.sfWifiIcon(BarStatus.wifiLevel)
-                size: root.iconSize
+                size: root.sfIconSize
                 color: root.iconColor
             }
         }
@@ -206,7 +209,7 @@ FrameWindow {
 
             SfIcon {
                 source: Theme.sfIcons.search
-                size: root.iconSize
+                size: root.sfIconSize
                 color: root.iconColor
             }
         }
@@ -219,7 +222,7 @@ FrameWindow {
 
             SfIcon {
                 source: Theme.sfIcons.controlCenter
-                size: root.iconSize
+                size: root.sfIconSize
                 color: root.iconColor
             }
         }
@@ -244,7 +247,7 @@ FrameWindow {
 
             SfIcon {
                 source: Theme.sfIcons.bell
-                size: root.iconSize
+                size: root.sfIconSize
                 color: root.iconColor
 
                 Rectangle {

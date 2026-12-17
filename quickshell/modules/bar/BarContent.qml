@@ -48,6 +48,7 @@ Item {
     // Íconos y texto sobre el vidrio: blancos en ambos modos.
     readonly property color iconColor: Theme.glass.content
     readonly property int iconSize: root.ui.px(14)
+    readonly property int sfIconSize: root.ui.px(16)
 
     // La misma franja que la isla cerrada (Theme.glass.barHeight), pegada al
     // borde como ella: misma altura y mismo centro, flotando o sólida.
@@ -104,7 +105,7 @@ Item {
 
             SfIcon {
                 source: Theme.sfIcons.search
-                size: root.iconSize
+                size: root.sfIconSize
                 color: root.iconColor
             }
         }
@@ -119,7 +120,7 @@ Item {
 
             SfIcon {
                 source: Theme.sfIcons.controlCenter
-                size: root.iconSize
+                size: root.sfIconSize
                 color: root.iconColor
             }
         }

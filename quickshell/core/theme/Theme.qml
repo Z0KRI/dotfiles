@@ -384,15 +384,18 @@ Singleton {
     }
 
     // SF Symbols reales (los de la barra, estilo macOS). No se pueden usar como
-    // fuente en Linux, así que van como SVG en assets/sf/; SfIcon los tiñe. Ver
-    // SfIcon.qml. La batería NO está aquí: se dibuja con BatteryMeter, que se
-    // llena de verdad y cambia de color por estado.
+    // fuente en Linux, así que van como imagen en assets/sf/; SfIcon los tiñe.
+    // Son PNG y no SVG a propósito: el motor SVG de Qt (qtsvg) dibuja mal los
+    // trazos compuestos de algunos símbolos (switch.2 salía deforme), así que
+    // se rasterizan a PNG blanco con fondo transparente. Ver SfIcon.qml. La
+    // batería NO está aquí: se dibuja con BatteryMeter, que se llena de verdad
+    // y cambia de color por estado.
     readonly property QtObject sfIcons: QtObject {
-        readonly property url wifi: Quickshell.shellPath("assets/sf/wifi.svg")
-        readonly property url wifiSlash: Quickshell.shellPath("assets/sf/wifi.slash.svg")
-        readonly property url search: Quickshell.shellPath("assets/sf/magnifyingglass.svg")
-        readonly property url controlCenter: Quickshell.shellPath("assets/sf/switch.2.svg")
-        readonly property url bell: Quickshell.shellPath("assets/sf/bell.svg")
+        readonly property url wifi: Quickshell.shellPath("assets/sf/wifi.png")
+        readonly property url wifiSlash: Quickshell.shellPath("assets/sf/wifi.slash.png")
+        readonly property url search: Quickshell.shellPath("assets/sf/magnifyingglass.png")
+        readonly property url controlCenter: Quickshell.shellPath("assets/sf/switch.2.png")
+        readonly property url bell: Quickshell.shellPath("assets/sf/bell.png")
     }
 
     // SF tiene un solo símbolo de Wi-Fi (no uno por barra de señal, como Lucide):
