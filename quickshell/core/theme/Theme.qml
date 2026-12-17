@@ -634,6 +634,28 @@ Singleton {
             laptop: "\ue91c",  // SF: laptopcomputer
             bluetooth: "\ue967"   // SF: bluetooth (lucide)
         })
+
+        // Taildrop (el AirDrop por Tailscale). Casi todo reutiliza glifos de
+        // arriba; los propios —el radar de AirDrop, recibir, iPad, escritorio y
+        // TV— se añadieron a la fuente (U+E969..E96D).
+        readonly property var taildrop: ({
+            icon: "\ue969",      // SF: dot.radiowaves.up.forward (tipo AirDrop)
+            send: "\ue93b",      // SF: paperplane.fill
+            received: "\ue96a",  // SF: square.and.arrow.down
+            folder: "\ue94b",    // SF: folder
+            file: "\ue94d",      // SF: document
+            files: "\ue920",     // SF: document.on.document
+            done: "\ue917",      // SF: checkmark
+            failed: "\ue93a",    // SF: exclamationmark.triangle
+            cancel: "\ue922",    // SF: xmark
+            device: {
+                phone: "\ue962",     // SF: iphone
+                tablet: "\ue96b",    // SF: ipad
+                laptop: "\ue91c",    // SF: laptopcomputer
+                desktop: "\ue96c",   // SF: desktopcomputer
+                tv: "\ue96d"         // SF: tv
+            }
+        })
     }
 
 
