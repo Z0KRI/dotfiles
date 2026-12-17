@@ -145,16 +145,11 @@ Singleton {
 
         // ── Liquid glass del cajón derecho (Centro de control) ──
         // Negro pegado a la pestaña hasta esta fracción de la altura; de ahí
-        // hacia abajo se vuelve vidrio.
-        readonly property real glassSolidUntil: 0.42
-        // Opacidad del negro en la orilla de abajo (más bajo = más vidrio).
-        // Hyprland solo desenfoca lo que pase de ignore_alpha (0.1).
-        readonly property real glassEdgeAlpha: 0.28
-        // El bisel: filo nítido, resplandor difuso y velo lechoso.
-        readonly property color glassRim: Qt.rgba(1, 1, 1, 0.75)
-        readonly property color glassGlow: Qt.rgba(1, 1, 1, 0.4)
-        readonly property int glassGlowThickness: 8
-        readonly property color glassSheen: Qt.rgba(1, 1, 1, 0.1)
+        // hacia abajo se vuelve transparente.
+        readonly property real glassSolidUntil: 0.45
+        // Opacidad del negro en la orilla de abajo (más bajo = más
+        // transparente; muy bajo y el cajón pierde su silueta).
+        readonly property real glassEdgeAlpha: 0.3
 
         // Rojo de aviso o de "borrar", sobre el negro: más suave que el de la
         // isla (#ff453a) porque aquí compite con fondos y texto blanco, no

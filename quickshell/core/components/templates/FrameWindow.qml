@@ -388,10 +388,9 @@ PanelWindow {
 
             fill: Theme.frame.fill
 
-            // El negro del cajón derecho se va volviendo vidrio: la máscara
-            // deja el marco opaco y baja la opacidad solo dentro del cajón.
-            // Hyprland desenfoca lo semitransparente (regla de capa de
-            // z0-frame con ignore_alpha), así que ahí se ve el fondo borroso.
+            // El negro del cajón derecho se va volviendo transparente: la
+            // máscara deja el marco opaco y baja la opacidad solo dentro del
+            // cajón, así que hacia abajo se ve lo que hay detrás, oscurecido.
             layer.enabled: true
             layer.effect: MultiEffect {
                 maskEnabled: true
@@ -553,62 +552,6 @@ PanelWindow {
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.AllButtons
-            }
-
-            // ── El bisel del vidrio ──
-            //
-            // Tres capas sobre la orilla libre del cajón (izquierda, esquina
-            // y abajo), todas desde donde empieza el vidrio hacia abajo:
-            // un velo lechoso, un resplandor difuso y el filo nítido.
-            Item {
-                id: glassBevel
-
-                anchors.fill: parent
-                opacity: root.rightProgress
-
-                // La esquina de abajo del cajón, la misma que dibuja el marco.
-                readonly property real corner: root.lerp(root.ui.frame.corner,
-                                                         root.ui.frame.drawerCorner,
-                                                         root.rightProgress)
-
-                // El velo: el vidrio aclara un poco lo de atrás.
-                Rectangle {
-                    anchors.fill: parent
-                    bottomLeftRadius: glassBevel.corner
-
-                    gradient: Gradient {
-                        GradientStop { position: Theme.glass.glassSolidUntil; color: "transparent" }
-                        GradientStop { position: 1.0; color: Theme.glass.glassSheen }
-                    }
-                }
-
-                // El resplandor: el mismo filo, grueso y desenfocado.
-                Item {
-                    anchors.fill: parent
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        blurEnabled: true
-                        blur: 1.0
-                        blurMax: 32
-                    }
-
-                    GlassRim {
-                        anchors.fill: parent
-                        thickness: Theme.glass.glassGlowThickness
-                        corner: glassBevel.corner
-                        color: Theme.glass.glassGlow
-                        from: Theme.glass.glassSolidUntil
-                    }
-                }
-
-                // El filo.
-                GlassRim {
-                    anchors.fill: parent
-                    thickness: 1.2
-                    corner: glassBevel.corner
-                    color: Theme.glass.glassRim
-                    from: Theme.glass.glassSolidUntil * 0.6
-                }
             }
 
             Item {

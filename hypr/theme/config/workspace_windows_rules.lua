@@ -126,15 +126,16 @@ hl.window_rule({
 -- ventana de qs. Ref: https://wiki.hypr.land/Configuring/Basics/Window-Rules/
 
 -- El marco es negro y opaco salvo el cajón derecho (Centro de control), que
--- se vuelve vidrio. blur desenfoca lo que hay detrás de la capa e
--- ignore_alpha deja sin desenfocar los píxeles casi transparentes (el hueco
--- del marco); así solo el vidrio se desenfoca.
-hl.layer_rule({
-    name = "z0-frame-glass",
-    match = { namespace = "z0-frame" },
-    blur = true,
-    ignore_alpha = 0.1,
-})
+-- se vuelve transparente hacia abajo, sin desenfoque: así se ve lo de atrás.
+-- Si un día lo quieres esmerilado, esto desenfoca lo semitransparente
+-- (ignore_alpha deja fuera el hueco del marco, que es transparente del todo):
+--
+-- hl.layer_rule({
+--     name = "z0-frame-glass",
+--     match = { namespace = "z0-frame" },
+--     blur = true,
+--     ignore_alpha = 0.01,
+-- })
 
 -- Los namespaces, por si un día agregas una:
 --   z0-frame      el marco (barra, menús, Centro de control, notificaciones)
