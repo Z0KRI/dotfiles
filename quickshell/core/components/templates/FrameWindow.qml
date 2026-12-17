@@ -396,8 +396,12 @@ PanelWindow {
             layer.effect: MultiEffect {
                 maskEnabled: true
                 maskSource: glassMask
-                maskThresholdMin: 0.0
-                maskSpreadAtMin: 0.0
+                // La máscara de MultiEffect es un UMBRAL, no una multiplicación:
+                // con 0 y 0, todo lo que no es transparente del todo pasa
+                // entero (por eso el primer intento se veía negro). Con 0.5 y
+                // 1 la transición va de 0 a 1 y el degradado se respeta.
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1.0
             }
 
             band: root.band
@@ -448,6 +452,16 @@ PanelWindow {
                 color: "white"
             }
 
+            // Lo que queda debajo del cajón (el borde de abajo y, si está
+            // abierto, el panel de notificaciones).
+            Rectangle {
+                x: root.rightEdge
+                y: root.rightDepth
+                width: parent.width - root.rightEdge
+                height: Math.max(0, parent.height - root.rightDepth)
+                color: "white"
+            }
+
             // El borde derecho del marco.
             Rectangle {
                 x: parent.width - root.thickness
@@ -456,17 +470,29 @@ PanelWindow {
                 color: "white"
             }
 
-            // El cajón: opaco pegado a la pestaña, vidrio hacia abajo.
+            // El cajón: opaco pegado a la pestaña hasta `glassSolidUntil` de su
+            // altura, y de ahí se vuelve vidrio hacia la orilla de abajo.
             Rectangle {
+                id: glassBody
+
                 x: root.rightEdge
                 y: root.tabDepth
                 width: Math.max(0, parent.width - root.thickness - root.rightEdge)
                 height: Math.max(0, root.rightDepth - root.tabDepth)
 
+                readonly property real solid: Theme.glass.glassSolidUntil
+                readonly property real edge: Theme.glass.glassEdgeAlpha
+
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.glass.glassTopAlpha) }
-                    GradientStop { position: 0.35; color: Qt.rgba(1, 1, 1, Theme.glass.glassTopAlpha) }
-                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, Theme.glass.glassBottomAlpha) }
+                    GradientStop { position: 0.0; color: "white" }
+                    GradientStop { position: glassBody.solid; color: "white" }
+                    // A medio camino un poco más abajo de la media: la caída
+                    // se acelera hacia la orilla, como el bisel de la referencia.
+                    GradientStop {
+                        position: glassBody.solid + (1 - glassBody.solid) / 2
+                        color: Qt.rgba(1, 1, 1, (1 + glassBody.edge) / 2 - 0.12)
+                    }
+                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, glassBody.edge) }
                 }
             }
         }
@@ -529,20 +555,60 @@ PanelWindow {
                 acceptedButtons: Qt.AllButtons
             }
 
-            // El filo del vidrio: un reborde claro en la esquina de abajo a
-            // la izquierda (la única orilla libre del cajón). El rectángulo se
-            // pasa de largo por arriba y por la derecha para que el recorte
-            // del área esconda esos lados, que son el marco.
-            Rectangle {
-                x: 0
-                y: -Theme.glass.panelRadius * 2
-                width: parent.width + Theme.glass.panelRadius * 2
-                height: parent.height + Theme.glass.panelRadius * 2
-                radius: root.ui.frame.drawerCorner
-                color: "transparent"
-                border.width: 1
-                border.color: Theme.glass.glassRim
+            // ── El bisel del vidrio ──
+            //
+            // Tres capas sobre la orilla libre del cajón (izquierda, esquina
+            // y abajo), todas desde donde empieza el vidrio hacia abajo:
+            // un velo lechoso, un resplandor difuso y el filo nítido.
+            Item {
+                id: glassBevel
+
+                anchors.fill: parent
                 opacity: root.rightProgress
+
+                // La esquina de abajo del cajón, la misma que dibuja el marco.
+                readonly property real corner: root.lerp(root.ui.frame.corner,
+                                                         root.ui.frame.drawerCorner,
+                                                         root.rightProgress)
+
+                // El velo: el vidrio aclara un poco lo de atrás.
+                Rectangle {
+                    anchors.fill: parent
+                    bottomLeftRadius: glassBevel.corner
+
+                    gradient: Gradient {
+                        GradientStop { position: Theme.glass.glassSolidUntil; color: "transparent" }
+                        GradientStop { position: 1.0; color: Theme.glass.glassSheen }
+                    }
+                }
+
+                // El resplandor: el mismo filo, grueso y desenfocado.
+                Item {
+                    anchors.fill: parent
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        blurEnabled: true
+                        blur: 1.0
+                        blurMax: 32
+                    }
+
+                    GlassRim {
+                        anchors.fill: parent
+                        thickness: Theme.glass.glassGlowThickness
+                        corner: glassBevel.corner
+                        color: Theme.glass.glassGlow
+                        from: Theme.glass.glassSolidUntil
+                    }
+                }
+
+                // El filo.
+                GlassRim {
+                    anchors.fill: parent
+                    thickness: 1.2
+                    corner: glassBevel.corner
+                    color: Theme.glass.glassRim
+                    from: Theme.glass.glassSolidUntil * 0.6
+                }
             }
 
             Item {

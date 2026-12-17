@@ -133,7 +133,7 @@ hl.layer_rule({
     name = "z0-frame-glass",
     match = { namespace = "z0-frame" },
     blur = true,
-    ignore_alpha = 0.2,
+    ignore_alpha = 0.1,
 })
 
 -- Los namespaces, por si un día agregas una:
