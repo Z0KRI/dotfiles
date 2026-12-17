@@ -11,7 +11,10 @@
 -- (data/hyprland/HyprglassRepository.qml) y en ese caso deja el cajón
 -- semitransparente para que Hyprland ponga el vidrio debajo.
 --
--- Instalarlo (una vez; compila contra tu versión de Hyprland):
+-- Instalarlo (una vez; compila contra tu versión de Hyprland). En Arch,
+-- hyprpm ya no viene con hyprland: es su propio paquete, y para compilar
+-- plugins pide sus herramientas:
+--   sudo pacman -S --needed hyprpm base-devel git cmake meson cpio glaze hyprland-protocols
 --   hyprpm update
 --   hyprpm add https://github.com/hyprnux/hyprglass
 --   hyprpm enable hyprglass
