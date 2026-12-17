@@ -587,12 +587,13 @@ Singleton {
             next: "\ue959"   // SF: forward.fill
         })
 
-        // Vacío a propósito (lo rellena quien lo use).
+        // Los del tile "Ahora suena" del Centro de control: los mismos SF que el
+        // transporte (◀◀ ▶ ▶▶), como en macOS.
         readonly property var media: ({
-            play: "",
-            pause: "",
-            previous: "",
-            next: ""
+            play: "\ue956",  // SF: play.fill
+            pause: "\ue957",  // SF: pause.fill
+            previous: "\ue958",  // SF: backward.fill
+            next: "\ue959"   // SF: forward.fill
         })
 
         readonly property var cover: ({

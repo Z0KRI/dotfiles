@@ -48,7 +48,7 @@ Item {
     // Íconos y texto sobre el vidrio: blancos en ambos modos.
     readonly property color iconColor: Theme.glass.content
     readonly property int iconSize: root.ui.px(14)
-    readonly property int sfIconSize: root.ui.px(16)
+    readonly property int sfIconSize: root.ui.text(16)   // por letra, como la batería (ver BarFrame)
 
     // La misma franja que la isla cerrada (Theme.glass.barHeight), pegada al
     // borde como ella: misma altura y mismo centro, flotando o sólida.

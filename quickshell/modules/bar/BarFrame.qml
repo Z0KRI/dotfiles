@@ -124,9 +124,11 @@ FrameWindow {
     // Íconos y texto sobre el negro: blancos en ambos modos.
     readonly property color iconColor: Theme.glass.content
     readonly property int iconSize: root.ui.px(14)
-    // Los SF Symbols llenan su cuadro (un glifo deja aire dentro), así que van
-    // un poco mayores para pesar igual que el texto. Un solo número para afinar.
-    readonly property int sfIconSize: root.ui.px(16)
+    // Los íconos de estado se miden con la LETRA (text), no con px: así crecen
+    // y se encogen con el mismo factor que el porcentaje y la batería dibujada
+    // (que también va por letra). Con px, en una laptop de 1366 las cajas se
+    // encogen más que el texto y los íconos quedaban chicos junto a la batería.
+    readonly property int sfIconSize: root.ui.text(16)
     readonly property int textSize: root.ui.glass.barText
 
     // ── Pestaña izquierda ─────────────────────────────────────────────
