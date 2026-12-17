@@ -75,7 +75,7 @@ PACKAGES=(
     # Apps de programs.lua
     nautilus                      # fileManager
 
-    # Fuentes de Theme.qml (la de íconos, lucide, va en fonts/)
+    # Fuentes de Theme.qml (la de íconos, SF Symbols, va en fonts/)
     adwaita-fonts                 # Theme.font.ui = "Adwaita Sans"
     ttf-jetbrains-mono-nerd       # Theme.font.mono / iconNerd
     fontconfig                    # fc-cache
@@ -372,11 +372,14 @@ install_links() {
     link "$DOTFILES/nautilus/taildrop.py"     "$DATA/nautilus-python/extensions/taildrop.py"
     systemctl --user daemon-reload 2>/dev/null || true
 
-    say "Fuente de íconos (Lucide)"
+    say "Fuente de íconos (SF Symbols)"
     local font
     for font in "$DOTFILES"/fonts/*.ttf; do
         link "$font" "$DATA/fonts/dotfiles/$(basename "$font")"
     done
+    # Una fuente que ya no está en fonts/ (lucide, antes de SF) deja su enlace
+    # roto: se quita para que fontconfig no la siga buscando.
+    find "$DATA/fonts/dotfiles" -maxdepth 1 -xtype l -delete 2>/dev/null || true
     if command -v fc-cache >/dev/null; then
         fc-cache -f "$DATA/fonts" >/dev/null && ok "caché de fuentes al día"
     else
@@ -738,10 +741,10 @@ check() {
 
     # `fc-list -q` y no `fc-list | grep -q`: con pipefail, grep cierra el tubo
     # al encontrarla, fc-list muere por SIGPIPE y la revisión decía que no está.
-    if fc-list -q lucide 2>/dev/null; then
-        ok "fuente lucide"
+    if fc-list -q SFShellSymbols 2>/dev/null; then
+        ok "fuente de íconos (SFShellSymbols)"
     else
-        warn "la fuente lucide no está registrada (./install.sh --links)"; problems=$((problems + 1))
+        warn "la fuente de íconos SFShellSymbols no está registrada (./install.sh --links)"; problems=$((problems + 1))
     fi
 
     name="$(cut -d. -f1 /etc/hostname 2>/dev/null | tr -d '[:space:]' || true)"
