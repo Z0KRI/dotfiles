@@ -74,21 +74,21 @@ ControlTile {
         spacing: root.ui.px(20)
 
         MediaButton {
-            icon: Theme.systemIcons.media.previous
+            icon: Theme.systemIcons.transport.previous
             size: root.ui.px(22)
             enabled: root.canGoPrevious
             onClicked: root.previous()
         }
 
         MediaButton {
-            icon: root.playing ? Theme.systemIcons.media.pause : Theme.systemIcons.media.play
+            icon: root.playing ? Theme.systemIcons.transport.pause : Theme.systemIcons.transport.play
             size: root.ui.px(26)
             enabled: root.canControl
             onClicked: root.toggle()
         }
 
         MediaButton {
-            icon: Theme.systemIcons.media.next
+            icon: Theme.systemIcons.transport.next
             size: root.ui.px(22)
             enabled: root.canGoNext
             onClicked: root.next()

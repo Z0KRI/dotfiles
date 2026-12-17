@@ -143,7 +143,7 @@ AppWindow {
 
             shown: Displays.confirming
             icon: Theme.systemIcons.monitorCheck
-            tint: "#0a84ff"
+            tint: Theme.window.tiles.blue
             title: "¿Conservar esta configuración de pantalla?"
             message: "Si no la conservas, vuelve a la anterior en " + Displays.secondsLeft
                      + (Displays.secondsLeft === 1 ? " segundo." : " segundos.")
@@ -184,7 +184,7 @@ AppWindow {
             Component.onDestruction: EthernetControl.cancelDelete()
 
             icon: Theme.systemIcons.ethernet
-            tint: "#8e8e93"
+            tint: Theme.window.tiles.gray
             title: "¿Eliminar el servicio «" + deleteSheet.service + "»?"
             message: "Se borra su configuración guardada (IP, DNS, proxy) y se desconecta. "
                      + "Al activarlo de nuevo, NetworkManager crea una conexión nueva con DHCP."
@@ -212,7 +212,7 @@ AppWindow {
             Component.onDestruction: WifiControl.cancelForget()
 
             icon: Theme.systemIcons.wifi.high
-            tint: "#0a84ff"
+            tint: Theme.window.tiles.blue
             title: "¿Eliminar la red Wi-Fi «" + forgetSheet.network + "»?"
             message: "Este equipo ya no se conectará solo a esta red. Para volver a usarla "
                      + "tendrás que escribir su contraseña."

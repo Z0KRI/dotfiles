@@ -291,6 +291,21 @@ Singleton {
         readonly property color groupBorder: root.isDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.06)
         readonly property color separator: root.isDark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.08)
 
+        // El color del cuadrito de cada sección (SymbolTile), los de Ajustes del
+        // Sistema de macOS. No cambian con el modo: en macOS tampoco.
+        readonly property var tiles: ({
+            blue: "#0a84ff",
+            gray: "#8e8e93",
+            graphite: "#636366",
+            black: "#1c1c1e",
+            green: "#30b94d",
+            battery: "#30d158",
+            red: "#ff3b30",
+            pink: "#ff2d55",
+            indigo: "#5e5ce6",
+            orange: "#ff9f0a"
+        })
+
         readonly property color text: root.isDark ? "#f5f5f7" : "#1d1d1f"
         readonly property color textMuted: root.isDark ? "#98989d" : "#6e6e73"
         readonly property color hover: root.isDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.045)
@@ -508,7 +523,6 @@ Singleton {
         readonly property string sun: "\ue909"          // SF: sun.max
         readonly property string moon: "\ue90a"          // SF: moon
         readonly property string darkMode: "\ue90b"          // SF: circle.lefthalf.filled
-        readonly property string stayAwake: "\ue90c"          // SF: cup.and.saucer.fill
         readonly property string screenshot: "\ue90d"          // SF: camera.viewfinder
         readonly property string colorPicker: "\ue90e"          // SF: eyedropper.halffull
         readonly property string audioOutput: "\ue90f"          // SF: speaker.wave.2.fill
@@ -528,7 +542,6 @@ Singleton {
         readonly property string softwareUpdate: "\ue91d"          // SF: arrow.clockwise
         readonly property string upToDate: "\ue91e"          // SF: checkmark.circle
         readonly property string gitBranch: "\ue91f"          // SF: arrow.trianglehead.branch
-        readonly property string copy: "\ue920"          // SF: document.on.document
         readonly property string upDown: "\ue921"          // SF: chevron.up.chevron.down
         readonly property string xMark: "\ue922"          // SF: xmark
         readonly property string minus: "\ue923"          // SF: minus
@@ -606,16 +619,9 @@ Singleton {
         readonly property string power: "\ue93e"          // SF: power
         readonly property string logout: "\ue93f"          // SF: rectangle.portrait.and.arrow.right
 
+        // El transporte del reproductor: la isla y el tile "Ahora suena" del
+        // Centro de control usan los mismos (◀◀ ▶ ▶▶), como en macOS.
         readonly property var transport: ({
-            play: "\ue956",  // SF: play.fill
-            pause: "\ue957",  // SF: pause.fill
-            previous: "\ue958",  // SF: backward.fill
-            next: "\ue959"   // SF: forward.fill
-        })
-
-        // Los del tile "Ahora suena" del Centro de control: los mismos SF que el
-        // transporte (◀◀ ▶ ▶▶), como en macOS.
-        readonly property var media: ({
             play: "\ue956",  // SF: play.fill
             pause: "\ue957",  // SF: pause.fill
             previous: "\ue958",  // SF: backward.fill

@@ -30,14 +30,14 @@ Singleton {
     id: root
 
     readonly property var airpods: ({
-        id: "airpods", title: AirPods.name, tint: "#636366",
+        id: "airpods", title: AirPods.name, tint: Theme.window.tiles.graphite,
         icon: Theme.systemIcons.device.headphones,
         keywords: "airpods beats audifonos cancelacion ruido transparencia adaptativo "
                   + "conversacion bateria estuche librepods"
     })
 
     readonly property var battery: ({
-        id: "battery", title: "Batería", tint: "#30d158",
+        id: "battery", title: "Batería", tint: Theme.window.tiles.battery,
         icon: Theme.systemIcons.batteryLevel.full,
         keywords: "bateria salud capacidad ciclos carga optimizada bajo consumo energia "
                   + "ahorro uso pantalla laptop cargador"
@@ -56,28 +56,28 @@ Singleton {
     readonly property var fixed: [
         [
             {
-                id: "wifi", title: "Wi-Fi", tint: "#0a84ff",
+                id: "wifi", title: "Wi-Fi", tint: Theme.window.tiles.blue,
                 icon: Theme.systemIcons.wifi.high,
                 keywords: "red internet inalambrica conexion contraseña"
             },
             {
-                id: "bluetooth", title: "Bluetooth", tint: "#0a84ff",
+                id: "bluetooth", title: "Bluetooth", tint: Theme.window.tiles.blue,
                 icon: Theme.systemIcons.bluetooth.on,
                 keywords: "audifonos dispositivos emparejar codigo pin teclado mouse bocina"
             },
             {
-                id: "network", title: "Red", tint: "#0a84ff",
+                id: "network", title: "Red", tint: Theme.window.tiles.blue,
                 icon: Theme.systemIcons.globe,
                 keywords: "ethernet cable lan servicio ip dhcp router mascara subred dns "
                           + "tcp proxy mtu mac direccion conexion alambrica"
             },
             {
-                id: "iphone", title: "iPhone", tint: "#30b94d",
+                id: "iphone", title: "iPhone", tint: Theme.window.tiles.green,
                 icon: Theme.systemIcons.device.phone,
                 keywords: "telefono celular blueferry mensajes llamadas"
             },
             {
-                id: "taildrop", title: "Taildrop", tint: "#0a84ff",
+                id: "taildrop", title: "Taildrop", tint: Theme.window.tiles.blue,
                 icon: Theme.systemIcons.taildrop.icon,
                 keywords: "airdrop tailscale enviar recibir mandar compartir archivos "
                           + "descargas dispositivos tailnet"
@@ -85,29 +85,29 @@ Singleton {
         ],
         [
             {
-                id: "notifications", title: "Notificaciones", tint: "#ff3b30",
+                id: "notifications", title: "Notificaciones", tint: Theme.window.tiles.red,
                 icon: Theme.systemIcons.bell,
                 keywords: "no molestar foco concentracion avisos apps historial repetidas duplicadas"
             },
             {
-                id: "sound", title: "Sonido", tint: "#ff2d55",
+                id: "sound", title: "Sonido", tint: Theme.window.tiles.pink,
                 icon: Theme.systemIcons.volume.high,
                 keywords: "volumen audio salida entrada microfono bocinas audifonos"
             }
         ],
         [
             {
-                id: "general", title: "General", tint: "#8e8e93",
+                id: "general", title: "General", tint: Theme.window.tiles.gray,
                 icon: Theme.systemIcons.settings,
                 keywords: "general acerca equipo actualizacion actualizar software dotfiles git github"
             },
             {
-                id: "appearance", title: "Apariencia", tint: "#1c1c1e",
+                id: "appearance", title: "Apariencia", tint: Theme.window.tiles.black,
                 icon: Theme.systemIcons.darkMode,
                 keywords: "oscuro claro modo acento color fondo pantalla wallpaper tamaño grande pequeño escala texto"
             },
             {
-                id: "displays", title: "Pantallas", tint: "#0a84ff",
+                id: "displays", title: "Pantallas", tint: Theme.window.tiles.blue,
                 icon: Theme.systemIcons.sun,
                 keywords: "brillo luz nocturna monitor monitores resolucion escala tamaño frecuencia hz "
                           + "rotacion girar vrr duplicar espejo organizar acomodar temperatura calida"
@@ -115,7 +115,7 @@ Singleton {
         ],
         [
             {
-                id: "keyboard", title: "Teclado", tint: "#8e8e93",
+                id: "keyboard", title: "Teclado", tint: Theme.window.tiles.gray,
                 icon: Theme.systemIcons.device.keyboard,
                 keywords: "teclado teclados magic apple mac dell rog asus logitech fn funcion f1 f12 "
                           + "comando command opcion option cmd alt modificadoras distribucion idioma latam "
@@ -124,17 +124,17 @@ Singleton {
         ],
         [
             {
-                id: "menubar", title: "Barra de menús", tint: "#5e5ce6",
+                id: "menubar", title: "Barra de menús", tint: Theme.window.tiles.indigo,
                 icon: Theme.systemIcons.panelTop,
                 keywords: "barra ocultar reloj fecha hora escritorio app activa"
             },
             {
-                id: "island", title: "Isla dinámica", tint: "#1c1c1e",
+                id: "island", title: "Isla dinámica", tint: Theme.window.tiles.black,
                 icon: Theme.systemIcons.island,
                 keywords: "isla notch musica volumen brillo reproductor airpods teclado iphone telefono"
             },
             {
-                id: "spotlight", title: "Spotlight", tint: "#8e8e93",
+                id: "spotlight", title: "Spotlight", tint: Theme.window.tiles.gray,
                 icon: Theme.systemIcons.search,
                 keywords: "buscar launcher apps historial atajo archivos plocate portapapeles cliphist pegar web buscador google duckduckgo"
             }
@@ -143,12 +143,12 @@ Singleton {
 
     readonly property var inside: [
         {
-            id: "about", title: "Acerca de", tint: "#8e8e93", parent: "general",
+            id: "about", title: "Acerca de", tint: Theme.window.tiles.gray, parent: "general",
             icon: Theme.systemIcons.laptop,
             keywords: "sistema equipo procesador memoria kernel version hyprland quickshell"
         },
         {
-            id: "update", title: "Actualización de software", tint: "#8e8e93", parent: "general",
+            id: "update", title: "Actualización de software", tint: Theme.window.tiles.gray, parent: "general",
             icon: Theme.systemIcons.softwareUpdate,
             keywords: "actualizar actualizaciones update dotfiles git github pull rama main reiniciar shell paquetes"
         }

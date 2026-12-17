@@ -34,7 +34,7 @@ SettingsPage {
                 anchors.horizontalCenter: parent.horizontalCenter
                 size: root.ui.px(64)
                 icon: Theme.systemIcons.settings
-                tint: "#8e8e93"
+                tint: Theme.window.tiles.gray
             }
 
             Label {
@@ -62,7 +62,7 @@ SettingsPage {
     SettingsGroup {
         SettingsRow {
             icon: Theme.systemIcons.laptop
-            tint: "#8e8e93"
+            tint: Theme.window.tiles.gray
             title: "Acerca de"
             navigates: true
             onActivated: SettingsControl.go("about")
@@ -70,7 +70,7 @@ SettingsPage {
 
         SettingsRow {
             icon: Theme.systemIcons.softwareUpdate
-            tint: "#8e8e93"
+            tint: Theme.window.tiles.gray
             title: "Actualización de software"
             navigates: true
             onActivated: SettingsControl.go("update")

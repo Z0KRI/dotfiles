@@ -175,31 +175,19 @@ Rectangle {
                     font.pixelSize: root.ui.text(11)
                 }
 
-                Rectangle {
+                // Más marcada que una × suelta: va sobre la tarjeta, que ya es
+                // un tile.
+                GlassCircleButton {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     visible: hover.hovered
                     width: root.ui.px(22)
                     height: root.ui.px(22)
-                    radius: root.ui.px(11)
-                    color: closeHover.hovered ? Qt.rgba(1, 1, 1, 0.26) : Qt.rgba(1, 1, 1, 0.16)
-
-                    Icon {
-                        anchors.centerIn: parent
-                        icon: Theme.systemIcons.xMark
-                        size: root.ui.px(11)
-                        color: Theme.glass.content
-                    }
-
-                    HoverHandler {
-                        id: closeHover
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: Notifications.dismissEntry(root.entry)
-                    }
+                    icon: Theme.systemIcons.xMark
+                    iconSize: root.ui.px(11)
+                    idleColor: Qt.rgba(1, 1, 1, 0.16)
+                    hoverColor: Qt.rgba(1, 1, 1, 0.26)
+                    onClicked: Notifications.dismissEntry(root.entry)
                 }
             }
         }
@@ -299,7 +287,7 @@ Rectangle {
                 }
             }
 
-            Rectangle {
+            GlassCircleButton {
                 id: sendButton
 
                 readonly property bool ready: field.text.trim().length > 0 && !Phone.sending
@@ -307,22 +295,12 @@ Rectangle {
                 anchors.right: parent.right
                 width: root.ui.px(30)
                 height: root.ui.px(30)
-                radius: root.ui.px(15)
-                color: sendButton.ready ? Theme.colors.accent : Qt.rgba(1, 1, 1, 0.12)
-
-                Icon {
-                    anchors.centerIn: parent
-                    icon: Phone.sending && composer.asked ? Theme.systemIcons.sending : Theme.systemIcons.send
-                    size: root.ui.px(14)
-                    color: Theme.glass.content
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: sendButton.ready
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: composer.send()
-                }
+                enabled: sendButton.ready
+                icon: Phone.sending && composer.asked ? Theme.systemIcons.sending : Theme.systemIcons.send
+                iconSize: root.ui.px(14)
+                idleColor: sendButton.ready ? Theme.colors.accent : Theme.glass.tile
+                hoverColor: sendButton.idleColor
+                onClicked: composer.send()
             }
 
             Connections {

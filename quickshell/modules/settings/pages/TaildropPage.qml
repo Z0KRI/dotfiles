@@ -26,7 +26,7 @@ SettingsPage {
 
     SettingsHero {
         icon: root.icons.icon
-        tint: "#0a84ff"
+        tint: Theme.window.tiles.blue
         title: "Taildrop"
         description: "Manda archivos entre tus dispositivos de Tailscale, como AirDrop: "
                      + "arrástralos a la isla o usa clic derecho › Enviar con Tailscale en "

@@ -36,7 +36,7 @@ SettingsPage {
 
     SettingsHero {
         icon: Theme.systemIcons.device.headphones
-        tint: "#636366"
+        tint: Theme.window.tiles.graphite
         title: AirPods.name
         description: {
             if (!AirPods.connected)

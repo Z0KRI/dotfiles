@@ -17,7 +17,7 @@ SettingsPage {
 
     SettingsHero {
         icon: Theme.systemIcons.bell
-        tint: "#ff3b30"
+        tint: Theme.window.tiles.red
         title: "Notificaciones"
         description: "Tu shell es el servidor de notificaciones: todo lo que llega, "
                      + "de la computadora o del iPhone, pasa por aquí."
@@ -26,7 +26,7 @@ SettingsPage {
     SettingsGroup {
         ToggleRow {
             icon: Theme.systemIcons.moon
-            tint: "#5e5ce6"
+            tint: Theme.window.tiles.indigo
             title: "No molestar"
             subtitle: "No salen en la isla, pero se guardan en el historial."
             checked: DoNotDisturb.active
@@ -88,7 +88,7 @@ SettingsPage {
                 // queda verde (iPhone) o gris (computadora).
                 readonly property string brand: AppGlyphs.tintForApp(app.modelData.name)
 
-                tint: app.brand !== "" ? app.brand : app.modelData.phone ? "#30b94d" : "#8e8e93"
+                tint: app.brand !== "" ? app.brand : app.modelData.phone ? Theme.window.tiles.green : Theme.window.tiles.gray
                 iconColor: AppGlyphs.inkForApp(app.modelData.name)
                 title: app.modelData.name
                 subtitle: app.modelData.phone ? "Desde el iPhone" : ""

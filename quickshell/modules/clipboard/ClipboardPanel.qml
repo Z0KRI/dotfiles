@@ -126,28 +126,12 @@ Item {
                 }
             }
 
-            Rectangle {
+            GlassCircleButton {
                 width: root.ui.px(26)
                 height: root.ui.px(26)
-                radius: root.ui.px(13)
-                color: closeHover.hovered ? Theme.glass.tileHover : Theme.glass.tile
-
-                Icon {
-                    anchors.centerIn: parent
-                    icon: Theme.systemIcons.xMark
-                    size: root.ui.px(12)
-                    color: Theme.glass.content
-                }
-
-                HoverHandler {
-                    id: closeHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: root.dismissed()
-                }
+                icon: Theme.systemIcons.xMark
+                iconSize: root.ui.px(12)
+                onClicked: root.dismissed()
             }
         }
     }

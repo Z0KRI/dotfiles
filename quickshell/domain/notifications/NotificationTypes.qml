@@ -68,7 +68,7 @@ Singleton {
             image: "",
             icon: "",
             glyph: AppGlyphs.fallback,
-            glyphFamily: AppGlyphs.defaultFamily,
+            glyphFamily: AppGlyphs.fallbackFamily,
             fromPhone: false,
             replyable: false,
             holds: false,

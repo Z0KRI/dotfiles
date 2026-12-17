@@ -31,18 +31,23 @@ import Quickshell
 Singleton {
     id: root
 
+    // La familia de los logos de marca: Apple no los tiene en SF Symbols, así
+    // que vienen de la Nerd Font. Lo genérico (la campana, el teléfono, la
+    // batería) es SF, como el resto de los íconos de la shell.
     readonly property string defaultFamily: Theme.font.mono
 
-    // Cuando no reconocemos nada: una campana.
-    readonly property string fallback: "\uf0f3"
+    // Cuando no reconocemos nada: una campana, la misma del Centro de control.
+    readonly property string fallback: Theme.systemIcons.bell
+    readonly property string fallbackFamily: Theme.font.icon
 
     // Por TIPO de notificación, y gana sobre la tabla de abajo: una llamada es
-    // un teléfono aunque la haya lanzado WhatsApp.
+    // un teléfono aunque la haya lanzado WhatsApp. SF salvo el globo de
+    // Mensajes, que no está en la fuente de SF (sigue en la Nerd Font).
     readonly property var byKind: ({
-        "call": "\uf095",
-        "missed-call": "\uf095",
-        "phone-message": "\uf075",
-        "phone-battery": "\uf243"
+        "call": { glyph: Theme.systemIcons.call.phone, family: Theme.font.icon },
+        "missed-call": { glyph: Theme.systemIcons.call.phone, family: Theme.font.icon },
+        "phone-message": { glyph: "\uf075", family: Theme.font.mono },
+        "phone-battery": { glyph: Theme.systemIcons.batteryLevel.low, family: Theme.font.icon }
     })
 
     // El color del símbolo de cada tipo cuando va solo sobre fondo oscuro (la
@@ -143,15 +148,17 @@ Singleton {
         const direct = root.byKind[String(kind || "")];
 
         if (direct)
-            return direct;
+            return direct.glyph;
 
         return root.forApp(appName);
     }
 
 
     function family(appName, kind): string {
-        if (root.byKind[String(kind || "")])
-            return root.defaultFamily;
+        const direct = root.byKind[String(kind || "")];
+
+        if (direct)
+            return direct.family;
 
         return root.familyForApp(appName);
     }
@@ -174,7 +181,12 @@ Singleton {
     }
 
     function familyForApp(appName): string {
-        return root.entryFor(appName)?.family ?? root.defaultFamily;
+        const entry = root.entryFor(appName);
+
+        if (!entry)
+            return root.fallbackFamily;
+
+        return entry.family ?? root.defaultFamily;
     }
 
     // El icono real de la app (un PNG con forma de iOS en assets/app-icons),

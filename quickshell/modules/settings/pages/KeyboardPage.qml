@@ -53,7 +53,7 @@ SettingsPage {
 
     SettingsHero {
         icon: Theme.systemIcons.device.keyboard
-        tint: "#8e8e93"
+        tint: Theme.window.tiles.gray
         title: "Teclado"
         description: {
             const count = Keyboards.list.length;

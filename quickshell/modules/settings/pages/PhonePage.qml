@@ -46,7 +46,7 @@ SettingsPage {
 
     SettingsHero {
         icon: Theme.systemIcons.device.phone
-        tint: "#30b94d"
+        tint: Theme.window.tiles.green
         title: "iPhone"
         description: "Las notificaciones de tu iPhone llegan a la isla, y desde ahí "
                      + "respondes mensajes. Funciona con BlueFerry, por Bluetooth."
