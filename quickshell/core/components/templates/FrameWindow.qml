@@ -26,6 +26,7 @@
 // eso lo hacen cuatro EdgeReserve, una por borde.
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import qs.core.theme
@@ -387,6 +388,18 @@ PanelWindow {
 
             fill: Theme.frame.fill
 
+            // El negro del cajón derecho se va volviendo vidrio: la máscara
+            // deja el marco opaco y baja la opacidad solo dentro del cajón.
+            // Hyprland desenfoca lo semitransparente (regla de capa de
+            // z0-frame con ignore_alpha), así que ahí se ve el fondo borroso.
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: glassMask
+                maskThresholdMin: 0.0
+                maskSpreadAtMin: 0.0
+            }
+
             band: root.band
             side: root.thickness
             topRadius: root.ui.frame.screenRadius * Math.max(root.frameProgress, root.tabsProgress)
@@ -409,6 +422,53 @@ PanelWindow {
             drawerCorner: root.ui.frame.menuCorner
 
             notificationsWidth: root.notifWidth
+        }
+
+        // La máscara del vidrio (no se ve; solo le dice al marco dónde ser
+        // opaco). Blanco = negro del marco; menos opaco = más vidrio.
+        Item {
+            id: glassMask
+
+            anchors.fill: parent
+            visible: false
+            layer.enabled: true
+
+            // Todo lo que queda a la izquierda del cajón.
+            Rectangle {
+                width: root.rightEdge
+                height: parent.height
+                color: "white"
+            }
+
+            // La pestaña de arriba, con todo y su franja.
+            Rectangle {
+                x: root.rightEdge
+                width: parent.width - root.rightEdge
+                height: root.tabDepth
+                color: "white"
+            }
+
+            // El borde derecho del marco.
+            Rectangle {
+                x: parent.width - root.thickness
+                width: root.thickness
+                height: parent.height
+                color: "white"
+            }
+
+            // El cajón: opaco pegado a la pestaña, vidrio hacia abajo.
+            Rectangle {
+                x: root.rightEdge
+                y: root.tabDepth
+                width: Math.max(0, parent.width - root.thickness - root.rightEdge)
+                height: Math.max(0, root.rightDepth - root.tabDepth)
+
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.glass.glassTopAlpha) }
+                    GradientStop { position: 0.35; color: Qt.rgba(1, 1, 1, Theme.glass.glassTopAlpha) }
+                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, Theme.glass.glassBottomAlpha) }
+                }
+            }
         }
 
         // ── El panel de notificaciones ──
@@ -467,6 +527,22 @@ PanelWindow {
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.AllButtons
+            }
+
+            // El filo del vidrio: un reborde claro en la esquina de abajo a
+            // la izquierda (la única orilla libre del cajón). El rectángulo se
+            // pasa de largo por arriba y por la derecha para que el recorte
+            // del área esconda esos lados, que son el marco.
+            Rectangle {
+                x: 0
+                y: -Theme.glass.panelRadius * 2
+                width: parent.width + Theme.glass.panelRadius * 2
+                height: parent.height + Theme.glass.panelRadius * 2
+                radius: root.ui.frame.drawerCorner
+                color: "transparent"
+                border.width: 1
+                border.color: Theme.glass.glassRim
+                opacity: root.rightProgress
             }
 
             Item {

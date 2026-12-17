@@ -125,8 +125,17 @@ hl.window_rule({
 -- Spotlight. Se reconocen por su namespace, el WlrLayershell.namespace de cada
 -- ventana de qs. Ref: https://wiki.hypr.land/Configuring/Basics/Window-Rules/
 
--- Hoy no hay reglas de capa: la barra, la isla, Spotlight y el portapapeles
--- son negros y opacos, así que no hay nada translúcido que desenfocar.
+-- El marco es negro y opaco salvo el cajón derecho (Centro de control), que
+-- se vuelve vidrio. blur desenfoca lo que hay detrás de la capa e
+-- ignore_alpha deja sin desenfocar los píxeles casi transparentes (el hueco
+-- del marco); así solo el vidrio se desenfoca.
+hl.layer_rule({
+    name = "z0-frame-glass",
+    match = { namespace = "z0-frame" },
+    blur = true,
+    ignore_alpha = 0.2,
+})
+
 -- Los namespaces, por si un día agregas una:
 --   z0-frame      el marco (barra, menús, Centro de control, notificaciones)
 --   z0-reserve    lo que aparta las ventanas del marco (invisible)

@@ -143,6 +143,15 @@ Singleton {
         readonly property int panelRadius: 28
         readonly property int tileRadius: 22
 
+        // ── Liquid glass del cajón derecho ──
+        // Opacidad del negro del cajón: arriba (pegado a la pestaña) y abajo
+        // (el borde libre). Entre las dos, el negro se va volviendo vidrio.
+        readonly property real glassTopAlpha: 1.0
+        readonly property real glassBottomAlpha: 0.42
+        // El brillo del borde: un filo claro en la esquina de abajo.
+        readonly property color glassRim: Qt.rgba(1, 1, 1, 0.34)
+        readonly property color glassRimSoft: Qt.rgba(1, 1, 1, 0.06)
+
         // Rojo de aviso o de "borrar", sobre el negro: más suave que el de la
         // isla (#ff453a) porque aquí compite con fondos y texto blanco, no
         // con un pill que es solo suyo.
