@@ -1,53 +1,51 @@
-# Agregar iconos a sf-symbols.ttf
+# sf-symbols.ttf — iconos de SF Symbols
 
-`fonts/sf-symbols.ttf` son SF Symbols reales hechos fuente. Para añadir más sin
-una Mac, se leen directo del archivo de Figma de la comunidad "SF Symbols"
-(2459 símbolos) con `figfont.py`.
+`fonts/sf-symbols.ttf` lleva **todos** los SF Symbols del archivo de Figma de la
+comunidad (~2476 símbolos), hechos fuente. Se sacaron directo del `.fig` con
+`figfont.py`, sin necesidad de una Mac ni de la app de SF Symbols.
 
-## Cómo añadir un icono
+## Buscar un icono
 
-1. Busca el nombre exacto del símbolo (p. ej. `house.fill`) en la app o la web
-   de SF Symbols, o en el propio `.fig` abierto en Figma.
-2. Agrégalo a `manifest.json` con el siguiente codepoint libre (van a partir de
-   U+E96E; usa el que sigue al último):
+- `reference.html`: ábrelo en el navegador (usa la fuente de al lado). Busca por
+  nombre y haz clic en uno para copiar su código `\ueXXX`.
+- `glyphmap.json`: el mapa `nombre → codepoint` (sin el `\u`), para scripts.
 
-   ```json
-   { "cp": "E975", "sf": "nombre.del.simbolo", "key": "comoLoLlamas" }
-   ```
+Para usar uno en la shell, en `quickshell/core/theme/Theme.qml` (dentro de
+`systemIcons`) agrégalo con su codepoint:
 
-3. Corre:
+```qml
+readonly property string miIcono: "\ue9xx"   // SF: nombre.del.simbolo
+```
 
-   ```sh
-   python3 figfont.py SF_Symbols_Community.fig ../sf-symbols.ttf manifest.json
-   ```
+Los que ya se usan tienen nombre propio ahí (search, wifi, battery, home,
+focus, vpn, siri = sparkles, shortcuts = command, …).
 
-   Solo añade los que faltan; no toca los que ya están. Necesita `fonttools`
-   (`pip install fonttools`).
+## Reconstruir la fuente
 
-4. Registra el nombre en `quickshell/core/theme/Theme.qml`, dentro de
-   `systemIcons`, con su codepoint:
+`manifest.json` tiene la lista completa de lo que se añade sobre la fuente base
+(codepoint + nombre SF). Para regenerarla desde cero:
 
-   ```qml
-   readonly property string comoLoLlamas: "\ue975"   // SF: nombre.del.simbolo
-   ```
+```sh
+# partir de la fuente base (la de la rama main, con los 110 primeros)
+python3 figfont.py SF_Symbols_Community.fig ../sf-symbols.ttf manifest.json
+```
 
-5. `fc-cache -f` (o reiniciar sesión) y reiniciar `qs`.
+Solo añade los codepoints que falten; no toca los que ya están. Necesita
+`fonttools` (`pip install fonttools`).
+
+## Añadir o cambiar iconos
+
+Edita `manifest.json` (o solo corre el script si ya está), regenera, y vuelve a
+generar `glyphmap.json`/`reference.html` si quieres el buscador al día.
 
 ## El archivo .fig
 
 No está en el repo (pesa ~2 MB y son recursos de Apple). Guarda tu
 `SF_Symbols_Community.fig` aquí, junto a `figfont.py`, cuando necesites correrlo.
 
-## El tamaño
+## El tamaño de los glifos
 
 `figfont.py` escala cada glifo con un factor global (`S`, `TY`, `LSB` en el
-archivo) que se dedujo comparando los iconos que están en la fuente Y en el
-`.fig`: clava el tamaño de los existentes con ~3 % de error. Si algún día
-cambias la fuente base, habría que recalcular ese ajuste.
-
-## Siri y Atajos
-
-No tienen un SF Symbol propio. No van en el manifest: reutilizan glifos que ya
-están en la fuente (`sparkles` para Siri, `command` para Atajos), apuntados
-desde `Theme.qml` (`siri`, `shortcuts`). Si quieres otros, añádelos al manifest
-como cualquier icono.
+archivo) deducido comparando los iconos que estaban en la fuente Y en el `.fig`:
+clava el tamaño con ~3 % de error. Si cambias la fuente base, recalcula ese
+ajuste.
