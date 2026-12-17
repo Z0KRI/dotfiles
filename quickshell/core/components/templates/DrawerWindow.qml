@@ -26,8 +26,19 @@
 //
 // Con `dim`, la pantalla de atrás se oscurece mientras está abierto (Mission
 // Control, para que las tarjetas resalten).
+//
+// ── Vidrio líquido (`glass`, solo "corner") ──────────────────────────────
+//
+// Como el Centro de control, pero al revés: el cajón es negro pegado al
+// marco (abajo) y hacia arriba se vuelve vidrio. Dos formas de dibujarlo,
+// igual que en FrameWindow:
+//   liveGlass: true    el compositor (hyprglass) pone el vidrio en vivo
+//                      debajo; aquí solo se aclara el negro.
+//   liveGlass: false   se toma una foto de la pantalla al abrir
+//                      (`captureScreen`) y LiquidGlass la dobla encima.
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import qs.core.theme
@@ -63,6 +74,14 @@ PanelWindow {
     // Cuánto se oscurece lo de atrás con el cajón abierto (0 = nada).
     property real dim: 0
 
+    // Vidrio líquido (ver arriba). `captureScreen` es el ShellScreen del que
+    // se toma la foto: el monitor donde sale el cajón.
+    property bool glass: false
+    property bool liveGlass: false
+    property var captureScreen: root.screen
+
+    readonly property bool glassOn: root.glass && root.attach === "corner"
+
     signal dismissed()
 
     property real progress: root.open ? 1 : 0
@@ -76,6 +95,14 @@ PanelWindow {
     }
 
     readonly property bool present: root.open || root.progress > 0.002
+
+    // La foto se toma al empezar a abrir, con el cajón todavía metido (si se
+    // reabre a medio cerrar, se queda la anterior: la nueva lo traería
+    // adentro).
+    onOpenChanged: {
+        if (root.open && root.glassOn && !root.liveGlass && root.progress < 0.05)
+            backdropLoader.item?.shot.captureFrame();
+    }
 
     // Si el marco cambia de grosor (pantalla completa) o el panel de
     // notificaciones se abre con el cajón abierto, el cajón se recorre.
@@ -152,6 +179,52 @@ PanelWindow {
         onPressed: root.dismissed()
     }
 
+    // ── Lo que hay detrás, para el vidrio con foto ──
+    //
+    // Una sola foto del monitor (en vivo se capturaría a sí misma), un poco
+    // desenfocada y vuelta textura. Solo existe si hace falta: sin vidrio
+    // (Spotlight, Mission Control) o con hyprglass no se crea nada.
+    Loader {
+        id: backdropLoader
+
+        anchors.fill: parent
+        active: root.glassOn && !root.liveGlass
+
+        sourceComponent: Item {
+            property alias shot: backdropShot
+            property alias texture: backdropTexture
+
+            ScreencopyView {
+                id: backdropShot
+
+                anchors.fill: parent
+                visible: false
+                captureSource: root.captureScreen
+                live: false
+            }
+
+            MultiEffect {
+                id: backdropBlur
+
+                anchors.fill: parent
+                source: backdropShot
+                blurEnabled: true
+                blur: Theme.glass.glassBlur
+                blurMax: 32
+                saturation: 0
+            }
+
+            ShaderEffectSource {
+                id: backdropTexture
+
+                sourceItem: backdropBlur
+                hideSource: true
+                width: 0
+                height: 0
+            }
+        }
+    }
+
     DrawerShape {
         id: shape
 
@@ -166,6 +239,121 @@ PanelWindow {
         // El cuerpo cae en (bodyX, bodyY); las alas, a sus lados.
         x: root.bodyX - shape.bodyX
         y: root.bodyY - shape.bodyY
+
+        // Con vidrio, el negro del cuerpo se aclara hacia arriba (la
+        // máscara, abajo). Umbral 0.5 y 1: el degradado se respeta (con 0 y
+        // 0 pasaría entero; ver FrameWindow).
+        layer.enabled: root.glassOn
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: glassMask
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1.0
+        }
+    }
+
+    // La máscara del vidrio (no se ve): del tamaño de la figura y en su
+    // lugar. Blanco = negro del marco; menos opaco = más vidrio. Las alas y
+    // la costura se quedan negras; el cuerpo, opaco abajo hasta
+    // `glassSolidUntil` de su altura y de ahí vidrio hacia la orilla de
+    // arriba. Son piezas que no se enciman: encimadas, el blanco de abajo
+    // taparía el degradado.
+    Item {
+        id: glassMask
+
+        readonly property real bx: shape.bodyX
+        readonly property real by: shape.bodyY
+        readonly property real bw: root.bodyW
+        readonly property real bh: root.bodyH
+
+        x: shape.x
+        y: shape.y
+        width: shape.width
+        height: shape.height
+        visible: false
+        layer.enabled: root.glassOn
+
+        // Arriba del cuerpo (el ala de arriba).
+        Rectangle {
+            width: parent.width
+            height: glassMask.by
+            color: "white"
+        }
+
+        // Abajo del cuerpo (la costura con el marco).
+        Rectangle {
+            y: glassMask.by + glassMask.bh
+            width: parent.width
+            height: Math.max(0, parent.height - y)
+            color: "white"
+        }
+
+        // A la izquierda (el ala de abajo) y a la derecha (la costura).
+        Rectangle {
+            y: glassMask.by
+            width: glassMask.bx
+            height: glassMask.bh
+            color: "white"
+        }
+
+        Rectangle {
+            x: glassMask.bx + glassMask.bw
+            y: glassMask.by
+            width: Math.max(0, parent.width - x)
+            height: glassMask.bh
+            color: "white"
+        }
+
+        Rectangle {
+            id: glassBody
+
+            x: glassMask.bx
+            y: glassMask.by
+            width: glassMask.bw
+            height: glassMask.bh
+
+            readonly property real solid: Theme.glass.glassSolidUntil
+            // Con hyprglass el vidrio va debajo y solo aparece donde la capa
+            // tiene algo visible: la orilla no puede quedar vacía.
+            readonly property real edge: root.liveGlass ? Theme.glass.glassLiveEdgeAlpha
+                                                        : Theme.glass.glassEdgeAlpha
+
+            // Las mismas paradas que el Centro de control, de abajo hacia
+            // arriba.
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, glassBody.edge) }
+                GradientStop {
+                    position: (1 - glassBody.solid) / 2
+                    color: Qt.rgba(1, 1, 1, (1 + glassBody.edge) / 2 - 0.12)
+                }
+                GradientStop { position: 1 - glassBody.solid; color: "white" }
+                GradientStop { position: 1.0; color: "white" }
+            }
+        }
+    }
+
+    // ── El vidrio con foto ──
+    //
+    // Encima del negro y debajo del contenido, del tamaño del cuerpo tal
+    // como va en la animación. Solo aparece cuando ya hay foto.
+    LiquidGlass {
+        x: root.bodyX
+        y: root.bodyY
+        width: root.bodyW
+        height: root.bodyH
+
+        visible: backdropLoader.item !== null && backdropLoader.item.shot.hasContent
+                 && width > 1 && height > 1
+
+        fromBottom: true
+        backdrop: backdropLoader.item ? backdropLoader.item.texture : null
+        screenOrigin: Qt.point(root.bodyX, root.bodyY)
+        screenSize: Qt.size(root.width, root.height)
+        // La esquina de arriba a la izquierda, que se achica igual que la
+        // de la figura mientras el cajón es chico (FramePath.cornerDrawer).
+        cornerRadius: root.ui.frame.bottomCorner
+                      * Math.min(1, Math.min(root.bodyW, root.bodyH)
+                                    / Math.max(1, root.ui.frame.wing + root.ui.frame.bottomCorner))
     }
 
     // El área del cuerpo, tal como va en la animación, y recortada: el

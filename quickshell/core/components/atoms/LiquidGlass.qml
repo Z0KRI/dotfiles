@@ -1,10 +1,13 @@
-// ÁTOMO: vidrio líquido para un cajón que cuelga de arriba a la derecha.
+// ÁTOMO: vidrio líquido para un cajón pegado al marco por la derecha: uno
+// que cuelga de arriba (el Centro de control) o, con `fromBottom`, uno que
+// sale de abajo (el portapapeles).
 //
 // Una ventana de Wayland no ve lo que tiene detrás, así que el vidrio
 // necesita que le den una FOTO de la pantalla (`backdrop`: una textura del
 // tamaño de toda la pantalla, por ejemplo una ShaderEffectSource de un
 // ScreencopyView). Con ella el shader dibuja, dentro del cajón, lo de atrás
-// doblado en la orilla como por una lente, y lo funde con el negro de arriba.
+// doblado en la orilla como por una lente, y lo funde con el negro del lado
+// pegado al marco.
 // Ver shaders/liquidglass.frag.
 //
 // Se pone encima del cajón, del mismo tamaño y en el mismo lugar. Solo
@@ -21,8 +24,11 @@ ShaderEffect {
     // Dónde está este cajón en esa pantalla, en px.
     property point screenOrigin: Qt.point(0, 0)
     property size screenSize: Qt.size(1, 1)
-    // Radio de la esquina de abajo a la izquierda.
+    // Radio de la esquina libre (abajo a la izquierda; con fromBottom,
+    // arriba a la izquierda).
     property real cornerRadius: 0
+    // El cajón sale de abajo: el negro va abajo y el vidrio hacia arriba.
+    property bool fromBottom: false
 
     // Uniformes del shader (los nombres tienen que coincidir).
     readonly property var source: root.backdrop
@@ -36,6 +42,7 @@ ShaderEffect {
     readonly property real magnify: Theme.glass.glassMagnify
     readonly property real solidUntil: Theme.glass.glassSolidUntil
     readonly property real edgeAlpha: Theme.glass.glassEdgeAlpha
+    readonly property real flip: root.fromBottom ? 1 : 0
 
     fragmentShader: Qt.resolvedUrl("../../shaders/liquidglass.frag.qsb")
 }

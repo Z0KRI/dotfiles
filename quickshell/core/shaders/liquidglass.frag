@@ -1,18 +1,25 @@
-// SHADER: el vidrio líquido de un cajón que cuelga de arriba a la derecha.
+// SHADER: el vidrio líquido de un cajón pegado al marco por la derecha:
+// el Centro de control (cuelga de arriba) o el portapapeles (sale de abajo,
+// con `flip`).
 //
 // Recibe una foto de lo que hay detrás (ya desenfocada un poco) del tamaño
 // de toda la pantalla, y la dibuja dentro del cajón como la vería un vidrio:
 //
 //  0. Lupa. Todo el vidrio agranda un poco lo de atrás, como un vidrio
 //     grueso.
-//  1. Refracción. Cerca de la orilla libre (izquierda, esquina y abajo) el
+//  1. Refracción. Cerca de la orilla libre (izquierda, esquina y la de
+//     abajo; con flip, la de arriba) el
 //     vidrio es como el canto de una lente: lo de atrás se dobla hacia
 //     adentro. Es lo que hace que se vea "líquido" y no solo transparente.
 //  2. Aberración. En ese mismo canto, el rojo y el azul se separan un poco,
 //     como en un prisma.
 //  3. Saturación. El vidrio aviva un poco los colores de atrás.
-//  4. El negro. Arriba el cajón es el negro del marco; hacia abajo se va
-//     aclarando hasta dejar ver el vidrio.
+//  4. El negro. Pegado al marco (arriba; con flip, abajo) el cajón es el
+//     negro del marco; hacia la orilla libre se va aclarando hasta dejar
+//     ver el vidrio.
+//
+// Con flip todo se calcula como si el cajón colgara de arriba, con la
+// altura al revés, y al final la dirección del doblez se voltea de vuelta.
 //
 // No dibuja ningún filo: la orilla se nota solo por cómo dobla lo de atrás.
 //
@@ -30,14 +37,15 @@ layout(std140, binding = 0) uniform buf {
     vec2 boxSize;       // tamaño del cajón, en px
     vec2 boxOrigin;     // esquina de arriba a la izquierda del cajón en la pantalla, en px
     vec2 screenSize;    // tamaño de la foto (la pantalla), en px
-    float corner;       // radio de la esquina de abajo a la izquierda
+    float corner;       // radio de la esquina libre (abajo a la izquierda; con flip, arriba)
     float bevel;        // ancho del canto, en px
     float refraction;   // cuánto se dobla lo de atrás en el canto, en px
     float aberration;   // cuánto se separan los colores en el canto, en px
     float saturation;   // 1 = igual; más = colores más vivos
     float magnify;      // 1 = igual; más = lo de atrás se ve más grande
     float solidUntil;   // hasta qué fracción de la altura es negro
-    float edgeAlpha;    // opacidad del negro en la orilla de abajo
+    float edgeAlpha;    // opacidad del negro en la orilla libre
+    float flip;         // 0 = cuelga de arriba; 1 = sale de abajo
 };
 
 layout(binding = 1) uniform sampler2D source;
@@ -49,23 +57,27 @@ vec3 backdrop(vec2 px) {
 
 void main() {
     vec2 p = qt_TexCoord0 * boxSize;
+    // El mismo punto, como si el cajón colgara de arriba.
+    vec2 lp = vec2(p.x, mix(p.y, boxSize.y - p.y, flip));
 
     // Distancia a la orilla libre (d) y hacia dónde queda (n, hacia afuera).
     vec2 c = vec2(corner, boxSize.y - corner);
     float d;
     vec2 n;
-    if (p.x < c.x && p.y > c.y) {
-        vec2 v = p - c;
+    if (lp.x < c.x && lp.y > c.y) {
+        vec2 v = lp - c;
         float l = max(length(v), 0.0001);
         d = corner - l;
         n = v / l;
-    } else if (p.x < boxSize.y - p.y) {
-        d = p.x;
+    } else if (lp.x < boxSize.y - lp.y) {
+        d = lp.x;
         n = vec2(-1.0, 0.0);
     } else {
-        d = boxSize.y - p.y;
+        d = boxSize.y - lp.y;
         n = vec2(0.0, 1.0);
     }
+    // De vuelta a la pantalla: con flip, "abajo" era arriba.
+    n.y = mix(n.y, -n.y, flip);
 
     // Fuera de la esquina redondeada: nada (con 1 px de suavizado).
     float inside = clamp(d + 0.5, 0.0, 1.0);
@@ -89,9 +101,9 @@ void main() {
     float gray = dot(col, vec3(0.299, 0.587, 0.114));
     col = clamp(mix(vec3(gray), col, saturation), 0.0, 1.0);
 
-    // El negro, de arriba hacia abajo: entero hasta solidUntil y de ahí
-    // baja hasta edgeAlpha con una curva suave.
-    float y = p.y / boxSize.y;
+    // El negro, desde el marco hacia la orilla libre: entero hasta
+    // solidUntil y de ahí baja hasta edgeAlpha con una curva suave.
+    float y = lp.y / boxSize.y;
     float g = smoothstep(solidUntil, 1.0, y);
     float dark = mix(1.0, edgeAlpha, g);
     col *= 1.0 - dark;

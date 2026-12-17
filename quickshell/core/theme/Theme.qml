@@ -143,12 +143,12 @@ Singleton {
         readonly property int panelRadius: 28
         readonly property int tileRadius: 22
 
-        // ── Liquid glass del cajón derecho (Centro de control) ──
+        // ── Liquid glass (Centro de control y portapapeles) ──
         // Ver atoms/LiquidGlass.qml y shaders/liquidglass.frag.
-        // Negro pegado a la pestaña hasta esta fracción de la altura; de ahí
-        // hacia abajo se vuelve vidrio.
+        // Negro pegado al marco hasta esta fracción de la altura; de ahí
+        // hacia la orilla libre se vuelve vidrio.
         readonly property real glassSolidUntil: 0.3
-        // Cuánto negro queda en la orilla de abajo (0 = vidrio limpio).
+        // Cuánto negro queda en la orilla libre (0 = vidrio limpio).
         readonly property real glassEdgeAlpha: 0.05
         // El canto: qué tan ancho es (px) y cuánto dobla lo de atrás (px).
         readonly property real glassBevel: 56

@@ -5,7 +5,8 @@
 --
 -- Por qué un plugin: una ventana de Wayland no puede ver lo que tiene
 -- detrás. Sin el plugin, la shell toma UNA foto de la pantalla al abrir el
--- Centro de control y dobla esa foto (atoms/LiquidGlass.qml); se ve bien,
+-- Centro de control o el portapapeles y dobla esa foto
+-- (atoms/LiquidGlass.qml); se ve bien,
 -- pero no se mueve. El vidrio en vivo solo lo puede dibujar el compositor,
 -- que es quien sí ve todo. La shell detecta el plugin sola
 -- (data/hyprland/HyprglassRepository.qml) y en ese caso deja el cajón
@@ -74,6 +75,16 @@ hg.preset("z0", {
 -- vidrio queda debajo y solo se ve ahí. `contour` le da su canto a la
 -- orilla del cajón; el umbral deja fuera el hueco transparente del marco.
 hg.layer("z0-frame", {
+    preset = "z0",
+    mask_mode = "contour",
+    mask_threshold = 0.02,
+})
+
+-- El portapapeles. Es su propia capa (se queda con el teclado), encima del
+-- marco: negro pegado al marco abajo y se aclara hacia arriba. Mismo vidrio
+-- y mismo umbral; la capa cubre toda la pantalla, pero es transparente
+-- fuera del cajón y el umbral la deja fuera.
+hg.layer("z0-clipboard", {
     preset = "z0",
     mask_mode = "contour",
     mask_threshold = 0.02,
