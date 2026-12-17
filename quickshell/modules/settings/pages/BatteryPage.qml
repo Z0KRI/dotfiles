@@ -12,7 +12,6 @@
 // decide nada más DÓNDE va cada marca de las gráficas.
 
 import QtQuick
-import Quickshell
 import qs.core.theme
 import qs.core.components.atoms
 import qs.core.components.molecules
@@ -228,7 +227,7 @@ SettingsPage {
 
             anchors.right: parent.right
             text: "?"
-            onClicked: Quickshell.execDetached(["xdg-open", "https://wiki.archlinux.org/title/Laptop#Battery_state"])
+            onClicked: BatteryHealth.openHelp()
         }
     }
 }

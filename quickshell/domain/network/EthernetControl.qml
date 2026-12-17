@@ -20,6 +20,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.data.network
+import qs.data.system
 
 Singleton {
     id: root
@@ -168,6 +169,13 @@ Singleton {
     function closeDetails(): void {
         root.detailsFor = "";
         root.detailsError = "";
+    }
+
+    // El "?" de Red: la página de NetworkManager en la wiki de Arch.
+    readonly property string helpUrl: "https://wiki.archlinux.org/title/NetworkManager"
+
+    function openHelp(): void {
+        OpenerRepository.openUri(root.helpUrl);
     }
 
     function renewLease(): void {

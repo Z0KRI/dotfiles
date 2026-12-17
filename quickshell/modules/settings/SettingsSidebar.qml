@@ -6,7 +6,6 @@
 // software disponible" con su contador, mientras haya una.
 
 import QtQuick
-import Quickshell
 import qs.core.theme
 import qs.core.components.atoms
 import qs.core.components.molecules
@@ -84,7 +83,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     size: root.ui.px(34)
                     name: AboutThisComputer.userName
-                    source: "file://" + Quickshell.env("HOME") + "/.face"
+                    source: AboutThisComputer.userPicture
                 }
 
                 Column {

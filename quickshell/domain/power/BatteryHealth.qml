@@ -174,6 +174,14 @@ Singleton {
         root.healthShown = false;
     }
 
+    // El "?" y "Más información…": la página de la wiki de Arch sobre la
+    // batería de las laptops.
+    readonly property string helpUrl: "https://wiki.archlinux.org/title/Laptop#Battery_state"
+
+    function openHelp(): void {
+        OpenerRepository.openUri(root.helpUrl);
+    }
+
     function refresh(): void {
         root.now = Date.now() / 1000;
         BatteryInfoRepository.refresh();

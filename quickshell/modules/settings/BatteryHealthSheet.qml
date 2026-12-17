@@ -8,7 +8,6 @@
 // aplica en cuanto la mueves, como en macOS.
 
 import QtQuick
-import Quickshell
 import qs.core.theme
 import qs.core.components.atoms
 import qs.core.components.molecules
@@ -94,7 +93,7 @@ Sheet {
         PushButton {
             anchors.left: parent.left
             text: "Más información…"
-            onClicked: Quickshell.execDetached(["xdg-open", "https://wiki.archlinux.org/title/Laptop#Battery_state"])
+            onClicked: BatteryHealth.openHelp()
         }
 
         PushButton {

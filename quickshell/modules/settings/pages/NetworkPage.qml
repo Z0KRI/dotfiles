@@ -16,7 +16,6 @@ pragma ComponentBehavior: Bound
 // pone la ventana de Ajustes.
 
 import QtQuick
-import Quickshell
 import qs.core.theme
 import qs.core.components.atoms
 import qs.core.components.molecules
@@ -51,7 +50,7 @@ SettingsPage {
 
         SettingsRow {
             icon: Theme.systemIcons.ethernet
-            tint: "#8e8e93"
+            tint: Theme.window.tiles.gray
             title: "Ethernet"
             subtitle: EthernetControl.loaded ? "Este equipo no tiene una tarjeta de red por cable."
                                              : "Buscando tarjetas de red…"
@@ -91,7 +90,7 @@ SettingsPage {
 
         SettingsRow {
             icon: Theme.systemIcons.ethernet
-            tint: "#8e8e93"
+            tint: Theme.window.tiles.gray
             title: root.service?.name ?? ""
             subtitle: root.service?.status ?? ""
             dot: root.statusColor
@@ -165,7 +164,7 @@ SettingsPage {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             text: "?"
-            onClicked: Quickshell.execDetached(["xdg-open", "https://wiki.archlinux.org/title/NetworkManager"])
+            onClicked: EthernetControl.openHelp()
         }
     }
 }
