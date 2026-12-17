@@ -144,12 +144,21 @@ Singleton {
         readonly property int tileRadius: 22
 
         // ── Liquid glass del cajón derecho (Centro de control) ──
+        // Ver atoms/LiquidGlass.qml y shaders/liquidglass.frag.
         // Negro pegado a la pestaña hasta esta fracción de la altura; de ahí
-        // hacia abajo se vuelve transparente.
+        // hacia abajo se vuelve vidrio.
         readonly property real glassSolidUntil: 0.45
-        // Opacidad del negro en la orilla de abajo (más bajo = más
-        // transparente; muy bajo y el cajón pierde su silueta).
-        readonly property real glassEdgeAlpha: 0.3
+        // Cuánto negro queda en la orilla de abajo (0 = vidrio limpio).
+        readonly property real glassEdgeAlpha: 0.2
+        // El canto: qué tan ancho es (px) y cuánto dobla lo de atrás (px).
+        readonly property real glassBevel: 40
+        readonly property real glassRefraction: 32
+        // Separación de colores en el canto, como un prisma (px).
+        readonly property real glassAberration: 2
+        // Colores de atrás un poco más vivos (1 = igual).
+        readonly property real glassSaturation: 1.35
+        // Desenfoque de lo de atrás (0–1 de MultiEffect, sobre blurMax 32).
+        readonly property real glassBlur: 0.35
 
         // Rojo de aviso o de "borrar", sobre el negro: más suave que el de la
         // isla (#ff453a) porque aquí compite con fondos y texto blanco, no

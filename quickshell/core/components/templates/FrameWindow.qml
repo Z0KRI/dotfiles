@@ -158,6 +158,15 @@ PanelWindow {
         }
     }
 
+    // La foto de lo que hay detrás, para el vidrio del cajón derecho. Se
+    // toma al empezar a abrirlo, cuando el cajón todavía no está en pantalla
+    // (si se reabre a medio cerrar, se queda la foto anterior: la nueva
+    // saldría con el cajón adentro).
+    onRightPanelOpenChanged: {
+        if (root.rightPanelOpen && root.rightProgress < 0.05)
+            backdropShot.captureFrame();
+    }
+
     Behavior on sideProgress {
         NumberAnimation {
             duration: root.sidePanelOpen ? Theme.frame.openDuration : Theme.frame.closeDuration
@@ -378,6 +387,41 @@ PanelWindow {
             onPressed: root.dismissed()
         }
 
+        // ── Lo que hay detrás, para el vidrio ──
+        //
+        // Una ventana de Wayland no ve lo que tiene debajo, así que el vidrio
+        // trabaja sobre una captura de la pantalla (una sola foto, no video:
+        // en vivo se capturaría a sí mismo). La foto se desenfoca un poco y
+        // se vuelve textura; LiquidGlass la dobla en la orilla del cajón.
+        ScreencopyView {
+            id: backdropShot
+
+            anchors.fill: parent
+            visible: false
+            captureSource: root.screen
+            live: false
+        }
+
+        MultiEffect {
+            id: backdropBlur
+
+            anchors.fill: parent
+            source: backdropShot
+            blurEnabled: true
+            blur: Theme.glass.glassBlur
+            blurMax: 32
+            saturation: 0
+        }
+
+        ShaderEffectSource {
+            id: backdropTexture
+
+            sourceItem: backdropBlur
+            hideSource: true
+            width: 0
+            height: 0
+        }
+
         FrameShape {
             anchors.fill: parent
 
@@ -390,7 +434,8 @@ PanelWindow {
 
             // El negro del cajón derecho se va volviendo transparente: la
             // máscara deja el marco opaco y baja la opacidad solo dentro del
-            // cajón, así que hacia abajo se ve lo que hay detrás, oscurecido.
+            // cajón. Encima va el vidrio (LiquidGlass), que lo tapa entero;
+            // esto es lo que se ve si la captura de pantalla no llega.
             layer.enabled: true
             layer.effect: MultiEffect {
                 maskEnabled: true
@@ -494,6 +539,26 @@ PanelWindow {
                     GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, glassBody.edge) }
                 }
             }
+        }
+
+        // ── El vidrio del cajón derecho ──
+        //
+        // Del tamaño del cajón tal como va en la animación, debajo de su
+        // contenido. Solo aparece cuando ya hay foto de lo de atrás.
+        LiquidGlass {
+            id: rightGlass
+
+            x: root.rightEdge
+            y: root.tabDepth
+            width: Math.max(0, root.width - root.thickness - root.rightEdge)
+            height: Math.max(0, root.rightDepth - root.tabDepth)
+
+            visible: root.rightPanelPresent && backdropShot.hasContent && height > 1
+
+            backdrop: backdropTexture
+            screenOrigin: Qt.point(x, y)
+            screenSize: Qt.size(root.width, root.height)
+            cornerRadius: root.lerp(root.ui.frame.corner, root.ui.frame.drawerCorner, root.rightProgress)
         }
 
         // ── El panel de notificaciones ──

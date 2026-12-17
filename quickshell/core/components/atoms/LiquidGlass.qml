@@ -1,0 +1,40 @@
+// ÁTOMO: vidrio líquido para un cajón que cuelga de arriba a la derecha.
+//
+// Una ventana de Wayland no ve lo que tiene detrás, así que el vidrio
+// necesita que le den una FOTO de la pantalla (`backdrop`: una textura del
+// tamaño de toda la pantalla, por ejemplo una ShaderEffectSource de un
+// ScreencopyView). Con ella el shader dibuja, dentro del cajón, lo de atrás
+// doblado en la orilla como por una lente, y lo funde con el negro de arriba.
+// Ver shaders/liquidglass.frag.
+//
+// Se pone encima del cajón, del mismo tamaño y en el mismo lugar. Solo
+// dibuja; quién captura la foto y cuándo lo decide quien lo usa.
+
+import QtQuick
+import qs.core.theme
+
+ShaderEffect {
+    id: root
+
+    // La foto de toda la pantalla (cualquier fuente de textura).
+    property var backdrop
+    // Dónde está este cajón en esa pantalla, en px.
+    property point screenOrigin: Qt.point(0, 0)
+    property size screenSize: Qt.size(1, 1)
+    // Radio de la esquina de abajo a la izquierda.
+    property real cornerRadius: 0
+
+    // Uniformes del shader (los nombres tienen que coincidir).
+    readonly property var source: root.backdrop
+    readonly property size boxSize: Qt.size(Math.max(1, root.width), Math.max(1, root.height))
+    readonly property point boxOrigin: root.screenOrigin
+    readonly property real corner: Math.min(root.cornerRadius, root.width, root.height)
+    readonly property real bevel: Theme.glass.glassBevel
+    readonly property real refraction: Theme.glass.glassRefraction
+    readonly property real aberration: Theme.glass.glassAberration
+    readonly property real saturation: Theme.glass.glassSaturation
+    readonly property real solidUntil: Theme.glass.glassSolidUntil
+    readonly property real edgeAlpha: Theme.glass.glassEdgeAlpha
+
+    fragmentShader: Qt.resolvedUrl("../../shaders/liquidglass.frag.qsb")
+}
