@@ -287,7 +287,7 @@ IslandOccupant {
                     flat: true
                     enabled: Player.canGoPrevious
                     icon: Theme.systemIcons.transport.previous
-                    iconFamily: Theme.font.mono
+                    iconFamily: Theme.font.icon
                     iconSize: root.ui.px(17)
                     onTapped: Player.previous()
                 }
@@ -299,7 +299,7 @@ IslandOccupant {
                     enabled: Player.canControl
                     icon: Player.isPlaying ? Theme.systemIcons.transport.pause
                                            : Theme.systemIcons.transport.play
-                    iconFamily: Theme.font.mono
+                    iconFamily: Theme.font.icon
                     iconSize: root.ui.px(17)
                     onTapped: Player.togglePlaying()
                 }
@@ -311,7 +311,7 @@ IslandOccupant {
                     flat: true
                     enabled: Player.canGoNext
                     icon: Theme.systemIcons.transport.next
-                    iconFamily: Theme.font.mono
+                    iconFamily: Theme.font.icon
                     iconSize: root.ui.px(17)
                     onTapped: Player.next()
                 }
