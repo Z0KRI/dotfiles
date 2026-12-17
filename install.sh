@@ -202,6 +202,33 @@ tailscale_state() {
         | sed -n 's/.*"BackendState": *"\([^"]*\)".*/\1/p' | head -n1 || true
 }
 
+# Justo después de (re)arrancar tailscaled, pasa unos segundos en NoState o
+# Starting antes de volver a Running. Se espera hasta 15 s a que se asiente,
+# para no decir "no está conectado" por haberle preguntado demasiado pronto.
+tailscale_settle() {
+    local i state
+    for i in $(seq 15); do
+        state="$(tailscale_state)"
+        case "$state" in
+            ""|NoState|Starting) sleep 1 ;;
+            *) break ;;
+        esac
+    done
+}
+
+# El estado en palabras, con lo que hay que hacer. Vacío = conectado.
+tailscale_state_problem() {
+    case "$1" in
+        Running) ;;
+        NeedsLogin|NeedsMachineAuth)
+            echo "Tailscale espera que inicies sesión ($1): tailscale up   (te da un enlace)" ;;
+        Stopped) echo "Tailscale está apagado (Stopped): tailscale up" ;;
+        NoState|Starting) echo "Tailscale sigue conectando ($1); revisa en unos segundos: tailscale status" ;;
+        "") echo "tailscaled no contestó; revisa: tailscale status" ;;
+        *) echo "Tailscale no está conectado ($1): tailscale status" ;;
+    esac
+}
+
 # "0.56.2" >= "0.56"
 version_ge() {
     [[ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n1)" == "$2" ]]
@@ -458,6 +485,7 @@ install_taildrop() {
     # que se reinicia.
     if tailscale_stale; then
         sudo systemctl restart tailscaled.service && ok "tailscaled reiniciado: tenía la versión vieja"
+        tailscale_settle
     fi
 
     # Sin esto, recibir y mandar piden sudo, y el servicio de usuario no puede.
@@ -469,13 +497,14 @@ install_taildrop() {
         warn "no se pudo poner el operador; a mano: sudo tailscale set --operator=$USER"
     fi
 
-    case "$(tailscale_state)" in
-        Running) ok "conectado a tu tailnet" ;;
-        NeedsLogin|NeedsMachineAuth)
-            warn "inicia sesión en Tailscale: tailscale up   (te da un enlace para el navegador)" ;;
-        Stopped) warn "Tailscale está apagado: tailscale up" ;;
-        *)       warn "Tailscale no contestó; revisa: tailscale status" ;;
-    esac
+    tailscale_settle
+    local problem
+    problem="$(tailscale_state_problem "$(tailscale_state)")"
+    if [[ -z "$problem" ]]; then
+        ok "conectado a tu tailnet"
+    else
+        warn "$problem"
+    fi
 
     systemctl --user daemon-reload
     if systemctl --user is-enabled --quiet taildrop.service 2>/dev/null; then
@@ -712,10 +741,12 @@ check() {
             warn "Taildrop necesita: sudo tailscale set --operator=$USER"
             problems=$((problems + 1))
         fi
-        case "$(tailscale_state)" in
-            Running|"") ;;
-            *) warn "Tailscale no está conectado: tailscale up"; problems=$((problems + 1)) ;;
-        esac
+        local ts_problem
+        ts_problem="$(tailscale_state_problem "$(tailscale_state)")"
+        if [[ -n "$ts_problem" ]]; then
+            warn "$ts_problem"
+            problems=$((problems + 1))
+        fi
         if systemctl --user is-enabled --quiet taildrop.service 2>/dev/null; then
             ok "Taildrop recibe en $(xdg-user-dir DOWNLOAD 2>/dev/null || echo "$HOME")"
         else

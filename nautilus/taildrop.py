@@ -18,7 +18,16 @@ import subprocess
 
 import gi
 
-gi.require_version("Nautilus", "4.0")
+# La versión de la API de extensiones cambia con Nautilus: 4.0 hasta el 48,
+# 4.1 desde el 49. nautilus-python ya cargó la que corresponde antes de leer
+# este archivo, y pedir otra distinta truena ("already loaded with version
+# 4.1"). Se pide la nueva y, si no es esa, la anterior. Lo que usamos aquí
+# (MenuProvider y MenuItem) es igual en las dos.
+try:
+    gi.require_version("Nautilus", "4.1")
+except ValueError:
+    gi.require_version("Nautilus", "4.0")
+
 from gi.repository import GObject, Nautilus  # noqa: E402
 
 
