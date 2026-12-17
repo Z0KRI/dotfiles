@@ -39,8 +39,6 @@ FrameDrawer {
     readonly property int fullWidth: root.panelWidth - root.padding * 2
     readonly property int halfWidth: (root.fullWidth - root.cellGap) / 2
     readonly property int tallHeight: root.cellHeight * 2 + root.cellGap
-    // Wi-Fi, Bluetooth y Taildrop apilados, como en macOS Tahoe.
-    readonly property int tripleHeight: root.cellHeight * 3 + root.cellGap * 2
 
     // Página visible: "home", "wifi", "bluetooth", "taildrop", "sound" o
     // "airpods".
@@ -160,7 +158,7 @@ FrameDrawer {
         visible: root.page === "home"
         bodySpacing: root.cellGap
 
-        // Filas 1–3: Wi-Fi, Bluetooth y Taildrop · Reproduciendo
+        // Filas 1–2: Wi-Fi y Bluetooth · Reproduciendo
         Row {
             spacing: root.cellGap
 
@@ -190,26 +188,11 @@ FrameDrawer {
                     onToggled: BluetoothControl.toggle()
                     onOpened: root.page = "bluetooth"
                 }
-
-                // Tu AirDrop. El círculo enciende y apaga RECIBIR (mandar
-                // siempre se puede: arrastrando a la isla o desde Nautilus);
-                // el texto abre la lista de tus dispositivos.
-                ControlPill {
-                    width: root.halfWidth
-                    height: root.cellHeight
-                    enabled: Taildrop.installed
-                    icon: Theme.systemIcons.taildrop.icon
-                    title: "Taildrop"
-                    subtitle: Taildrop.status
-                    active: Taildrop.receiving
-                    onToggled: Taildrop.toggleReceiving()
-                    onOpened: root.page = "taildrop"
-                }
             }
 
             NowPlayingTile {
                 width: root.halfWidth
-                height: root.tripleHeight
+                height: root.tallHeight
                 title: Player.hasTrack ? Player.title : "No se reproduce nada"
                 subtitle: Player.hasTrack ? Player.artist : ""
                 artUrl: Player.hasTrack ? Player.artUrl : ""
@@ -282,10 +265,17 @@ FrameDrawer {
                         onClicked: Appearance.toggle()
                     }
 
+                    // Tu AirDrop. Encendido (blanco) = estás recibiendo. El
+                    // clic abre su página, como el botón de AirDrop en macOS:
+                    // ahí está el interruptor de recibir y tus dispositivos.
+                    // Mandar no pasa por aquí: es arrastrar a la isla o el clic
+                    // derecho de Nautilus.
                     ControlButton {
-                        icon: Theme.systemIcons.stayAwake
-                        active: StayAwake.active
-                        onClicked: StayAwake.toggle()
+                        enabled: Taildrop.installed
+                        opacity: enabled ? 1 : 0.45
+                        icon: Theme.systemIcons.taildrop.icon
+                        active: Taildrop.receiving
+                        onClicked: root.page = "taildrop"
                     }
 
                     ControlButton {
@@ -497,13 +487,6 @@ FrameDrawer {
         }
 
         Item { width: 1; height: root.ui.px(6) }
-
-        PillButton {
-            anchors.horizontalCenter: parent.horizontalCenter
-            icon: Theme.systemIcons.taildrop.folder
-            text: "Abrir " + Taildrop.downloadName
-            onClicked: root.run(() => Taildrop.openDownloads())
-        }
 
         PillButton {
             anchors.horizontalCenter: parent.horizontalCenter
