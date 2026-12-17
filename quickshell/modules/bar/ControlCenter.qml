@@ -84,22 +84,9 @@ FrameDrawer {
 
     // La lista de redes, como la quiere un Repeater que no se reconstruya.
     //
-    // `WifiControl.networks` es un arreglo NUEVO en cada búsqueda. Puesto tal
-    // cual como modelo, el Repeater borra y vuelve a crear todas las filas: la
-    // lista se queda en cero un instante y el desplazamiento regresa al
-    // principio cada pocos segundos. Con los nombres como modelo (ScriptModel
-    // solo agrega o quita lo que cambió) las filas se quedan, y cada una busca
-    // su red en `wifiByName`. Es el mismo arreglo que en NotificationPanel.
-    readonly property var wifiNames: WifiControl.powered
-        ? WifiControl.networks.map(network => network.name)
-        : []
-
-    readonly property var wifiByName: {
-        const map = {};
-        for (const network of WifiControl.networks)
-            map[network.name] = network;
-        return map;
-    }
+    // Las redes van por nombre (ver WifiControl.byName): así la lista no se
+    // rehace entera en cada búsqueda.
+    readonly property var wifiNames: WifiControl.powered ? WifiControl.networkNames : []
 
     // El panel se crea al abrirse y se destruye al terminar de cerrarse
     // (BarFrame). Lo que enciende al abrirse lo apaga al cerrarse, y por si
@@ -397,9 +384,9 @@ FrameDrawer {
                     id: networkRow
 
                     // Aquí `modelData` es solo el NOMBRE de la red (el modelo
-                    // son los nombres); el resto se busca en `wifiByName`.
+                    // son los nombres); el resto se busca en WifiControl.byName.
                     required property var modelData
-                    readonly property var network: root.wifiByName[networkRow.modelData] ?? null
+                    readonly property var network: WifiControl.byName[networkRow.modelData] ?? null
 
                     contentColor: Theme.glass.content
                     icon: networkRow.network ? Theme.systemIcons.wifi[networkRow.network.level] : ""
@@ -524,28 +511,34 @@ FrameDrawer {
 
         ScrollList {
             Repeater {
-                model: BluetoothControl.powered ? BluetoothControl.devices : []
+                // Por dirección, como el Wi-Fi (ver BluetoothControl.byAddress).
+                model: ScriptModel {
+                    values: BluetoothControl.powered ? BluetoothControl.deviceAddresses : []
+                }
 
                 ChoiceRow {
+                    id: deviceRow
+
                     required property var modelData
+                    readonly property var entry: BluetoothControl.device(deviceRow.modelData)
 
                     // Tus AirPods conectados (con LibrePods) abren su página, como
                     // en macOS; para desconectarlos hay un botón ahí dentro.
-                    readonly property bool airpods: AirPods.owns(modelData) && AirPods.controllable
+                    readonly property bool airpods: AirPods.owns(deviceRow.entry) && AirPods.controllable
 
                     contentColor: Theme.glass.content
-                    icon: Theme.systemIcons.device[modelData.kind]
-                    text: modelData.name
-                    subtitle: airpods && AirPods.modeLabel !== ""
-                        ? modelData.detail + " · " + AirPods.modeLabel
-                        : modelData.detail
-                    trailingIcon: airpods ? Theme.systemIcons.chevronRight : ""
-                    selected: modelData.connected
+                    icon: Theme.systemIcons.device[deviceRow.entry.kind] ?? ""
+                    text: deviceRow.entry.name
+                    subtitle: deviceRow.airpods && AirPods.modeLabel !== ""
+                        ? deviceRow.entry.detail + " · " + AirPods.modeLabel
+                        : deviceRow.entry.detail
+                    trailingIcon: deviceRow.airpods ? Theme.systemIcons.chevronRight : ""
+                    selected: deviceRow.entry.connected
                     onTriggered: {
-                        if (airpods)
+                        if (deviceRow.airpods)
                             root.openAirPods("bluetooth");
                         else
-                            BluetoothControl.toggleDevice(modelData.address);
+                            BluetoothControl.toggleDevice(deviceRow.modelData);
                     }
                 }
             }

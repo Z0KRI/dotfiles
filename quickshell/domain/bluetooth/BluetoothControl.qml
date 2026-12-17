@@ -51,6 +51,31 @@ Singleton {
 
     readonly property var connected: root.devices.filter(d => d.connected)
 
+    // Las listas cambian a cada rato (batería, señal, uno que aparece): son un
+    // arreglo nuevo cada vez. Como con el Wi-Fi (WifiControl.byName), las
+    // vistas usan las DIRECCIONES como modelo, con ScriptModel, y cada fila
+    // busca aquí su dispositivo: así no se rehacen todas las filas.
+    readonly property var byAddress: {
+        const map = {};
+        for (const device of root.devices.concat(root.nearby))
+            map[device.address] = device;
+        return map;
+    }
+
+    readonly property var deviceAddresses: root.devices.map(d => d.address)
+    readonly property var nearbyAddresses: root.nearby.map(d => d.address)
+
+    // Lo que ve una fila en el instante en que su dispositivo ya se fue de la
+    // lista pero el Repeater todavía no la quita.
+    readonly property var blank: ({
+        address: "", name: "", kind: "", detail: "",
+        connected: false, pairing: false, battery: -1, charging: false
+    })
+
+    function device(address) {
+        return root.byAddress[address] ?? root.blank;
+    }
+
     readonly property string status: {
         if (!root.available)
             return "No disponible";

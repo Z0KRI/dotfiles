@@ -61,6 +61,22 @@ Singleton {
     readonly property var known: root.networks.filter(n => n.known || n.connected)
     readonly property var others: root.networks.filter(n => !n.known && !n.connected)
 
+    // Las listas de redes cambian en CADA búsqueda (un arreglo nuevo). Puestas
+    // tal cual como modelo, el Repeater borra y vuelve a crear todas las filas:
+    // la lista parpadea y el desplazamiento regresa al principio. Por eso las
+    // vistas usan los NOMBRES como modelo (con ScriptModel, que solo agrega o
+    // quita lo que cambió) y cada fila busca su red aquí.
+    readonly property var byName: {
+        const map = {};
+        for (const network of root.networks)
+            map[network.name] = network;
+        return map;
+    }
+
+    readonly property var networkNames: root.networks.map(n => n.name)
+    readonly property var knownNames: root.known.map(n => n.name)
+    readonly property var otherNames: root.others.map(n => n.name)
+
     // Estado bajo el título del mosaico.
     readonly property string status: {
         if (!root.available)
