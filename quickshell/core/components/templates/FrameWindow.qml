@@ -76,6 +76,10 @@ PanelWindow {
     // y los clics pasan a la ventana de abajo.
     property real notificationsHeight: 0
 
+    // La foto de lo de atrás, ya desenfocada, para el vidrio de lo que flota
+    // (FloatingSurface). Nula mientras no hay foto, o con hyprglass.
+    readonly property var glassBackdrop: !root.liveGlass && backdropShot.hasContent ? backdropTexture : null
+
     // ── Mecanismos (los de la barra de antes, más el marco) ───────────
     property bool framed: true            // marco visible: no en pantalla completa
     property bool autoHide: false         // las pestañas se esconden en la franja
@@ -194,6 +198,13 @@ PanelWindow {
 
     onLeftPanelOpenChanged: {
         if (root.leftPanelOpen && !root.liveGlass && root.leftProgress < 0.05)
+            backdropShot.captureFrame();
+    }
+
+    // Las notificaciones también: la foto se toma cuando todavía están
+    // detrás del borde.
+    onNotificationsOpenChanged: {
+        if (root.notificationsOpen && !root.liveGlass && root.notifProgress < 0.05)
             backdropShot.captureFrame();
     }
 

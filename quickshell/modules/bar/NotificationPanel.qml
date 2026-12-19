@@ -50,6 +50,11 @@ Item {
     // no le toca (FrameWindow.notificationsHeight).
     readonly property real usedHeight: list.y + list.height
 
+    // El liquid glass de cada pieza (ver FloatingSurface): en vivo con
+    // hyprglass, o la foto que toma el marco al abrir.
+    property bool liveGlass: false
+    property var glassSource: null
+
     readonly property int inset: root.ui.frame.inset
 
     // ── los grupos ──
@@ -182,13 +187,14 @@ Item {
                 height: root.ui.px(28)
                 visible: Notifications.count === 0
 
-                Rectangle {
+                FloatingSurface {
+                    liveGlass: root.liveGlass
+                    glassSource: root.glassSource
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     width: empty.implicitWidth + root.ui.px(24)
                     height: parent.height
                     radius: height / 2
-                    color: Theme.glass.floating
 
                     Label {
                         id: empty
@@ -233,6 +239,8 @@ Item {
                         readonly property var info: root.groupOf[group.modelData] ?? null
 
                         width: cards.width
+                        liveGlass: root.liveGlass
+                        glassSource: root.glassSource
                         entries: group.info ? group.info.entries : []
                         label: group.info ? group.info.label : ""
                         expanded: !!root.expanded[group.modelData]
@@ -255,6 +263,8 @@ Item {
             // Como el del Centro de control: el círculo se pone blanco con el
             // ícono en tu acento, y se toca toda la tarjeta.
             FloatingSurface {
+                liveGlass: root.liveGlass
+                glassSource: root.glassSource
                 width: stack.width
                 height: root.ui.px(60)
                 radius: root.ui.glass.tileRadius
@@ -328,6 +338,8 @@ Item {
             // día de la semana en tu acento y la fecha; el botón redondo abre
             // la app de calendario. Abre siempre en el mes actual.
             FloatingSurface {
+                liveGlass: root.liveGlass
+                glassSource: root.glassSource
                 width: stack.width
                 height: calendarBody.implicitHeight + root.ui.px(28)
                 radius: root.ui.glass.tileRadius

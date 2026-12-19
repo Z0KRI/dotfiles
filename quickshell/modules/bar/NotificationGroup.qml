@@ -42,6 +42,10 @@ Item {
 
     property bool expanded: false
 
+    // El liquid glass de las tarjetas y láminas (ver FloatingSurface).
+    property bool liveGlass: false
+    property var glassSource: null
+
     // "hace 5 min" para una entrada: lo da el panel, que tiene el reloj.
     property var ago: function(entry) { return ""; }
 
@@ -94,16 +98,18 @@ Item {
         opacity: Math.max(0, Math.min(1, (root.progress - 0.3) / 0.5))
         y: -root.ui.px(10) * (1 - root.progress)
 
-        // Sin el negro del marco detrás, el nombre va en su pastilla: encima
-        // de una ventana blanca, el texto blanco solo no se leería.
-        Rectangle {
+        // Sin el negro del marco detrás, el nombre va en su pastilla de
+        // vidrio: encima de una ventana blanca, el texto blanco solo no se
+        // leería.
+        FloatingSurface {
+            liveGlass: root.liveGlass
+            glassSource: root.glassSource
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(title.implicitWidth + root.ui.px(24),
                             less.x - root.ui.px(8))
             height: root.ui.px(30)
             radius: height / 2
-            color: Theme.glass.floating
 
             Label {
                 id: title
@@ -160,6 +166,8 @@ Item {
         model: root.plates
 
         delegate: FloatingSurface {
+            liveGlass: root.liveGlass
+            glassSource: root.glassSource
             required property int index
 
             readonly property int depth: index + 1
@@ -190,6 +198,9 @@ Item {
 
         delegate: NotificationCard {
             id: card
+
+            liveGlass: root.liveGlass
+            glassSource: root.glassSource
 
             required property var modelData
             required property int index

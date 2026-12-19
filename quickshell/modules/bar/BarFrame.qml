@@ -317,6 +317,10 @@ FrameWindow {
         active: root.notificationsPresent
 
         sourceComponent: NotificationPanel {
+            // El vidrio: el mismo que los cajones.
+            liveGlass: root.liveGlass
+            glassSource: root.glassBackdrop
+
             // Tocaste una que abrió su app: el panel se va, como en macOS.
             onOpened: NotificationCenter.close()
         }

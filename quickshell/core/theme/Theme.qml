@@ -144,6 +144,18 @@ Singleton {
         // `floatingSolidUntil`); las pastillas sueltas, con estos dos.
         readonly property real floatingSolidUntil: 0.35
         readonly property real floatingFade: 0.72
+
+        // Con liquid glass, menos negro encima para que el vidrio se vea:
+        // arriba y abajo. Con hyprglass (en vivo) y con la foto (el shader
+        // floatingglass.frag). Más alto = más oscuro y más legible.
+        readonly property real floatingLiveTop: 0.62
+        readonly property real floatingLiveBottom: 0.42
+        readonly property real floatingPhotoTop: 0.6
+        readonly property real floatingPhotoBottom: 0.4
+        // El canto de lente de las piezas sueltas: más angosto que el de los
+        // cajones, que son mucho más grandes.
+        readonly property real floatingBevel: 20
+        readonly property real floatingRefraction: 16
         readonly property color floating: Qt.rgba(0, 0, 0, 0.86)
         readonly property color floatingHover: Qt.rgba(0.14, 0.14, 0.14, 0.9)
         readonly property color control: Qt.rgba(1, 1, 1, 0.18)   // círculo apagado
