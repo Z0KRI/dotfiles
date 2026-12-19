@@ -27,10 +27,11 @@
 // Con `dim`, la pantalla de atrás se oscurece mientras está abierto (Mission
 // Control, para que las tarjetas resalten).
 //
-// ── Vidrio líquido (`glass`, solo "corner") ──────────────────────────────
+// ── Vidrio líquido (`glass`) ─────────────────────────────────────────────
 //
 // Como el Centro de control, pero al revés: el cajón es negro pegado al
-// marco (abajo) y hacia arriba se vuelve vidrio. Dos formas de dibujarlo,
+// marco (abajo) y hacia arriba se vuelve vidrio. Lo usan el portapapeles
+// ("corner") y Spotlight ("bottom"). Dos formas de dibujarlo,
 // igual que en FrameWindow:
 //   liveGlass: true    el compositor (hyprglass) pone el vidrio en vivo
 //                      debajo; aquí solo se aclara el negro.
@@ -80,7 +81,7 @@ PanelWindow {
     property bool liveGlass: false
     property var captureScreen: root.screen
 
-    readonly property bool glassOn: root.glass && root.attach === "corner"
+    readonly property bool glassOn: root.glass
 
     signal dismissed()
 
@@ -183,7 +184,7 @@ PanelWindow {
     //
     // Una sola foto del monitor (en vivo se capturaría a sí misma), un poco
     // desenfocada y vuelta textura. Solo existe si hace falta: sin vidrio
-    // (Spotlight, Mission Control) o con hyprglass no se crea nada.
+    // (Mission Control) o con hyprglass no se crea nada.
     Loader {
         id: backdropLoader
 
@@ -342,13 +343,16 @@ PanelWindow {
                  && width > 1 && height > 1
 
         fromBottom: true
+        // Al centro (Spotlight): libre a los dos lados.
+        bothSides: root.attach === "bottom"
         backdrop: backdropLoader.item ? backdropLoader.item.texture : null
         screenOrigin: Qt.point(root.bodyX, root.bodyY)
         screenSize: Qt.size(root.width, root.height)
-        // La esquina de arriba a la izquierda, que se achica igual que la
-        // de la figura mientras el cajón es chico (FramePath.cornerDrawer).
+        // Las esquinas de arriba, que se achican igual que las de la figura
+        // mientras el cajón es chico (FramePath.cornerDrawer y bottomDrawer:
+        // en la esquina cuenta el lado más corto; al centro, solo el alto).
         cornerRadius: root.ui.frame.bottomCorner
-                      * Math.min(1, Math.min(root.bodyW, root.bodyH)
+                      * Math.min(1, (root.attach === "corner" ? Math.min(root.bodyW, root.bodyH) : root.bodyH)
                                     / Math.max(1, root.ui.frame.wing + root.ui.frame.bottomCorner))
     }
 

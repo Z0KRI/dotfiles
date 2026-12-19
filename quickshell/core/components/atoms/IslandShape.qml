@@ -13,6 +13,11 @@
 //
 // El item mide el notch ENTERO, alas incluidas. El hueco útil para el
 // contenido es `contentWidth`, que descuenta un ala a cada lado.
+//
+// Con `edgeAlpha` por debajo de 1 el relleno deja de ser parejo: opaco
+// arriba (pegado al marco) y se aclara en línea recta hasta esa opacidad en
+// la orilla de abajo. Es el liquid glass de la isla desplegada: lo que
+// queda transparente lo pone el vidrio de debajo (ver IslandSurface).
 
 import QtQuick
 import qs.core.theme
@@ -27,6 +32,10 @@ Shape {
     property real topRadius: root.ui.px(6)
     property real bottomRadius: root.ui.px(14)
     property color fill: "black"
+    // Opacidad del relleno en la orilla de abajo (1 = parejo, sin vidrio).
+    property real edgeAlpha: 1
+
+    readonly property bool graded: root.edgeAlpha < 0.999
 
     readonly property real contentX: root.topRadius
     readonly property real contentWidth: Math.max(0, root.width - root.topRadius * 2)
@@ -37,6 +46,8 @@ Shape {
 
     ShapePath {
         fillColor: root.fill
+        // Con vidrio, el degradado manda sobre el color parejo.
+        fillGradient: root.graded ? glassFill : null
         strokeColor: "transparent"
         strokeWidth: 0
 
@@ -95,5 +106,17 @@ Shape {
             x: 0
             y: 0
         }
+    }
+
+    LinearGradient {
+        id: glassFill
+
+        x1: 0
+        y1: 0
+        x2: 0
+        y2: root.height
+
+        GradientStop { position: 0.0; color: root.fill }
+        GradientStop { position: 1.0; color: Qt.rgba(root.fill.r, root.fill.g, root.fill.b, root.edgeAlpha) }
     }
 }
