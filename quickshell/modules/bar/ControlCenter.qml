@@ -53,8 +53,8 @@ FrameDrawer {
     // barra lo abre directo en la lista de redes.
     property string startPage: "home"
 
-    // A los AirPods se llega desde Bluetooth o desde Sonido: "‹" regresa a
-    // la que te trajo.
+    // A los AirPods se llega desde Bluetooth, desde Sonido o desde su ícono
+    // en la barra: "‹" regresa a la que te trajo (desde la barra, al inicio).
     property string airpodsFrom: "bluetooth"
 
     function openAirPods(from): void {
@@ -95,6 +95,8 @@ FrameDrawer {
     property bool watching: false
 
     onOpened: {
+        if (root.startPage === "airpods")
+            root.airpodsFrom = "home";
         root.page = root.startPage;
         if (!root.watching) {
             PhoneService.watch();

@@ -71,11 +71,14 @@ FrameWindow {
         : ""
 
     // ¿El Centro de control está abierto en lo que le toca a ese botón? Al de
-    // Wi-Fi, su página; al del Centro de control, cualquier otra.
+    // Wi-Fi y al de los AirPods, su página; al del Centro de control,
+    // cualquier otra.
     function controlOwns(page): bool {
-        if (page === "wifi")
-            return root.controlShowing === "wifi";
-        return root.controlShowing !== "" && root.controlShowing !== "wifi";
+        if (page === "wifi" || page === "airpods")
+            return root.controlShowing === page;
+        return root.controlShowing !== ""
+            && root.controlShowing !== "wifi"
+            && root.controlShowing !== "airpods";
     }
 
     // Tocar el botón que lo tiene abierto lo cierra. Tocar el otro con el
@@ -89,8 +92,12 @@ FrameWindow {
 
         root.controlPage = page;
 
-        if (root.controlShowing !== "")
-            rightLoader.item.page = page;
+        if (root.controlShowing !== "") {
+            if (page === "airpods")
+                rightLoader.item.openAirPods("home");
+            else
+                rightLoader.item.page = page;
+        }
 
         root.drawer = "control";
     }
@@ -228,6 +235,22 @@ FrameWindow {
 
             Icon {
                 icon: Theme.systemIcons.wifi[BarStatus.wifiLevel]
+                size: root.sfIconSize
+                color: root.iconColor
+                font.family: Theme.font.icon
+            }
+        }
+
+        // AirPods: solo mientras están conectados. Abre su panel del Centro de
+        // control (ver BarStatus.airpodsPage). Se puede ocultar en Ajustes ›
+        // Barra de menús.
+        BarItem {
+            visible: BarStatus.showAirPods
+            active: root.controlOwns(BarStatus.airpodsPage)
+            onClicked: root.toggleControl(BarStatus.airpodsPage)
+
+            Icon {
+                icon: Theme.systemIcons.airpodsPro
                 size: root.sfIconSize
                 color: root.iconColor
                 font.family: Theme.font.icon
