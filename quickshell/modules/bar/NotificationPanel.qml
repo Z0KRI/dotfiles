@@ -404,6 +404,7 @@ Item {
 
                         anchors.horizontalCenter: parent.horizontalCenter
                         locale: Clock.locale
+                        firstDayOfWeek: Clock.firstDayOfWeek
                         today: Clock.now
                         contentColor: Theme.glass.content
 

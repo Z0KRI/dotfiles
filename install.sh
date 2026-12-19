@@ -449,6 +449,17 @@ enable_services() {
         fi
     fi
 
+    # Ajustes › Fecha y hora: la zona horaria automática la cambia sin
+    # pedirte contraseña (solo la zona; la hora sí la pide).
+    local rule=/etc/polkit-1/rules.d/49-dotfiles-timezone.rules
+    # (rules.d es solo de root: hasta para compararla hace falta sudo.)
+    if sudo cmp -s "$DOTFILES/polkit/49-dotfiles-timezone.rules" "$rule"; then
+        ok "regla de polkit: zona horaria"
+    else
+        sudo install -Dm644 "$DOTFILES/polkit/49-dotfiles-timezone.rules" "$rule" \
+            && ok "regla de polkit: zona horaria sin contraseña"
+    fi
+
     # El timer corre una vez al día: la primera vez no hay índice todavía y
     # Spotlight no encontraría nada hasta mañana. Se arma ya (tarda unos
     # segundos; recorre el disco una sola vez).

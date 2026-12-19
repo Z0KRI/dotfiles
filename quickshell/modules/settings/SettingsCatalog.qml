@@ -53,6 +53,9 @@ Singleton {
 
     readonly property var groups: AirPods.connected ? [[root.airpods]].concat(root.withBattery) : root.withBattery
 
+    // El orden de macOS Tahoe: conexiones; lo de todo el sistema (General,
+    // Apariencia, Pantallas…); avisos y sonido; y al final los aparatos.
+    // Batería entra sola tras Red (withBattery) y AirPods arriba de todo.
     readonly property var fixed: [
         [
             {
@@ -70,17 +73,40 @@ Singleton {
                 icon: Theme.systemIcons.globe,
                 keywords: "ethernet cable lan servicio ip dhcp router mascara subred dns "
                           + "tcp proxy mtu mac direccion conexion alambrica"
+            }
+        ],
+        [
+            {
+                id: "general", title: "General", tint: Theme.window.tiles.gray,
+                icon: Theme.systemIcons.settings,
+                keywords: "general acerca equipo actualizacion actualizar software dotfiles git github "
+                          + "almacenamiento disco taildrop fecha hora idioma region"
             },
             {
-                id: "iphone", title: "iPhone", tint: Theme.window.tiles.green,
-                icon: Theme.systemIcons.device.phone,
-                keywords: "telefono celular blueferry mensajes llamadas"
+                id: "appearance", title: "Apariencia", tint: Theme.window.tiles.black,
+                icon: Theme.systemIcons.darkMode,
+                keywords: "oscuro claro modo acento color fondo pantalla wallpaper tamaño grande pequeño escala texto"
             },
             {
-                id: "taildrop", title: "Taildrop", tint: Theme.window.tiles.blue,
-                icon: Theme.systemIcons.taildrop.icon,
-                keywords: "airdrop tailscale enviar recibir mandar compartir archivos "
-                          + "descargas dispositivos tailnet"
+                id: "displays", title: "Pantallas", tint: Theme.window.tiles.blue,
+                icon: Theme.systemIcons.sun,
+                keywords: "brillo luz nocturna monitor monitores resolucion escala tamaño frecuencia hz "
+                          + "rotacion girar vrr duplicar espejo organizar acomodar temperatura calida"
+            },
+            {
+                id: "menubar", title: "Barra de menús", tint: Theme.window.tiles.indigo,
+                icon: Theme.systemIcons.panelTop,
+                keywords: "barra ocultar reloj fecha hora escritorio app activa"
+            },
+            {
+                id: "island", title: "Isla dinámica", tint: Theme.window.tiles.black,
+                icon: Theme.systemIcons.island,
+                keywords: "isla notch musica volumen brillo reproductor airpods teclado iphone telefono"
+            },
+            {
+                id: "spotlight", title: "Spotlight", tint: Theme.window.tiles.gray,
+                icon: Theme.systemIcons.search,
+                keywords: "buscar launcher apps historial atajo archivos plocate portapapeles cliphist pegar web buscador google duckduckgo"
             }
         ],
         [
@@ -97,50 +123,21 @@ Singleton {
         ],
         [
             {
-                id: "general", title: "General", tint: Theme.window.tiles.gray,
-                icon: Theme.systemIcons.settings,
-                keywords: "general acerca equipo actualizacion actualizar software dotfiles git github"
-            },
-            {
-                id: "appearance", title: "Apariencia", tint: Theme.window.tiles.black,
-                icon: Theme.systemIcons.darkMode,
-                keywords: "oscuro claro modo acento color fondo pantalla wallpaper tamaño grande pequeño escala texto"
-            },
-            {
-                id: "displays", title: "Pantallas", tint: Theme.window.tiles.blue,
-                icon: Theme.systemIcons.sun,
-                keywords: "brillo luz nocturna monitor monitores resolucion escala tamaño frecuencia hz "
-                          + "rotacion girar vrr duplicar espejo organizar acomodar temperatura calida"
-            }
-        ],
-        [
-            {
                 id: "keyboard", title: "Teclado", tint: Theme.window.tiles.gray,
                 icon: Theme.systemIcons.device.keyboard,
                 keywords: "teclado teclados magic apple mac dell rog asus logitech fn funcion f1 f12 "
                           + "comando command opcion option cmd alt modificadoras distribucion idioma latam "
                           + "español ingles internacional altgr iso bateria brillo launchpad multimedia hid_apple"
-            }
-        ],
-        [
-            {
-                id: "menubar", title: "Barra de menús", tint: Theme.window.tiles.indigo,
-                icon: Theme.systemIcons.panelTop,
-                keywords: "barra ocultar reloj fecha hora escritorio app activa"
             },
             {
-                id: "island", title: "Isla dinámica", tint: Theme.window.tiles.black,
-                icon: Theme.systemIcons.island,
-                keywords: "isla notch musica volumen brillo reproductor airpods teclado iphone telefono"
-            },
-            {
-                id: "spotlight", title: "Spotlight", tint: Theme.window.tiles.gray,
-                icon: Theme.systemIcons.search,
-                keywords: "buscar launcher apps historial atajo archivos plocate portapapeles cliphist pegar web buscador google duckduckgo"
+                id: "iphone", title: "iPhone", tint: Theme.window.tiles.green,
+                icon: Theme.systemIcons.device.phone,
+                keywords: "telefono celular blueferry mensajes llamadas"
             }
         ]
     ]
 
+    // Las que viven dentro de General, en el orden de sus filas.
     readonly property var inside: [
         {
             id: "about", title: "Acerca de", tint: Theme.window.tiles.gray, parent: "general",
@@ -151,6 +148,29 @@ Singleton {
             id: "update", title: "Actualización de software", tint: Theme.window.tiles.gray, parent: "general",
             icon: Theme.systemIcons.softwareUpdate,
             keywords: "actualizar actualizaciones update dotfiles git github pull rama main reiniciar shell paquetes"
+        },
+        {
+            id: "storage", title: "Almacenamiento", tint: Theme.window.tiles.gray, parent: "general",
+            icon: Theme.systemIcons.internalDrive,
+            keywords: "disco espacio libre ocupado lleno gb particion ssd documentos fotos papelera "
+                      + "vaciar cache pacman paquetes limpiar steam juegos"
+        },
+        {
+            id: "taildrop", title: "Taildrop", tint: Theme.window.tiles.blue, parent: "general",
+            icon: Theme.systemIcons.taildrop.icon,
+            keywords: "airdrop continuidad tailscale enviar recibir mandar compartir archivos "
+                      + "descargas dispositivos tailnet"
+        },
+        {
+            id: "datetime", title: "Fecha y hora", tint: Theme.window.tiles.gray, parent: "general",
+            icon: Theme.systemIcons.clock,
+            keywords: "fecha hora reloj zona horaria automatica ntp sincronizar 24 horas am pm ubicacion ciudad"
+        },
+        {
+            id: "language", title: "Idioma y región", tint: Theme.window.tiles.blue, parent: "general",
+            icon: Theme.systemIcons.globe,
+            keywords: "idioma idiomas lenguaje español ingles region pais locale formato fecha numeros "
+                      + "moneda semana lunes domingo localectl"
         }
     ]
 

@@ -17,6 +17,8 @@ import qs.domain.settings
 import qs.domain.desktop
 import qs.domain.network
 import qs.domain.power
+import qs.domain.system
+import qs.domain.time
 import qs.modules.settings.pages
 
 AppWindow {
@@ -63,7 +65,10 @@ AppWindow {
         spotlight: spotlightPage,
         general: generalPage,
         about: aboutPage,
-        update: updatePage
+        update: updatePage,
+        storage: storagePage,
+        datetime: dateTimePage,
+        language: languagePage
     })
 
     sidebar: SettingsSidebar {
@@ -231,6 +236,120 @@ AppWindow {
         // El (i) de "Salud de la batería".
         BatteryHealthSheet {
             anchors.fill: parent
+        },
+
+        // Almacenamiento: "¿Vaciar la papelera?" y "¿Limpiar la caché?".
+        ConfirmSheet {
+            id: cleanSheet
+
+            anchors.fill: parent
+
+            // Lo que se pidió, recordado para que el texto no cambie mientras
+            // la hoja se desvanece.
+            property string what: ""
+            property string amount: ""
+
+            shown: Storage.confirming !== ""
+            onShownChanged: {
+                if (!cleanSheet.shown)
+                    return;
+                cleanSheet.what = Storage.confirming;
+                cleanSheet.amount = Storage.format(cleanSheet.what === "trash" ? Storage.trashBytes : Storage.oldPackagesBytes);
+            }
+            Component.onDestruction: Storage.cancel()
+
+            icon: cleanSheet.what === "trash" ? Theme.systemIcons.storage.trash : Theme.systemIcons.storage.packages
+            tint: cleanSheet.what === "trash" ? Theme.window.tiles.brown : "#64d2ff"
+            title: cleanSheet.what === "trash" ? "¿Vaciar la papelera?" : "¿Limpiar la caché de pacman?"
+            message: cleanSheet.what === "trash"
+                ? "Se borran para siempre los archivos de la papelera (" + cleanSheet.amount + "). No se puede deshacer."
+                : "Se quitan " + cleanSheet.amount + " de paquetes descargados que ya no son los instalados "
+                  + "(pacman -Sc). Los que tienes instalados se quedan, por si los reinstalas. Te pide tu contraseña."
+            rejectText: "Cancelar"
+            acceptText: cleanSheet.what === "trash" ? "Vaciar papelera" : "Limpiar"
+            destructive: cleanSheet.what === "trash"
+            onAccepted: Storage.confirm()
+            onRejected: Storage.cancel()
+        },
+
+        // Fecha y hora: "Establecer…" y "Cambiar…" (zona).
+        SetTimeSheet {
+            anchors.fill: parent
+        },
+
+        PickerSheet {
+            id: zoneSheet
+
+            anchors.fill: parent
+
+            shown: DateTime.pickingZone
+            icon: Theme.systemIcons.globe
+            tint: Theme.window.tiles.blue
+            title: "Zona horaria"
+            subtitle: "Busca la ciudad más cercana, su país o la zona (UTC−6, hora central…)."
+            placeholder: "Ciudad, país o zona"
+            loading: DateTime.zonesLoading
+            current: DateTime.zone
+            items: DateTime.searchZones(zoneSheet.query).map(entry => ({
+                value: entry.zone, title: entry.city, detail: entry.detail, trailing: entry.offset
+            }))
+            onPicked: value => DateTime.pickZone(value)
+            onDismissed: DateTime.closeZones()
+            Component.onDestruction: DateTime.closeZones()
+        },
+
+        // Idioma y región: agregar idioma, elegir región y "¿Cerrar sesión?".
+        PickerSheet {
+            id: languageSheet
+
+            anchors.fill: parent
+
+            shown: LanguageRegion.addingLanguage
+            icon: Theme.systemIcons.globe
+            tint: Theme.window.tiles.blue
+            title: "Agregar idioma"
+            subtitle: "Se agrega al final de tus idiomas preferidos. Si uno no está instalado, se instala al ponerlo como principal (pide tu contraseña)."
+            placeholder: "Idioma o país"
+            items: LanguageRegion.searchLanguages(languageSheet.query)
+            onPicked: value => LanguageRegion.addLanguage(value)
+            onDismissed: LanguageRegion.closeAddLanguage()
+            Component.onDestruction: LanguageRegion.closeAddLanguage()
+        },
+
+        PickerSheet {
+            id: regionSheet
+
+            anchors.fill: parent
+
+            shown: LanguageRegion.pickingRegion
+            icon: Theme.systemIcons.globe
+            tint: Theme.window.tiles.blue
+            title: "Región"
+            subtitle: "Decide cómo se escriben las fechas, las horas, los números y la moneda en tus apps."
+            placeholder: "País"
+            current: LanguageRegion.region
+            items: LanguageRegion.searchRegions(regionSheet.query)
+            onPicked: value => LanguageRegion.setRegion(value)
+            onDismissed: LanguageRegion.closeRegions()
+            Component.onDestruction: LanguageRegion.closeRegions()
+        },
+
+        ConfirmSheet {
+            anchors.fill: parent
+
+            shown: LanguageRegion.confirmingLogout
+            Component.onDestruction: LanguageRegion.cancelLogout()
+
+            icon: Theme.systemIcons.globe
+            tint: Theme.window.tiles.blue
+            title: "¿Cerrar sesión ahora?"
+            message: "Se cierran todas tus apps; guarda lo que tengas abierto. Al volver a entrar, "
+                     + "todo usa el idioma y la región nuevos."
+            rejectText: "Más tarde"
+            acceptText: "Cerrar sesión"
+            destructive: true
+            onAccepted: LanguageRegion.logout()
+            onRejected: LanguageRegion.cancelLogout()
         }
     ]
 
@@ -252,4 +371,7 @@ AppWindow {
     Component { id: generalPage; GeneralPage {} }
     Component { id: aboutPage; AboutPage {} }
     Component { id: updatePage; UpdatePage {} }
+    Component { id: storagePage; StoragePage {} }
+    Component { id: dateTimePage; DateTimePage {} }
+    Component { id: languagePage; LanguageRegionPage {} }
 }

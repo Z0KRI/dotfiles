@@ -4,6 +4,8 @@
 //   - Hora de 12 horas con a.m./p.m., como macOS, o de 24 horas (Ajustes).
 //   - La fecha corta en la barra se puede ocultar (Ajustes).
 //   - El reloj abre la app de calendario del sistema, si existe.
+//   - Los calendarios empiezan la semana en el día que diga Ajustes › Idioma
+//     y región (por defecto, el de tu región).
 
 pragma Singleton
 
@@ -12,6 +14,7 @@ import qs.data.time
 import qs.data.system
 import qs.data.applications
 import qs.domain.launcher
+import qs.domain.system
 
 Singleton {
     id: root
@@ -23,6 +26,9 @@ Singleton {
     readonly property bool showDate: PreferencesRepository.clockShowDate
 
     readonly property date now: ClockRepository.now
+
+    // 0 = domingo, 1 = lunes…
+    readonly property int firstDayOfWeek: LanguageRegion.firstDayOfWeek
 
     // Barra: "lun 28 sept  10:30 p.m."
     readonly property string label: {

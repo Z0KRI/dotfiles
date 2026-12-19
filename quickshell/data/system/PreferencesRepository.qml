@@ -58,6 +58,10 @@ Singleton {
     property alias clockShowDate: adapter.clockShowDate
     property alias clock24h: adapter.clock24h
 
+    // ── Fecha y hora · Idioma y región ──────────────────────
+    property alias timezoneAuto: adapter.timezoneAuto
+    property alias firstDayOfWeek: adapter.firstDayOfWeek
+
     // ── Isla ────────────────────────────────────────────────
     property alias islandVolume: adapter.islandVolume
     property alias islandPlayer: adapter.islandPlayer
@@ -139,6 +143,11 @@ Singleton {
             property bool barShowNotifications: true     // la campana
             property bool clockShowDate: true
             property bool clock24h: false
+            // Zona horaria según tu ubicación (por IP). Ajustes › Fecha y hora.
+            property bool timezoneAuto: false
+            // El primer día de la semana en los calendarios de la shell: -1 =
+            // el de tu región; 0 = domingo, 1 = lunes… Ajustes › Idioma y región.
+            property int firstDayOfWeek: -1
 
             property bool islandVolume: true
             property bool islandPlayer: true

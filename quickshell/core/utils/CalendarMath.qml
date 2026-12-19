@@ -31,6 +31,7 @@ Singleton {
             const day = new Date(year, month, 1 - offset + i);
 
             cells.push({
+                date: day,
                 day: day.getDate(),
                 inMonth: day.getMonth() === month,
                 isToday: root.sameDay(day, today)

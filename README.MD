@@ -81,6 +81,7 @@ quickshell/                      capas, como en S.I.R.A:
 
 blueferry/                       llamadas del iPhone: oFono + WirePlumber (opcional)
 applications/                    el .desktop de Ajustes
+polkit/                          la regla que deja cambiar la zona horaria sin contraseña
 fonts/                           SF Symbols (íconos de la shell, SFShellSymbols)
 ```
 

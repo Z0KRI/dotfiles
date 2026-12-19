@@ -336,7 +336,11 @@ Singleton {
             red: "#ff3b30",
             pink: "#ff2d55",
             indigo: "#5e5ce6",
-            orange: "#ff9f0a"
+            orange: "#ff9f0a",
+            yellow: "#ffcc00",
+            purple: "#bf5af2",
+            teal: "#40c8e0",
+            brown: "#a2845e"
         })
 
         readonly property color text: root.isDark ? "#f5f5f7" : "#1d1d1f"
@@ -609,6 +613,26 @@ Singleton {
         readonly property string shortcuts: "\ue936"          // SF: command
         // Tus AirPods: en la barra, en Bluetooth y Sonido, en Ajustes y en la isla.
         readonly property string airpodsPro: "\uea8b"         // SF: airpodspro
+
+        // Ajustes › General: Almacenamiento, Fecha y hora, Idioma y región.
+        readonly property string internalDrive: "\ueed8"      // SF: internaldrive
+        readonly property string externalDrive: "\uedb3"      // SF: externaldrive
+        readonly property string location: "\uef64"           // SF: location
+        readonly property string arrowUp: "\ueb2f"            // SF: arrow.up
+        readonly property var storage: ({
+            documents: "\ued5d",  // SF: doc
+            photos: "\ue94e",     // SF: photo
+            music: "\ue910",      // SF: music.note
+            videos: "\uedf2",     // SF: film
+            games: "\ue965",      // SF: gamecontroller.fill
+            developer: "\uee6e",  // SF: hammer
+            cache: "\uecdd",      // SF: clock.arrow.circlepath
+            trash: "\ue926",      // SF: trash
+            other: "\ue94b",      // SF: folder
+            apps: "\ue939",       // SF: square.grid.2x2
+            packages: "\uf17b",   // SF: shippingbox
+            system: "\uee38"      // SF: gearshape.2
+        })
 
         readonly property var airpods: ({
             off: "\ue940",  // SF: circle.slash
