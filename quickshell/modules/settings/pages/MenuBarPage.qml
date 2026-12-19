@@ -103,6 +103,13 @@ SettingsPage {
         }
 
         ToggleRow {
+            title: "Mostrar los AirPods"
+            subtitle: "Solo mientras están conectados. Abre su panel en el Centro de control."
+            checked: BarStatus.airpodsEnabled
+            onToggled: BarStatus.setShowAirPods(!BarStatus.airpodsEnabled)
+        }
+
+        ToggleRow {
             title: "Mostrar Spotlight"
             subtitle: "La lupa de búsqueda. El atajo sigue funcionando aunque la ocultes."
             checked: BarVisibility.showSpotlight
