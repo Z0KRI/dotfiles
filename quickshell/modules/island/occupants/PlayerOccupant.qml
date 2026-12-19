@@ -89,63 +89,27 @@ IslandOccupant {
                 glyphSize: root.ui.px(11)
             }
 
-            // Cuatro barras que suben y bajan desfasadas. Cada una va dentro de
-            // su propio Item: dentro de un Row no se pueden usar anclas contra
-            // el positionador, pero sí contra un padre propio.
-            Row {
+            // Las barras, como en el iPhone: del color de la carátula y, si
+            // hay cava, con el audio de verdad (ver domain/media/Visualizer).
+            // Solo se escucha mientras esta vista existe: plegada y a la
+            // vista.
+            AudioBars {
                 anchors.right: parent.right
                 anchors.rightMargin: root.ui.px(10)
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: root.ui.px(3)
 
-                Repeater {
-                    model: 4
+                Component.onCompleted: Visualizer.watch()
+                Component.onDestruction: Visualizer.unwatch()
 
-                    Item {
-                        id: slot
+                count: Visualizer.count
+                levels: Visualizer.live ? Visualizer.levels : []
+                playing: Player.isPlaying
+                color: Visualizer.tint
 
-                        required property int index
-
-                        width: root.ui.px(3)
-                        height: root.ui.px(16)
-
-                        Rectangle {
-                            id: bar
-
-                            // Sin valor inicial: la animación es su única fuente (empieza en 0).
-                            property real level
-
-                            anchors.centerIn: parent
-                            width: parent.width
-                            radius: width / 2
-                            color: Theme.island.fg
-
-                            // Quieto, cuatro puntos. Sonando, un visualizador.
-                            height: root.ui.px(Player.isPlaying ? 4 + bar.level * 10 : 4)
-
-                            SequentialAnimation on level {
-                                running: Player.isPlaying
-                                loops: Animation.Infinite
-
-                                PauseAnimation {
-                                    duration: slot.index * 110
-                                }
-
-                                NumberAnimation {
-                                    to: 1
-                                    duration: 330
-                                    easing.type: Easing.InOutSine
-                                }
-
-                                NumberAnimation {
-                                    to: 0
-                                    duration: 330
-                                    easing.type: Easing.InOutSine
-                                }
-                            }
-                        }
-                    }
-                }
+                spacing: root.ui.px(2.5)
+                barWidth: root.ui.px(3)
+                minHeight: root.ui.px(3)
+                maxHeight: root.ui.px(16)
             }
         }
     }

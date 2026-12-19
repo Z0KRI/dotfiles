@@ -59,6 +59,7 @@ PACKAGES=(
     glib2                         # gsettings (modo oscuro, ColorSchemeRepository) y gdbus (CallsRepository)
     gsettings-desktop-schemas     # el esquema org.gnome.desktop.interface que usa gsettings
     pciutils                      # lspci: la gráfica en "Acerca de" (SystemInfoRepository)
+    cava                          # las barras de la música en la isla, con el audio de verdad (SpectrumRepository)
 
     # Liquid glass EN VIVO (hypr/theme/config/glass.lua): el plugin hyprglass.
     # hyprpm ya no viene con hyprland, y compila el plugin contra tu versión
