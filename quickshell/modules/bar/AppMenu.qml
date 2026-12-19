@@ -66,9 +66,16 @@ FrameDrawer {
 
     // Pasaste a OTRA ventana con el menú abierto: lo que dice ya no es de la
     // activa, así que se cierra. Un vacío momentáneo no cuenta.
+    //
+    // OJO: al nacer, `address` recibe su primer valor ANTES de onCompleted
+    // (con `target` todavía vacío); eso no es "otra ventana". Y el cierre va
+    // diferido: pedido aquí mismo, cambiaba `drawer` en medio de la
+    // actualización de leftPanelOpen que creó este menú, QML cortaba el
+    // ciclo y el cajón se quedaba abierto sin poder cerrarse.
     onAddressChanged: {
-        if (root.address !== "" && root.address !== root.target)
-            root.close();
+        if (root.target === "" || root.address === "" || root.address === root.target)
+            return;
+        Qt.callLater(root.close);
     }
 
     // En vivo, como el Monitor del sistema: el estado, la CPU y la memoria se
