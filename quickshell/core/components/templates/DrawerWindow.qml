@@ -25,13 +25,16 @@
 //   attach: "corner"   en la esquina de abajo a la derecha
 //
 // Con `dim`, la pantalla de atrás se oscurece mientras está abierto (Mission
-// Control, para que las tarjetas resalten).
+// Control, para que las tarjetas resalten). Con vidrio también: el vidrio
+// con foto se oscurece igual (`shade`) y, con hyprglass, la capa lleva un
+// umbral más alto para que el oscurecido no cuente como vidrio (glass.lua).
 //
 // ── Vidrio líquido (`glass`) ─────────────────────────────────────────────
 //
 // Como el Centro de control, pero al revés: el cajón es negro pegado al
 // marco (abajo) y hacia arriba se vuelve vidrio. Lo usan el portapapeles
-// ("corner") y Spotlight ("bottom"). Dos formas de dibujarlo,
+// ("corner"), Spotlight, Mission Control y los fondos ("bottom"). Dos formas
+// de dibujarlo,
 // igual que en FrameWindow:
 //   liveGlass: true    el compositor (hyprglass) pone el vidrio en vivo
 //                      debajo; aquí solo se aclara el negro.
@@ -345,6 +348,8 @@ PanelWindow {
         fromBottom: true
         // Al centro (Spotlight): libre a los dos lados.
         bothSides: root.attach === "bottom"
+        // Lo mismo que se oscurece lo de atrás (ver `dim`).
+        shade: root.dim * Math.max(0, Math.min(1, root.progress))
         backdrop: backdropLoader.item ? backdropLoader.item.texture : null
         screenOrigin: Qt.point(root.bodyX, root.bodyY)
         screenSize: Qt.size(root.width, root.height)

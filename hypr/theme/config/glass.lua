@@ -113,3 +113,21 @@ hg.layer("z0-island", {
     mask_mode = "contour",
     mask_threshold = 0.02,
 })
+
+-- Mission Control y el selector de fondos: lo mismo, al centro de abajo.
+-- Mission Control además oscurece TODA la pantalla en su misma capa (un
+-- negro al 28 %, Theme.frame.missionDim). Con el umbral de 0.02 eso contaría
+-- como cajón y la pantalla entera se volvería vidrio; con 0.32 lo
+-- oscurecido queda fuera y el cajón (que en su orilla de arriba suma su
+-- negro al de atrás: ~0.44) entra. Si cambias missionDim, cambia esto.
+hg.layer("z0-mission", {
+    preset = "z0",
+    mask_mode = "contour",
+    mask_threshold = 0.32,
+})
+
+hg.layer("z0-wallpapers", {
+    preset = "z0",
+    mask_mode = "contour",
+    mask_threshold = 0.02,
+})

@@ -62,14 +62,7 @@ Scope {
 
         // El monitor enfocado, para la foto del vidrio (la ventana no tiene
         // `screen` puesto: la abre el compositor donde está el foco).
-        captureScreen: {
-            const screens = Quickshell.screens;
-            for (let i = 0; i < screens.length; ++i) {
-                if (screens[i].name === BarVisibility.focusedScreenName)
-                    return screens[i];
-            }
-            return screens.length > 0 ? screens[0] : null;
-        }
+        captureScreen: BarVisibility.focusedScreen
 
         Loader {
             anchors.fill: parent

@@ -1,8 +1,8 @@
 // La feature de los fondos de pantalla:
 //   - el fondo de cada monitor (BackgroundWindow), con fundido al cambiar;
 //   - el selector, un cajón de tarjetas que sale del borde de abajo (como
-//     Mission Control). Se abre desde el menú del sistema: «Fondo de
-//     pantalla…».
+//     Mission Control), con el mismo liquid glass. Se abre desde el menú del
+//     sistema: «Fondo de pantalla…».
 //
 // Los fondos son las imágenes de ~/Pictures/Wallpapers: se agregan y se
 // quitan solos (data/wallpaper/WallpaperRepository).
@@ -77,6 +77,13 @@ Scope {
         bottomInset: BarVisibility.focusedFramed ? drawer.ui.frame.thickness : 0
 
         onDismissed: Wallpapers.close()
+
+        glass: true
+        liveGlass: Glass.live && !Theme.glass.glassPreferPhoto
+
+        // El monitor enfocado, para la foto del vidrio (la ventana no tiene
+        // `screen` puesto: la abre el compositor donde está el foco).
+        captureScreen: BarVisibility.focusedScreen
 
         Loader {
             anchors.fill: parent

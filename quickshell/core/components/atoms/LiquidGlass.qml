@@ -40,6 +40,9 @@ ShaderEffect {
     // Pegado al borde IZQUIERDO de la pantalla (no arriba ni abajo): el negro
     // va de ese borde hacia la derecha. Libre arriba y abajo.
     property bool fromSide: false
+    // Cuánto se oscurece el vidrio entero (0 = nada). Para un cajón que
+    // oscurece la pantalla de atrás (Mission Control): la foto no lo trae.
+    property real shade: 0
 
     // Uniformes del shader (los nombres tienen que coincidir).
     readonly property var source: root.backdrop
@@ -59,6 +62,7 @@ ShaderEffect {
     readonly property real mirror: root.fromLeft ? 1 : 0
     readonly property real both: (root.bothSides || root.fromSide) ? 1 : 0
     readonly property real swapAxes: root.fromSide ? 1 : 0
+    // (`shade` ya es el uniforme del mismo nombre.)
 
     fragmentShader: Qt.resolvedUrl("../../shaders/liquidglass.frag.qsb")
 }

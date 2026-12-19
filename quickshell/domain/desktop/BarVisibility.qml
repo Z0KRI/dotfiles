@@ -59,6 +59,17 @@ Singleton {
     // Control y los fondos, y de él toman sus medidas.
     readonly property string focusedScreenName: HyprlandRepository.focusedMonitorName
 
+    // Y el monitor en sí (el ShellScreen), para la foto del vidrio de esos
+    // cajones cuando no hay hyprglass. Si no se encuentra, el primero.
+    readonly property var focusedScreen: {
+        const screens = Quickshell.screens;
+        for (let i = 0; i < screens.length; ++i) {
+            if (screens[i].name === root.focusedScreenName)
+                return screens[i];
+        }
+        return screens.length > 0 ? screens[0] : null;
+    }
+
     readonly property bool focusedFramed: !HyprlandRepository.focusedHasFullscreen
 
     function autoHide(screen) {

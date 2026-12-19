@@ -57,6 +57,8 @@ layout(std140, binding = 0) uniform buf {
     float mirror;       // 0 = pegado a la derecha; 1 = pegado a la izquierda
     float both;         // 1 = libres los dos lados (dos esquinas redondas)
     float swapAxes;     // 1 = pegado a un lado (x e y intercambiados)
+    float shade;        // oscurece todo el vidrio (0 = nada): el de Mission
+                        // Control, que oscurece también lo de atrás
 };
 
 layout(binding = 1) uniform sampler2D source;
@@ -128,6 +130,9 @@ void main() {
     float g = clamp((y - solidUntil) / max(1.0 - solidUntil, 0.001), 0.0, 1.0);
     float dark = mix(1.0, edgeAlpha, g);
     col *= 1.0 - dark;
+    // La foto se tomó sin oscurecer: aquí se le pone lo mismo que al resto
+    // de la pantalla, como si el negro de encima también la tapara.
+    col *= 1.0 - shade;
 
     fragColor = vec4(col, 1.0) * inside * qt_Opacity;
 }
