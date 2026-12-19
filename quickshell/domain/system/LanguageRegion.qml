@@ -3,7 +3,9 @@
 //   - "Idiomas preferidos" es una lista en orden: el primero es el
 //     PRINCIPAL (LANG) y los demás son a los que recurren las apps que no
 //     tienen el primero (LANGUAGE). Cada idioma lleva detrás su versión sin
-//     país, como hace GNOME: es_MX:es:en_US:en.
+//     país, como hace GNOME: es_MX:es:en_US:en. LANGUAGE vive en Hyprland
+//     (hosts/locale.lua): vale al abrir apps, sin contraseña ni cerrar
+//     sesión. LANG y LC_* sí van al sistema (localectl).
 //   - La REGIÓN decide los formatos (fecha, números, moneda, medidas,
 //     papel): las LC_*. Se usa el idioma principal en ese país si existe
 //     (es_US para Estados Unidos con español), y si no, otro idioma de ese

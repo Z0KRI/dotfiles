@@ -33,6 +33,13 @@ Singleton {
     readonly property string home: Quickshell.env("HOME") ?? ""
     readonly property string userPath: root.home + "/.config/locale.conf"
     property string systemPath: "/etc/locale.conf"
+    // Los idiomas de respaldo (LANGUAGE) van aquí y no en /etc/locale.conf:
+    // systemd-localed no acepta una lista ("es_MX:es:en_US:en is not
+    // valid"). hosts/init.lua lo carga; vale para las apps que abras desde
+    // ya (hyprctl eval), sin cerrar sesión. No va a git (es de esta máquina).
+    readonly property string hyprPath: (Quickshell.env("XDG_CONFIG_HOME") || (root.home + "/.config"))
+                                       + "/hypr/hosts/locale.lua"
+    property var hypr: ({})             // { LANGUAGE: "es_MX:es:en_US:en" }
 
     property var system: ({})          // { LANG: "es_MX.UTF-8", … }
     property var user: ({})            // lo de ~/.config/locale.conf
@@ -55,7 +62,7 @@ Singleton {
     // Lo que valdrá en la próxima sesión. Mientras se aplica un cambio, ya
     // se enseña el cambio (si falla, regresa solo).
     property var pending: null
-    readonly property var effective: root.pending ?? Object.assign({}, root.system, root.user)
+    readonly property var effective: root.pending ?? Object.assign({}, root.system, root.user, root.hypr)
 
     property bool applying: false
     property string lastError: ""
@@ -83,23 +90,32 @@ Singleton {
             return;
         }
 
+        const language = String(values.LANGUAGE ?? "");
         const pairs = Object.keys(values)
-            .filter(key => /^(LANG|LANGUAGE|LC_[A-Z]+)$/.test(key) && values[key])
+            .filter(key => /^(LANG|LC_[A-Z]+)$/.test(key) && values[key])
             .map(key => key + "=" + values[key]);
-        if (pairs.some(pair => !/^[A-Z_]+=[A-Za-z0-9_.:@-]+$/.test(pair)))
+        if (!/^[A-Za-z0-9_.:@-]*$/.test(language)
+                || pairs.some(pair => !/^[A-Z_]+=[A-Za-z0-9_.@-]+$/.test(pair)))
             return;
-
-        // Los que hay que generar: cada xx_YY de LANG y LC_* que no esté.
-        const needed = Object.keys(values)
-            .filter(key => key !== "LANGUAGE" && values[key])
-            .map(key => root.code(values[key]))
-            .filter((code, index, all) => code !== "" && all.indexOf(code) === index)
-            .filter(code => root.generated.indexOf(code) < 0)
-            .map(code => code + ".UTF-8");
 
         root.lastError = "";
         root.applying = true;
         root.pending = values;
+        root.pendingPairs = root.sameSystem(pairs) ? null : pairs;
+
+        // 1. Los de respaldo, al archivo de Hyprland (sin contraseña).
+        languageWriter.command = ["sh", "-c", root.languageScript, "sh", root.hyprPath, language];
+        languageWriter.running = true;
+    }
+
+    // 2. LANG y LC_*, al sistema: solo si cambiaron.
+    function applySystem(pairs): void {
+        // Los que hay que generar: cada xx_YY que no esté.
+        const needed = pairs
+            .map(pair => root.code(pair.split("=")[1]))
+            .filter((code, index, all) => code !== "" && all.indexOf(code) === index)
+            .filter(code => root.generated.indexOf(code) < 0)
+            .map(code => code + ".UTF-8");
 
         if (root.hasUserFile) {
             root.pendingUserText = "# Lo escribe tu shell: Ajustes › Idioma y región.\n" + pairs.join("\n") + "\n";
@@ -118,9 +134,22 @@ Singleton {
         }
     }
 
+    // ¿Son los mismos LANG y LC_* que ya hay? (Agregar o quitar un idioma de
+    // respaldo no los toca: entonces no hace falta contraseña.)
+    function sameSystem(pairs): bool {
+        const now = Object.assign({}, root.system, root.user);
+        const current = Object.keys(now)
+            .filter(key => /^(LANG|LC_[A-Z]+)$/.test(key) && now[key])
+            .map(key => key + "=" + root.code(now[key]))
+            .sort();
+        const wanted = pairs.map(pair => pair.split("=")[0] + "=" + root.code(pair.split("=")[1])).sort();
+        return current.join(" ") === wanted.join(" ");
+    }
+
     // ── internos ─────────────────────────────────────────────────
 
     property string pendingUserText: ""
+    property var pendingPairs: null
     property bool readAgain: false
     property var queued: null
 
@@ -154,9 +183,14 @@ Singleton {
     }
 
     function parseFiles(text): void {
+        const hyprAt = text.indexOf("\n#hypr\n");
+        const hyprText = hyprAt >= 0 ? text.slice(hyprAt + 7) : "";
+        text = hyprAt >= 0 ? text.slice(0, hyprAt) : text;
         const at = text.indexOf("\n#user\n");
         const systemText = at >= 0 ? text.slice(0, at) : text;
         const userText = at >= 0 ? text.slice(at + 7) : "";
+        const env = /hl\.env\(\s*"LANGUAGE"\s*,\s*"([^"]*)"\s*\)/.exec(hyprText);
+        root.hypr = env ? { LANGUAGE: env[1] } : ({});
         root.system = root.parseConf(systemText);
         root.hasUserFile = userText.startsWith("#exists");
         root.user = root.hasUserFile ? root.parseConf(userText) : ({});
@@ -171,6 +205,24 @@ Singleton {
                               "sh", root.userPath, root.pendingUserText];
         userWriter.running = true;
     }
+
+    // $1: el archivo; $2: la lista (ya revisada: solo letras, _ . : @ -).
+    readonly property string languageScript: [
+        "set -e",
+        "mkdir -p \"$(dirname \"$1\")\"",
+        "{",
+        "  echo '-- hypr/hosts/locale.lua'",
+        "  echo '--'",
+        "  echo '-- Lo escribe tu shell: Ajustes › Idioma y región. Son tus idiomas de'",
+        "  echo '-- respaldo, en orden: las apps que no tienen el principal usan el'",
+        "  echo '-- siguiente. Se reescribe cada vez que cambias la lista ahí.'",
+        "  echo",
+        "  printf 'hl.env(\"LANGUAGE\", \"%s\")\\n' \"$2\"",
+        "} > \"$1.new\"",
+        "mv \"$1.new\" \"$1\"",
+        "if command -v hyprctl >/dev/null 2>&1; then hyprctl eval \"hl.env(\\\"LANGUAGE\\\", \\\"$2\\\")\" >/dev/null 2>&1 || true; fi",
+        "exit 0"
+    ].join("\n")
 
     // $@: los que hay que generar, "--", y los KEY=valor para localectl.
     readonly property string rootScript: [
@@ -227,8 +279,9 @@ Singleton {
         id: reader
 
         command: ["sh", "-c", "printf '#system\\n'; cat \"$1\" 2>/dev/null; "
-                  + "printf '\\n#user\\n'; [ -f \"$2\" ] && { echo '#exists'; cat \"$2\"; }; exit 0",
-                  "sh", root.systemPath, root.userPath]
+                  + "printf '\\n#user\\n'; [ -f \"$2\" ] && { echo '#exists'; cat \"$2\"; }; "
+                  + "printf '\\n#hypr\\n'; cat \"$3\" 2>/dev/null; exit 0",
+                  "sh", root.systemPath, root.userPath, root.hyprPath]
         stdout: StdioCollector {
             id: readerOut
 
@@ -279,6 +332,25 @@ Singleton {
             id: writerErrors
         }
         onExited: (exitCode, exitStatus) => root.finish(exitCode, writerErrors.text)
+    }
+
+    Process {
+        id: languageWriter
+
+        stderr: StdioCollector {
+            id: languageErrors
+        }
+        onExited: (exitCode, exitStatus) => {
+            console.log("[Idioma y región] idiomas de respaldo →", exitCode, languageErrors.text.trim());
+            if (exitCode !== 0) {
+                root.lastError = "No se pudo escribir " + root.hyprPath + ".";
+                root.next(false);
+            } else if (root.pendingPairs) {
+                root.applySystem(root.pendingPairs);
+            } else {
+                root.next(true);
+            }
+        }
     }
 
     Process {
