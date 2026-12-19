@@ -104,8 +104,6 @@ Item {
             height: root.ui.px(30)
             radius: height / 2
             color: Theme.glass.floating
-            border.width: 1
-            border.color: Theme.glass.floatingEdge
 
             Label {
                 id: title
@@ -161,7 +159,7 @@ Item {
     Repeater {
         model: root.plates
 
-        delegate: Rectangle {
+        delegate: FloatingSurface {
             required property int index
 
             readonly property int depth: index + 1
@@ -173,10 +171,7 @@ Item {
             radius: first.radius
             z: -depth
 
-            // Oscuras como las tarjetas, cada una un poco más tenue.
-            color: Theme.glass.floating
-            border.width: 1
-            border.color: Theme.glass.floatingEdge
+            // Del mismo material que las tarjetas, cada una más tenue.
             opacity: (1 - 0.25 * depth) * (1 - root.progress)
         }
     }

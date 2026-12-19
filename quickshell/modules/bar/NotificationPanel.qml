@@ -175,20 +175,29 @@ Item {
             }
 
             // ── Sin nada ──
-            Rectangle {
+            //
+            // Una pastilla chica y no una tarjeta vacía a todo lo ancho.
+            Item {
                 width: stack.width
-                height: root.ui.px(52)
+                height: root.ui.px(28)
                 visible: Notifications.count === 0
-                radius: root.ui.px(20)
-                color: Theme.glass.floating
-                border.width: 1
-                border.color: Theme.glass.floatingEdge
 
-                Label {
-                    anchors.centerIn: parent
-                    text: "Sin notificaciones"
-                    color: Theme.glass.contentMuted
-                    font.pixelSize: root.ui.text(13)
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: empty.implicitWidth + root.ui.px(24)
+                    height: parent.height
+                    radius: height / 2
+                    color: Theme.glass.floating
+
+                    Label {
+                        id: empty
+
+                        anchors.centerIn: parent
+                        text: "Sin notificaciones"
+                        color: Theme.glass.contentMuted
+                        font.pixelSize: root.ui.text(12)
+                    }
                 }
             }
 
@@ -242,102 +251,135 @@ Item {
             }
 
             // ── Widget: No molestar ──
-            Rectangle {
+            //
+            // Como el del Centro de control: el círculo se pone blanco con el
+            // ícono en tu acento, y se toca toda la tarjeta.
+            FloatingSurface {
                 width: stack.width
-                height: root.ui.px(52)
-                radius: root.ui.px(20)
-                color: Theme.glass.floating
-                border.width: 1
-                border.color: Theme.glass.floatingEdge
+                height: root.ui.px(60)
+                radius: root.ui.glass.tileRadius
+                lit: dndHover.hovered
+                scale: dndTap.pressed ? 0.97 : 1
+
+                Behavior on scale {
+                    NumberAnimation { duration: 120 }
+                }
+
+                HoverHandler {
+                    id: dndHover
+                }
+
+                TapHandler {
+                    id: dndTap
+                    onTapped: DoNotDisturb.toggle()
+                }
 
                 Rectangle {
                     id: moon
 
                     x: root.ui.px(12)
                     anchors.verticalCenter: parent.verticalCenter
-                    width: root.ui.px(28)
-                    height: root.ui.px(28)
-                    radius: root.ui.px(14)
-                    color: DoNotDisturb.active ? Theme.colors.accent : Qt.rgba(1, 1, 1, 0.16)
+                    width: root.ui.px(36)
+                    height: root.ui.px(36)
+                    radius: width / 2
+                    color: DoNotDisturb.active ? Theme.glass.controlOn : Theme.glass.control
+
+                    Behavior on color {
+                        ColorAnimation { duration: Theme.motion.duration }
+                    }
 
                     Icon {
                         anchors.centerIn: parent
                         icon: Theme.systemIcons.moon
-                        size: root.ui.px(14)
-                        color: Theme.glass.content
+                        size: Math.round(parent.width * 0.5)
+                        color: DoNotDisturb.active ? Theme.colors.accent : Theme.glass.content
                     }
                 }
 
-                Label {
+                Column {
                     anchors.left: moon.right
                     anchors.leftMargin: root.ui.px(10)
-                    anchors.right: toggle.left
-                    anchors.rightMargin: root.ui.px(10)
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "No molestar"
-                    color: Theme.glass.content
-                    font.pixelSize: root.ui.text(13)
-                    font.weight: Font.DemiBold
-                }
-
-                ToggleSwitch {
-                    id: toggle
-
                     anchors.right: parent.right
                     anchors.rightMargin: root.ui.px(12)
                     anchors.verticalCenter: parent.verticalCenter
-                    checked: DoNotDisturb.active
-                    offColor: Theme.glass.control
-                    onToggled: DoNotDisturb.toggle()
+
+                    Label {
+                        width: parent.width
+                        text: "No molestar"
+                        color: Theme.glass.content
+                        font.pixelSize: root.ui.font.normal
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+
+                    Label {
+                        width: parent.width
+                        text: DoNotDisturb.active ? "Activado" : "Desactivado"
+                        color: Theme.glass.contentMuted
+                        font.pixelSize: root.ui.text(12)
+                    }
                 }
             }
 
             // ── Widget: el calendario ──
             //
             // Lo que antes salía al tocar el reloj: el reloj ahora abre todo
-            // esto, así que el calendario vive aquí, como en macOS. Se crea al
-            // abrir el centro, y abre siempre en el mes actual.
-            Rectangle {
+            // esto, así que el calendario vive aquí, como en macOS. Arriba el
+            // día de la semana en tu acento y la fecha; el botón redondo abre
+            // la app de calendario. Abre siempre en el mes actual.
+            FloatingSurface {
                 width: stack.width
-                height: calendarBody.implicitHeight + root.ui.px(24)
-                radius: root.ui.px(20)
-                color: Theme.glass.floating
-                border.width: 1
-                border.color: Theme.glass.floatingEdge
+                height: calendarBody.implicitHeight + root.ui.px(28)
+                radius: root.ui.glass.tileRadius
 
                 Column {
                     id: calendarBody
 
-                    x: root.ui.px(14)
-                    y: root.ui.px(12)
-                    width: parent.width - root.ui.px(28)
-                    spacing: root.ui.px(8)
+                    x: root.ui.px(16)
+                    y: root.ui.px(14)
+                    width: parent.width - root.ui.px(32)
+                    spacing: root.ui.px(10)
 
                     Item {
                         width: parent.width
-                        height: Math.max(date.implicitHeight, openCalendar.height)
+                        height: dateLines.implicitHeight
 
-                        Label {
-                            id: date
+                        Column {
+                            id: dateLines
 
                             anchors.left: parent.left
                             anchors.right: openCalendar.visible ? openCalendar.left : parent.right
                             anchors.rightMargin: root.ui.px(8)
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: Clock.longDate
-                            color: Theme.glass.content
-                            font.weight: Font.Bold
-                            elide: Text.ElideRight
+
+                            Label {
+                                width: parent.width
+                                text: Clock.now.toLocaleDateString(Clock.locale, "dddd").toUpperCase()
+                                color: Theme.colors.accent
+                                font.pixelSize: root.ui.text(11)
+                                font.weight: Font.Bold
+                                font.letterSpacing: root.ui.px(1)
+                            }
+
+                            Label {
+                                width: parent.width
+                                text: Clock.now.toLocaleDateString(Clock.locale, "d 'de' MMMM")
+                                color: Theme.glass.content
+                                font.pixelSize: root.ui.font.large
+                                font.weight: Font.Bold
+                                elide: Text.ElideRight
+                            }
                         }
 
-                        ChipButton {
+                        GlassCircleButton {
                             id: openCalendar
 
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
+                            width: root.ui.px(30)
+                            height: root.ui.px(30)
                             visible: Clock.hasCalendarApp
                             icon: Theme.systemIcons.calendar
-                            text: "Abrir"
+                            iconSize: root.ui.px(14)
                             onClicked: {
                                 Clock.openCalendarApp();
                                 root.opened();

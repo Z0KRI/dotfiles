@@ -20,7 +20,7 @@ import qs.core.components.molecules
 import qs.domain.notifications
 import qs.domain.phone
 
-Rectangle {
+FloatingSurface {
     id: root
 
     // Las medidas para la pantalla en la que está (ver Metrics.qml).
@@ -97,15 +97,11 @@ Rectangle {
     readonly property int lead: 34   // del borde al texto: el círculo y su aire
 
     implicitHeight: body.implicitHeight + root.ui.px(24)
-    radius: root.ui.px(20)
-    // Flota sola, sin el negro del marco detrás: trae su propio fondo.
-    color: hover.hovered ? Theme.glass.floatingHover : Theme.glass.floating
-    border.width: 1
-    border.color: Theme.glass.floatingEdge
+    radius: root.ui.glass.tileRadius
 
-    Behavior on color {
-        ColorAnimation { duration: 120 }
-    }
+    // Flota sola, sin el marco detrás: el material del marco, como los
+    // cajones (ver FloatingSurface).
+    lit: hover.hovered
 
     HoverHandler {
         id: hover
