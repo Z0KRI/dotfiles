@@ -31,7 +31,7 @@ Singleton {
 
     readonly property var airpods: ({
         id: "airpods", title: AirPods.name, tint: Theme.window.tiles.graphite,
-        icon: Theme.systemIcons.device.headphones,
+        icon: Theme.systemIcons.airpodsPro,
         keywords: "airpods beats audifonos cancelacion ruido transparencia adaptativo "
                   + "conversacion bateria estuche librepods"
     })

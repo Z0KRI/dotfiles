@@ -43,8 +43,8 @@ IslandOccupant {
     name: "airpods"
     priority: 70
 
-    // De acompañante, en la pastilla de la derecha: los audífonos.
-    compactGlyph: Theme.systemIcons.device.headphones
+    // De acompañante, en la pastilla de la derecha: los AirPods.
+    compactGlyph: Theme.systemIcons.airpodsPro
 
     ephemeral: true
     timeout: 3200
