@@ -48,7 +48,7 @@ FrameWindow {
 
     // ── Los cajones ───────────────────────────────────────────────────
     //
-    // Uno a la vez: "", "system", "app", "control", "clock" o "battery". Abrir otro cierra el
+    // Uno a la vez: "", "system", "app", "control" o "battery". Abrir otro cierra el
     // que estaba; si los dos son de la derecha, el cajón no se cierra: cambia
     // de forma hacia el nuevo.
     property string drawer: ""
@@ -97,7 +97,7 @@ FrameWindow {
 
     // Los de la derecha: salen de la pestaña, del mismo lado que las
     // notificaciones.
-    readonly property var rightDrawers: ["control", "clock", "battery"]
+    readonly property var rightDrawers: ["control", "battery"]
 
     function isRight(name): bool {
         return root.rightDrawers.indexOf(name) >= 0;
@@ -108,8 +108,8 @@ FrameWindow {
     // el manejador puede correr ANTES de que esa propiedad se recalcule, y
     // leería el valor viejo (así se rompieron todos los menús de la derecha).
 
-    // El Centro de control, el calendario y la batería salen del mismo lado
-    // que las notificaciones, y la pestaña se disuelve en el panel: uno a la vez.
+    // El Centro de control y la batería salen del mismo lado que las
+    // notificaciones: uno a la vez, para no encimarse.
     onDrawerChanged: {
         if (root.isRight(root.drawer)) {
             root.rightShown = root.drawer;
@@ -263,41 +263,18 @@ FrameWindow {
             }
         }
 
-        // Reloj: fecha corta y hora. Al hacer clic, calendario.
+        // Reloj: fecha corta y hora. Al hacer clic, el centro de
+        // notificaciones, como en macOS (el calendario va dentro, como
+        // widget). Ya no hay campana.
         BarItem {
             visible: BarVisibility.showClock
-            active: root.drawer === "clock"
-            onClicked: root.toggle("clock")
+            active: root.notificationsOpen
+            onClicked: NotificationCenter.toggle(root.screen.name)
 
             Label {
                 text: Clock.label
                 color: root.iconColor
                 font.pixelSize: root.textSize
-            }
-        }
-
-        // Notificaciones. El punto azul: llegó algo desde la última vez que
-        // abriste el panel.
-        BarItem {
-            visible: BarVisibility.showNotifications
-            active: root.notificationsOpen
-            onClicked: NotificationCenter.toggle(root.screen.name)
-
-            Icon {
-                icon: Theme.systemIcons.bell
-                size: root.sfIconSize
-                color: root.iconColor
-                font.family: Theme.font.icon
-
-                Rectangle {
-                    x: parent.width - root.ui.px(3)
-                    y: -root.ui.px(2)
-                    width: root.ui.px(6)
-                    height: root.ui.px(6)
-                    radius: root.ui.px(3)
-                    color: Theme.colors.accent
-                    visible: NotificationCenter.unread
-                }
             }
         }
     }
@@ -319,7 +296,7 @@ FrameWindow {
         id: rightLoader
 
         active: root.rightPanelPresent && root.rightShown !== ""
-        sourceComponent: ({ clock: clockMenu, battery: batteryMenu })[root.rightShown] ?? controlCenter
+        sourceComponent: ({ battery: batteryMenu })[root.rightShown] ?? controlCenter
     }
 
     sidePanel: Loader {
@@ -329,8 +306,13 @@ FrameWindow {
         sourceComponent: systemMenu
     }
 
-    // El panel de notificaciones también existe solo mientras se ve.
+    // Las notificaciones también existen solo mientras se ven. Lo que miden
+    // le dice al marco qué parte recibe el ratón.
+    notificationsHeight: notificationLoader.item ? notificationLoader.item.usedHeight : 0
+
     notificationPanel: Loader {
+        id: notificationLoader
+
         anchors.fill: parent
         active: root.notificationsPresent
 
@@ -383,15 +365,6 @@ FrameWindow {
         ControlCenter {
             open: root.drawer === "control"
             startPage: root.controlPage
-            onCloseRequested: root.drawer = ""
-        }
-    }
-
-    Component {
-        id: clockMenu
-
-        ClockMenu {
-            open: root.drawer === "clock"
             onCloseRequested: root.drawer = ""
         }
     }

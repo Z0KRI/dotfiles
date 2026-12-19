@@ -137,6 +137,14 @@ Singleton {
         // Centro de control (estilo Tahoe).
         readonly property color tile: Qt.rgba(1, 1, 1, 0.12)
         readonly property color tileHover: Qt.rgba(1, 1, 1, 0.18)
+
+        // Lo que flota solo, sin el negro del marco detrás (las
+        // notificaciones, como en macOS). Debajo puede haber una ventana
+        // blanca: la pieza trae su propio fondo oscuro, casi opaco, y un
+        // filo apenas visible para no perderse sobre lo oscuro.
+        readonly property color floating: Qt.rgba(0.11, 0.11, 0.12, 0.88)
+        readonly property color floatingHover: Qt.rgba(0.17, 0.17, 0.18, 0.92)
+        readonly property color floatingEdge: Qt.rgba(1, 1, 1, 0.10)
         readonly property color control: Qt.rgba(1, 1, 1, 0.18)   // círculo apagado
         readonly property color controlOn: "#ffffff"               // círculo encendido
         readonly property color track: Qt.rgba(1, 1, 1, 0.25)      // pista de deslizador

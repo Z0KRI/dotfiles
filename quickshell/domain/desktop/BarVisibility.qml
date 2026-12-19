@@ -37,7 +37,6 @@ Singleton {
     // propia lógica (dependen del hardware): viven en BarStatus.
     readonly property bool showSpotlight: PreferencesRepository.barShowSpotlight
     readonly property bool showClock: PreferencesRepository.barShowClock
-    readonly property bool showNotifications: PreferencesRepository.barShowNotifications
 
     function isPinned(screen) {
         return root.pinnedWorkspaces.indexOf(HyprlandRepository.activeWorkspaceId(screen)) >= 0;
@@ -123,9 +122,5 @@ Singleton {
 
     function setShowClock(on): void {
         PreferencesRepository.barShowClock = on;
-    }
-
-    function setShowNotifications(on): void {
-        PreferencesRepository.barShowNotifications = on;
     }
 }

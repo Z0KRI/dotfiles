@@ -94,17 +94,32 @@ Item {
         opacity: Math.max(0, Math.min(1, (root.progress - 0.3) / 0.5))
         y: -root.ui.px(10) * (1 - root.progress)
 
-        Label {
+        // Sin el negro del marco detrás, el nombre va en su pastilla: encima
+        // de una ventana blanca, el texto blanco solo no se leería.
+        Rectangle {
             anchors.left: parent.left
-            anchors.leftMargin: root.ui.px(4)
-            anchors.right: less.left
-            anchors.rightMargin: root.ui.px(8)
             anchors.verticalCenter: parent.verticalCenter
-            text: root.label
-            color: Theme.glass.content
-            font.pixelSize: root.ui.font.large
-            font.weight: Font.Bold
-            elide: Text.ElideRight
+            width: Math.min(title.implicitWidth + root.ui.px(24),
+                            less.x - root.ui.px(8))
+            height: root.ui.px(30)
+            radius: height / 2
+            color: Theme.glass.floating
+            border.width: 1
+            border.color: Theme.glass.floatingEdge
+
+            Label {
+                id: title
+
+                anchors.fill: parent
+                anchors.leftMargin: root.ui.px(12)
+                anchors.rightMargin: root.ui.px(12)
+                verticalAlignment: Text.AlignVCenter
+                text: root.label
+                color: Theme.glass.content
+                font.pixelSize: root.ui.font.large
+                font.weight: Font.Bold
+                elide: Text.ElideRight
+            }
         }
 
         ChipButton {
@@ -114,6 +129,8 @@ Item {
             anchors.rightMargin: root.ui.px(6)
             anchors.verticalCenter: parent.verticalCenter
             text: "Mostrar menos"
+            fill: Theme.glass.floating
+            fillHover: Theme.glass.floatingHover
             onClicked: root.toggleRequested()
         }
 
@@ -127,8 +144,8 @@ Item {
             height: root.ui.px(26)
             icon: Theme.systemIcons.xMark
             iconSize: root.ui.px(12)
-            idleColor: Qt.rgba(1, 1, 1, 0.16)
-            hoverColor: Qt.rgba(1, 1, 1, 0.26)
+            idleColor: Theme.glass.floating
+            hoverColor: Theme.glass.floatingHover
             onClicked: {
                 const all = root.entries.slice();
                 for (let i = 0; i < all.length; ++i)
@@ -156,8 +173,11 @@ Item {
             radius: first.radius
             z: -depth
 
-            color: Qt.rgba(1, 1, 1, 0.10 - 0.025 * depth)
-            opacity: 1 - root.progress
+            // Oscuras como las tarjetas, cada una un poco más tenue.
+            color: Theme.glass.floating
+            border.width: 1
+            border.color: Theme.glass.floatingEdge
+            opacity: (1 - 0.25 * depth) * (1 - root.progress)
         }
     }
 

@@ -27,6 +27,11 @@ Surface {
 
     property int fontSize: root.ui.text(12)
 
+    // El fondo, apagado y con el ratón encima. Por defecto el vidrio blanco
+    // de los paneles; lo que flota solo usa Theme.glass.floating.
+    property color fill: Theme.glass.tile
+    property color fillHover: Theme.glass.tileHover
+
     signal clicked()
 
     readonly property color ink: root.chosen ? "#000000"
@@ -38,8 +43,8 @@ Surface {
     radius: height / 2
 
     color: root.chosen ? "#ffffff"
-         : hover.hovered ? Theme.glass.tileHover
-         : Theme.glass.tile
+         : hover.hovered ? root.fillHover
+         : root.fill
 
     scale: tap.pressed ? 0.95 : 1
 

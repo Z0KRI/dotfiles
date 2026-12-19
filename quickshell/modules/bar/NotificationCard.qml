@@ -98,7 +98,10 @@ Rectangle {
 
     implicitHeight: body.implicitHeight + root.ui.px(24)
     radius: root.ui.px(20)
-    color: hover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.10)
+    // Flota sola, sin el negro del marco detrás: trae su propio fondo.
+    color: hover.hovered ? Theme.glass.floatingHover : Theme.glass.floating
+    border.width: 1
+    border.color: Theme.glass.floatingEdge
 
     Behavior on color {
         ColorAnimation { duration: 120 }

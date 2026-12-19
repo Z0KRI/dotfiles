@@ -108,13 +108,6 @@ SettingsPage {
             checked: BarVisibility.showSpotlight
             onToggled: BarVisibility.setShowSpotlight(!BarVisibility.showSpotlight)
         }
-
-        ToggleRow {
-            title: "Mostrar las notificaciones"
-            subtitle: "La campana que abre el panel de notificaciones."
-            checked: BarVisibility.showNotifications
-            onToggled: BarVisibility.setShowNotifications(!BarVisibility.showNotifications)
-        }
     }
 
     SettingsGroup {
@@ -122,7 +115,7 @@ SettingsPage {
 
         ToggleRow {
             title: "Mostrar el reloj"
-            subtitle: "La fecha y la hora, al final de la pestaña derecha."
+            subtitle: "La fecha y la hora, al final de la pestaña derecha. Abre el centro de notificaciones."
             checked: BarVisibility.showClock
             onToggled: BarVisibility.setShowClock(!BarVisibility.showClock)
         }

@@ -65,11 +65,16 @@ PanelWindow {
     property bool liveGlass: false
     property bool sidePanelOpen: false
 
-    // El panel lateral. NO es modal: es una barra lateral que convive con
-    // tus ventanas (ellas se apartan, ver EdgeReserve en Bar.qml). Un clic
-    // afuera no lo cierra; se cierra con su botón.
+    // Las notificaciones. NO son un panel del marco: flotan encima de tus
+    // ventanas, como en macOS, sin negro detrás y sin quitarles espacio. No
+    // es modal: un clic afuera no lo cierra; se cierra desde el reloj.
     property bool notificationsOpen: false
     property real notificationsWidth: root.ui.frame.notificationsWidth
+
+    // Hasta dónde llega lo que se ve (desde arriba del hueco, bajo la
+    // pestaña). Solo eso recibe el ratón: el aire de debajo es transparente
+    // y los clics pasan a la ventana de abajo.
+    property real notificationsHeight: 0
 
     // ── Mecanismos (los de la barra de antes, más el marco) ───────────
     property bool framed: true            // marco visible: no en pantalla completa
@@ -309,8 +314,9 @@ PanelWindow {
     readonly property real sideTop: Math.round((root.height - root.sideHeight) / 2)
     readonly property real sideEdge: root.thickness + root.sidePanelWidth * root.sideProgress
 
-    // Cuánto engorda el borde derecho ahora mismo.
-    readonly property real notifWidth: root.notificationsWidth * root.notifProgress
+    // Cuánto falta para que las notificaciones lleguen a su sitio: entran
+    // desde detrás del borde derecho y, al cerrar, vuelven a él.
+    readonly property real notifSlide: (root.notificationsWidth + root.ui.px(24)) * (1 - root.notifProgress)
 
     // ── La geometría de DESTINO, para el ratón ────────────────────────
     //
@@ -353,11 +359,13 @@ PanelWindow {
             height: root.tabDepthTarget
         }
 
-        // El panel de notificaciones, de arriba abajo.
+        // Las notificaciones: solo lo que se ve, de arriba hasta la última.
         Region {
             x: root.width - root.sideTarget - root.notifTarget
             width: root.notifTarget > 0 ? root.sideTarget + root.notifTarget : 0
-            height: root.height
+            height: root.notifTarget > 0
+                    ? Math.min(root.height, root.tabDepthTarget + Math.ceil(root.notificationsHeight))
+                    : 0
         }
 
         // Los lados y abajo: lo que se ve, se toca.
@@ -548,7 +556,7 @@ PanelWindow {
             drawerWing: root.ui.frame.wing
             drawerCorner: root.ui.frame.menuCorner
 
-            notificationsWidth: root.notifWidth
+            // Las notificaciones ya no engordan el borde: flotan (ver abajo).
         }
 
         // La máscara del vidrio (no se ve; solo le dice al marco dónde ser
@@ -597,8 +605,7 @@ PanelWindow {
                 color: "white"
             }
 
-            // Debajo de cada cajón (el borde de abajo y, a la derecha, el
-            // panel de notificaciones si está abierto).
+            // Debajo de cada cajón (el borde de abajo).
             Rectangle {
                 x: root.thickness
                 y: root.leftDepth
@@ -671,35 +678,45 @@ PanelWindow {
             cornerRadius: root.lerp(root.ui.frame.corner, root.ui.frame.drawerCorner, root.rightProgress)
         }
 
-        // ── El panel de notificaciones ──
+        // ── Las notificaciones ──
         //
-        // Como los cajones: el área es el panel tal como va en la animación
-        // y recorta; el contenido está donde va a quedar y el panel lo va
-        // destapando al crecer. Empieza debajo de la pestaña: arriba quedan
-        // los botones de la pestaña, que ahora viven dentro del panel.
+        // Flotan: no hay negro del marco detrás, cada tarjeta trae su fondo.
+        // El área va del borde derecho hacia adentro, debajo de la pestaña, y
+        // recorta por la derecha: las tarjetas entran deslizándose desde
+        // detrás del borde (con el mismo rebote que los cajones) y al cerrar
+        // vuelven a él. A la izquierda deja aire para que el rebote no se
+        // corte.
         Item {
             id: notificationArea
 
-            x: root.width - root.thickness - root.notifWidth
+            readonly property int overshootRoom: root.ui.px(32)
+
+            x: root.width - root.thickness - root.notificationsWidth - notificationArea.overshootRoom
             y: root.tabDepth
-            width: Math.max(0, root.notifWidth)
+            width: root.notificationsWidth + notificationArea.overshootRoom
             height: Math.max(0, root.height - root.tabDepth - root.thickness)
             clip: true
 
             visible: root.notificationsPresent
 
+            // Solo lo que se ve se come los clics; debajo, pasan.
             MouseArea {
-                anchors.fill: parent
+                x: notificationArea.overshootRoom
+                width: root.notificationsWidth
+                height: Math.min(parent.height, root.notificationsHeight)
                 acceptedButtons: Qt.AllButtons
             }
 
             Item {
                 id: notificationHolder
 
-                x: root.notifWidth - root.notificationsWidth + 14 * (1 - opacity)
+                x: notificationArea.overshootRoom + root.notifSlide
                 width: root.notificationsWidth
                 height: parent.height
-                opacity: root.contentOpacity(root.notifProgress)
+
+                // Aquí no hay figura que crecer: se ven desde que empiezan a
+                // entrar, y se apagan al final de la salida.
+                opacity: Math.max(0, Math.min(1, root.notifProgress * 2.5))
             }
         }
 

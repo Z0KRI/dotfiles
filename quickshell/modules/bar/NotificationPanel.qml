@@ -1,16 +1,19 @@
-// El panel de notificaciones: lo que va dentro del borde derecho cuando
-// engorda (FrameWindow, hueco `notificationPanel`).
+// El centro de notificaciones, como en macOS: se abre desde el reloj y
+// FLOTA encima de las ventanas, sin negro detrás y sin quitarles espacio
+// (FrameWindow, hueco `notificationPanel`).
 //
-//   arriba    "Notificaciones" y "Borrar todo"
-//   en medio  el historial agrupado por app, como en macOS: una pila por
-//             app, la de la notificación más nueva arriba. Tocar una pila la
-//             despliega (ver NotificationGroup)
-//   abajo     No molestar
+// Una sola columna que se desplaza, de arriba abajo:
 //
-// Se abre ENCIMA de las ventanas: no les quita espacio.
+//   "Borrar todo"   solo si hay algo
+//   las pilas       el historial agrupado por app: una pila por app, la de
+//                   la notificación más nueva arriba. Tocar una pila la
+//                   despliega (ver NotificationGroup)
+//   los widgets     No molestar y el calendario (el que antes abría el
+//                   reloj), debajo de todo, como los widgets de macOS
 //
-// Mide lo que le da el marco: todo el alto debajo de la pestaña y el ancho
-// del panel (Theme.frame.notificationsWidth). El aire de los lados lo pone él.
+// Cada pieza trae su propio fondo oscuro (Theme.glass.floating): debajo
+// puede haber cualquier ventana. Lo que no tiene pieza es transparente y no
+// recibe el ratón: `usedHeight` le dice al marco hasta dónde llega.
 //
 // ── ¿Por qué ScriptModel y no el arreglo directo? ────────────────────────
 //
@@ -30,6 +33,7 @@ import Quickshell
 import qs.core.theme
 import qs.core.components.atoms
 import qs.core.components.molecules
+import qs.core.components.organisms
 import qs.domain.notifications
 import qs.domain.time
 
@@ -41,6 +45,10 @@ Item {
 
     // Se tocó una tarjeta que abrió algo: quien lo usa cierra el panel.
     signal opened()
+
+    // Hasta dónde llega lo que se ve, desde arriba. Lo de debajo, al ratón
+    // no le toca (FrameWindow.notificationsHeight).
+    readonly property real usedHeight: list.y + list.height
 
     readonly property int inset: root.ui.frame.inset
 
@@ -121,167 +129,234 @@ Item {
         return "hace " + Math.floor(hours / 24) + " d";
     }
 
-    // ── Arriba ──
-    Item {
-        id: header
-
-        x: root.inset
-        y: root.ui.px(12)
-        width: parent.width - root.inset * 2
-        height: root.ui.px(34)
-
-        Label {
-            anchors.left: parent.left
-            anchors.leftMargin: root.ui.px(2)
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Notificaciones"
-            color: Theme.glass.content
-            font.pixelSize: root.ui.font.large
-            font.weight: Font.Bold
-        }
-
-        ChipButton {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            visible: Notifications.count > 0
-            text: "Borrar todo"
-            onClicked: Notifications.dismissAll()
-        }
-    }
-
-    // ── En medio ──
+    // ── La columna ──
     //
     // Un Flickable con una columna, y no un ListView. Un ListView le pasa el
     // foco a su fila "actual", y al llegar una notificación la actual pasa a
     // ser la nueva de arriba: el campo donde escribías se quedaba sin foco a
     // media palabra. La columna no tiene fila actual, así que no toca el foco.
+    //
+    // Mide lo que su contenido, hasta el alto de la pantalla: con pocas
+    // notificaciones no deja una franja invisible que se coma los clics.
     Flickable {
         id: list
 
         x: root.inset
-        anchors.top: header.bottom
-        anchors.topMargin: root.ui.px(8)
-        anchors.bottom: footer.top
-        anchors.bottomMargin: root.ui.px(10)
+        y: root.ui.px(8)
         width: parent.width - root.inset * 2
+        height: Math.max(0, Math.min(stack.height, parent.height - list.y - root.inset))
 
         clip: true
         contentWidth: width
-        contentHeight: cards.height
+        contentHeight: stack.height
+        interactive: stack.height > list.height
         boundsBehavior: Flickable.StopAtBounds
 
         Column {
-            id: cards
+            id: stack
 
             width: list.width
             spacing: root.ui.px(8)
 
-            // Entrar con un desvanecido corto.
+            // ── "Borrar todo" ──
+            Item {
+                width: stack.width
+                height: root.ui.px(28)
+                visible: Notifications.count > 0
+
+                ChipButton {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Borrar todo"
+                    fill: Theme.glass.floating
+                    fillHover: Theme.glass.floatingHover
+                    onClicked: Notifications.dismissAll()
+                }
+            }
+
+            // ── Sin nada ──
+            Rectangle {
+                width: stack.width
+                height: root.ui.px(52)
+                visible: Notifications.count === 0
+                radius: root.ui.px(20)
+                color: Theme.glass.floating
+                border.width: 1
+                border.color: Theme.glass.floatingEdge
+
+                Label {
+                    anchors.centerIn: parent
+                    text: "Sin notificaciones"
+                    color: Theme.glass.contentMuted
+                    font.pixelSize: root.ui.text(13)
+                }
+            }
+
+            // ── Las pilas ──
+            Column {
+                id: cards
+
+                width: stack.width
+                spacing: root.ui.px(8)
+                visible: Notifications.count > 0
+
+                // Entrar con un desvanecido corto.
+                //
+                // Sin transición de `move`: una pila que se despliega cambia
+                // de alto en cada fotograma (ver NotificationGroup), y una
+                // transición de la columna empezaría de nuevo en cada uno, a
+                // tirones. Las de abajo siguen a la pila directamente, con su
+                // misma curva.
+                add: Transition {
+                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
+                }
+
+                Repeater {
+                    model: ScriptModel {
+                        values: root.groupKeys
+                    }
+
+                    delegate: NotificationGroup {
+                        id: group
+
+                        required property var modelData
+
+                        readonly property var info: root.groupOf[group.modelData] ?? null
+
+                        width: cards.width
+                        entries: group.info ? group.info.entries : []
+                        label: group.info ? group.info.label : ""
+                        expanded: !!root.expanded[group.modelData]
+                        ago: entry => root.ago(entry ? entry.arrived : 0, Clock.now.getTime())
+
+                        onToggleRequested: root.toggleGroup(group.modelData)
+                        onOpened: root.opened()
+                    }
+                }
+            }
+
+            // Un poco más de aire entre las notificaciones y los widgets.
+            Item {
+                width: 1
+                height: root.ui.px(4)
+            }
+
+            // ── Widget: No molestar ──
+            Rectangle {
+                width: stack.width
+                height: root.ui.px(52)
+                radius: root.ui.px(20)
+                color: Theme.glass.floating
+                border.width: 1
+                border.color: Theme.glass.floatingEdge
+
+                Rectangle {
+                    id: moon
+
+                    x: root.ui.px(12)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: root.ui.px(28)
+                    height: root.ui.px(28)
+                    radius: root.ui.px(14)
+                    color: DoNotDisturb.active ? Theme.colors.accent : Qt.rgba(1, 1, 1, 0.16)
+
+                    Icon {
+                        anchors.centerIn: parent
+                        icon: Theme.systemIcons.moon
+                        size: root.ui.px(14)
+                        color: Theme.glass.content
+                    }
+                }
+
+                Label {
+                    anchors.left: moon.right
+                    anchors.leftMargin: root.ui.px(10)
+                    anchors.right: toggle.left
+                    anchors.rightMargin: root.ui.px(10)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "No molestar"
+                    color: Theme.glass.content
+                    font.pixelSize: root.ui.text(13)
+                    font.weight: Font.DemiBold
+                }
+
+                ToggleSwitch {
+                    id: toggle
+
+                    anchors.right: parent.right
+                    anchors.rightMargin: root.ui.px(12)
+                    anchors.verticalCenter: parent.verticalCenter
+                    checked: DoNotDisturb.active
+                    offColor: Theme.glass.control
+                    onToggled: DoNotDisturb.toggle()
+                }
+            }
+
+            // ── Widget: el calendario ──
             //
-            // Sin transición de `move`: una pila que se despliega cambia de
-            // alto en cada fotograma (ver NotificationGroup), y una transición
-            // de la columna empezaría de nuevo en cada uno, a tirones. Las de
-            // abajo siguen a la pila directamente, con su misma curva.
-            add: Transition {
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
-            }
+            // Lo que antes salía al tocar el reloj: el reloj ahora abre todo
+            // esto, así que el calendario vive aquí, como en macOS. Se crea al
+            // abrir el centro, y abre siempre en el mes actual.
+            Rectangle {
+                width: stack.width
+                height: calendarBody.implicitHeight + root.ui.px(24)
+                radius: root.ui.px(20)
+                color: Theme.glass.floating
+                border.width: 1
+                border.color: Theme.glass.floatingEdge
 
-            Repeater {
-                model: ScriptModel {
-                    values: root.groupKeys
+                Column {
+                    id: calendarBody
+
+                    x: root.ui.px(14)
+                    y: root.ui.px(12)
+                    width: parent.width - root.ui.px(28)
+                    spacing: root.ui.px(8)
+
+                    Item {
+                        width: parent.width
+                        height: Math.max(date.implicitHeight, openCalendar.height)
+
+                        Label {
+                            id: date
+
+                            anchors.left: parent.left
+                            anchors.right: openCalendar.visible ? openCalendar.left : parent.right
+                            anchors.rightMargin: root.ui.px(8)
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Clock.longDate
+                            color: Theme.glass.content
+                            font.weight: Font.Bold
+                            elide: Text.ElideRight
+                        }
+
+                        ChipButton {
+                            id: openCalendar
+
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: Clock.hasCalendarApp
+                            icon: Theme.systemIcons.calendar
+                            text: "Abrir"
+                            onClicked: {
+                                Clock.openCalendarApp();
+                                root.opened();
+                            }
+                        }
+                    }
+
+                    CalendarView {
+                        id: calendar
+
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        locale: Clock.locale
+                        today: Clock.now
+                        contentColor: Theme.glass.content
+
+                        Component.onCompleted: calendar.showToday()
+                    }
                 }
-
-                delegate: NotificationGroup {
-                    id: group
-
-                    required property var modelData
-
-                    readonly property var info: root.groupOf[group.modelData] ?? null
-
-                    width: cards.width
-                    entries: group.info ? group.info.entries : []
-                    label: group.info ? group.info.label : ""
-                    expanded: !!root.expanded[group.modelData]
-                    ago: entry => root.ago(entry ? entry.arrived : 0, Clock.now.getTime())
-
-                    onToggleRequested: root.toggleGroup(group.modelData)
-                    onOpened: root.opened()
-                }
             }
-        }
-    }
-
-    Column {
-        anchors.centerIn: list
-        visible: Notifications.count === 0
-        spacing: root.ui.px(6)
-
-        Icon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            icon: Theme.systemIcons.bell
-            size: root.ui.px(22)
-            color: Theme.glass.contentMuted
-        }
-
-        Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "Sin notificaciones"
-            color: Theme.glass.contentMuted
-            font.pixelSize: root.ui.text(13)
-        }
-    }
-
-    // ── Abajo: No molestar ──
-    Rectangle {
-        id: footer
-
-        x: root.inset
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: root.inset
-        width: parent.width - root.inset * 2
-        height: root.ui.px(52)
-        radius: root.ui.px(20)
-        color: Qt.rgba(1, 1, 1, 0.10)
-
-        Rectangle {
-            id: moon
-
-            x: root.ui.px(12)
-            anchors.verticalCenter: parent.verticalCenter
-            width: root.ui.px(28)
-            height: root.ui.px(28)
-            radius: root.ui.px(14)
-            color: DoNotDisturb.active ? Theme.colors.accent : Qt.rgba(1, 1, 1, 0.16)
-
-            Icon {
-                anchors.centerIn: parent
-                icon: Theme.systemIcons.moon
-                size: root.ui.px(14)
-                color: Theme.glass.content
-            }
-        }
-
-        Label {
-            anchors.left: moon.right
-            anchors.leftMargin: root.ui.px(10)
-            anchors.right: toggle.left
-            anchors.rightMargin: root.ui.px(10)
-            anchors.verticalCenter: parent.verticalCenter
-            text: "No molestar"
-            color: Theme.glass.content
-            font.pixelSize: root.ui.text(13)
-            font.weight: Font.DemiBold
-        }
-
-        ToggleSwitch {
-            id: toggle
-
-            anchors.right: parent.right
-            anchors.rightMargin: root.ui.px(12)
-            anchors.verticalCenter: parent.verticalCenter
-            checked: DoNotDisturb.active
-            offColor: Theme.glass.control
-            onToggled: DoNotDisturb.toggle()
         }
     }
 }
