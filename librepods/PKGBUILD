@@ -1,0 +1,77 @@
+# LibrePods (rama Rust) con un parche para que los AirPods se queden en AAC.
+#
+# Basado en el PKGBUILD del AUR "librepods-rust-git" (Maintainer original:
+# Mingxun Hua <huamingxun@gmail.com>). Mismo nombre de paquete, así que
+# reemplaza al del AUR al instalarlo.
+#
+# Por qué existe: LibrePods, cada vez que algo empieza a sonar tras estar
+# todo en pausa, cambia el perfil de los AirPods él mismo, sin mirar cuál
+# está activo, y elige de una lista fija que pone SBC antes que AAC. Eso:
+#   - destruye y rehace la salida de audio (se oye un corte al reanudar);
+#   - baja la calidad de AAC a SBC;
+#   - WirePlumber lo guarda como "elegido por el usuario", así que los
+#     AirPods vuelven en SBC en cada reconexión.
+# Desde la configuración no se puede evitar: PipeWire nunca deja quitar SBC
+# (es el códec obligatorio de A2DP) y LibrePods no tiene ajuste para esto.
+#
+# preferir-aac.patch (linux-rust/src/media_controller.rs):
+#   1. Si la tarjeta ya está en un perfil A2DP, no lo cambia.
+#   2. Prefiere "a2dp-sink" (el mejor códec que ofrece PipeWire: AAC en los
+#      AirPods) y deja las variantes SBC como respaldo.
+#
+# Uso:   cd ~/Projects/dotfiles/librepods && makepkg -si
+#
+# Fijado a un commit: el parche se probó contra ese y no hay garantía de que
+# aplique sobre uno más nuevo. Para actualizar LibrePods, cambia el commit de
+# `source`, sube pkgrel y vuelve a compilar; si el parche ya no aplica,
+# makepkg se detiene en prepare() en lugar de instalar algo a medias.
+#
+# Ojo: `yay -Syu --devel` ve este paquete como "-git" del AUR y lo
+# reemplazaría por la versión sin parche. Para evitarlo, agrega
+# librepods-rust-git a IgnorePkg en /etc/pacman.conf.
+pkgname=librepods-rust-git
+_commit=672e65ad36eebf21ff1c1a508066f9197ee56d17
+pkgver=r527.672e65ad
+pkgrel=2
+pkgdesc="Apple exclusive AirPods Pro features for Linux (Rust Rewrite Branch, prefiere AAC)"
+arch=('x86_64')
+url="https://github.com/kavishdevar/librepods"
+license=('AGPL-3.0-or-later')
+depends=('bluez' 'libpulse' 'dbus' 'gcc-libs' 'glibc' 'hicolor-icon-theme')
+makedepends=('git' 'rust' 'cargo')
+provides=('librepods')
+conflicts=('librepods' 'librepods-git')
+source=("git+https://github.com/kavishdevar/librepods.git#commit=${_commit}"
+        "preferir-aac.patch")
+sha256sums=('SKIP'
+            'a7dc5aa879a1548af4df58d9f0138d7153567bb406ab56f121748a36c20a39b0')
+
+pkgver() {
+  cd "librepods"
+  printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd "librepods"
+  # --check primero: si el parche no aplica limpio, falla sin tocar nada.
+  git apply --check "$srcdir/preferir-aac.patch"
+  git apply "$srcdir/preferir-aac.patch"
+}
+
+build() {
+  cd "librepods/linux-rust"
+  cargo build --release --locked
+}
+
+package() {
+  cd "librepods/linux-rust"
+
+  # Install the main application binary
+  install -Dm755 "target/release/librepods" "$pkgdir/usr/bin/librepods"
+
+  # Install the desktop shortcut
+  install -Dm644 "assets/me.kavishdevar.librepods.desktop" "$pkgdir/usr/share/applications/me.kavishdevar.librepods.desktop"
+
+  # Install the app icon
+  install -Dm644 "assets/icon.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/me.kavishdevar.librepods.png"
+}

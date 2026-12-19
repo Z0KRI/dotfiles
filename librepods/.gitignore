@@ -1,0 +1,6 @@
+# Lo que genera makepkg al compilar
+src/
+pkg/
+librepods/
+*.pkg.tar.zst
+*.log
