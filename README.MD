@@ -174,18 +174,21 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
 
 - **Dos pestañas** bajan del borde de arriba hasta 38 px (6 del marco + 32 de
   la barra): la izquierda con el logo de Arch y la app activa; la derecha con
-  Spotlight, el Centro de control, el reloj y las notificaciones. Donde se unen
+  Spotlight, el Centro de control y el reloj. Donde se unen
   al marco, la curva es cóncava (un "ala" de 14 px), como la de la isla.
 - **La isla** cuelga del marco entre las dos, a la misma altura.
-- **El Centro de control y el calendario** crecen desde la pestaña derecha;
-  **el menú del sistema** sale del borde izquierdo, a media pantalla. Los tres
+- **El Centro de control** crece desde la pestaña derecha;
+  **el menú del sistema** sale del borde izquierdo, a media pantalla. Los dos
   abren con el mismo rebote que la isla y se cierran con un clic afuera o `Esc`.
-- **Las notificaciones** (la campana; con punto azul si llegó algo desde la
-  última vez): el borde derecho engorda 372 px de arriba abajo, como una barra
-  lateral, y la pestaña se disuelve en él. Las ventanas se apartan para dejarle
-  sitio en vez de quedar debajo. Lleva el historial (tocar una la abre; la ×
-  la descarta; los mensajes del iPhone se responden ahí mismo), "Borrar todo"
-  y No molestar. No es un menú: se cierra con la campana, no con un clic afuera.
+- **Las notificaciones** se abren con **el reloj**, como en macOS: entran
+  deslizándose desde el borde derecho y **flotan encima de las ventanas**, sin
+  quitarles espacio, cada pieza con su liquid glass. Van agrupadas por app (las
+  del iPhone, aparte): una pila por app, con láminas detrás y "N notificaciones
+  más"; tocarla la despliega, con "Mostrar menos" y una × que borra las de esa
+  app. Tocar una la abre; su × la descarta; los mensajes del iPhone se
+  responden ahí mismo. Debajo, los widgets: No molestar y el calendario. Solo
+  lo que se ve recibe el ratón. No es un menú: se cierra con el reloj, no con
+  un clic afuera.
 - **Spotlight** sale del borde de abajo, al centro, y **el portapapeles** de la
   esquina de abajo a la derecha (junto al panel de notificaciones, si está
   abierto). Comparten ese borde: abrir uno cierra el otro. El portapapeles dice
@@ -212,6 +215,27 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
 Hyprland deja libre lo que ocupa el marco: `gaps_out` se cuenta desde su borde
 de adentro. Todas las medidas viven en `Theme.frame`; el trazo, en
 `core/utils/FramePath.qml`.
+
+## Shaders
+
+El liquid glass dibujado por la shell (sin hyprglass) usa shaders de
+`quickshell/core/shaders/`. Quickshell no lee el `.frag`: lee el `.qsb`
+compilado, y los dos van en el repo. Por eso **no hace falta nada para usarlos**,
+y el compilador no está en `install.sh`.
+
+Solo si cambias un `.frag` hay que volver a compilarlo (y subir el `.qsb`
+nuevo). El compilador viene en `qt6-shadertools`:
+
+```bash
+sudo pacman -S qt6-shadertools
+cd quickshell/core/shaders
+/usr/lib/qt6/bin/qsb --qt6 -o liquidglass.frag.qsb liquidglass.frag      # los cajones
+/usr/lib/qt6/bin/qsb --qt6 -o floatingglass.frag.qsb floatingglass.frag  # las notificaciones
+```
+
+Mover los números del vidrio (`Theme.glass`: cuánto negro, el ancho del canto,
+cuánto dobla) no necesita compilar: son uniformes que el shader recibe al
+correr.
 
 ## La shell por IPC
 
@@ -364,8 +388,9 @@ su propia llave.
 - **Spotlight**: calculadora y secciones de Ajustes como resultados.
 - **Portapapeles**: cliphist no guarda cuándo se copió cada cosa, así que el
   panel no dice "hace 2 min" como el lienzo; solo el tipo.
-- **Liquid Glass**: el Centro de control y el portapapeles lo tienen. Con el
-  plugin hyprglass lo dibuja el compositor en vivo (`domain/desktop/Glass`);
-  sin él, la shell lo pinta con un shader sobre una foto de la pantalla tomada
-  al abrir (átomo `LiquidGlass`, `core/shaders/liquidglass.frag`). Falta llevarlo
-  a los demás cajones.
+- **Liquid Glass**: el Centro de control, el portapapeles y las notificaciones
+  lo tienen. Con el plugin hyprglass lo dibuja el compositor en vivo
+  (`domain/desktop/Glass`); sin él, la shell lo pinta con un shader sobre una
+  foto de la pantalla tomada al abrir (átomos `LiquidGlass` y
+  `FloatingSurface`; ver [Shaders](#shaders)). Falta llevarlo a los demás
+  cajones.
