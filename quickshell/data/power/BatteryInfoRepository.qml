@@ -25,6 +25,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.data.session
 
 Singleton {
     id: root
@@ -67,6 +68,7 @@ Singleton {
 
         root.lastError = "";
         root.applying = true;
+        PolkitRepository.expect("Ajustes del Sistema", "cambiar hasta dónde se carga la batería");
         writer.command = ["pkexec", "/bin/sh", "-c", root.writeScript, "sh", String(percent)];
         writer.running = true;
     }

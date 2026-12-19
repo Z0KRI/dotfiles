@@ -95,3 +95,11 @@ hg.layer("z0-clipboard", {
     mask_mode = "contour",
     mask_threshold = 0.02,
 })
+
+-- La ventana de la contraseña (agente de polkit de la shell). Una capa del
+-- tamaño de la tarjeta, al centro: vidrio en toda la tarjeta, sin el hueco.
+hg.layer("z0-polkit", {
+    preset = "z0",
+    mask_mode = "contour",
+    mask_threshold = 0.02,
+})

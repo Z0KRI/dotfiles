@@ -35,6 +35,7 @@ import qs.modules.settings
 import qs.modules.capture
 import qs.modules.keys
 import qs.modules.shortcuts
+import qs.modules.polkit
 
 ShellRoot {
     // El fondo primero: es lo de más abajo.
@@ -48,4 +49,6 @@ ShellRoot {
     Capture {}
     Shortcuts {}
     MediaKeys {}
+    // La ventana de la contraseña: la shell es tu agente de polkit.
+    Polkit {}
 }

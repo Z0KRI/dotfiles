@@ -25,6 +25,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.data.session
 
 Singleton {
     id: root
@@ -83,6 +84,7 @@ Singleton {
             return;
         root.cleaning = "packages";
         root.lastError = "";
+        PolkitRepository.expect("Ajustes del Sistema", "limpiar la caché de paquetes de pacman");
         cleaner.command = ["pkexec", "pacman", "-Sc", "--noconfirm"];
         cleaner.running = true;
     }

@@ -43,7 +43,7 @@ PACKAGES=(
     hyprland                      # hypr/hyprland.lua (config Lua, 0.56+)
     xdg-desktop-portal-hyprland   # capturas y compartir pantalla en las apps
     xdg-desktop-portal-gtk        # el portal de "Settings": las apps leen modo claro/oscuro
-    mate-polkit                   # hyprland.lua (autostart): Nautilus monta discos
+    mate-polkit                   # respaldo: la ventana de la contraseña es la shell (modules/polkit)
     xdg-user-dirs                 # xdg-user-dir PICTURES (capturas en Imágenes/Capturas)
 
     # La shell

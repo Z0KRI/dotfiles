@@ -159,3 +159,4 @@ hl.window_rule({
 --   z0-island     la isla
 --   z0-launcher   Spotlight
 --   z0-clipboard  el portapapeles
+--   z0-polkit     la ventana de la contraseña

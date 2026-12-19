@@ -23,6 +23,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.data.session
 
 Singleton {
     id: root
@@ -64,18 +65,22 @@ Singleton {
 
     // ── cambiar ──────────────────────────────────────────────────
     function setNtp(on): void {
+        PolkitRepository.expect("Ajustes del Sistema", on ? "ajustar la fecha y la hora automáticamente"
+                                                          : "dejar de ajustar la hora automáticamente");
         root.run(["timedatectl", "set-ntp", on ? "true" : "false"]);
     }
 
     function setTimezone(zone): void {
         if (!/^[A-Za-z0-9_+\-]+(\/[A-Za-z0-9_+\-]+)*$/.test(zone))
             return;
+        PolkitRepository.expect("Ajustes del Sistema", "cambiar la zona horaria");
         root.run(["timedatectl", "set-timezone", zone]);
     }
 
     // date: un Date de JS, en hora local.
     function setTime(date): void {
         const text = Qt.formatDateTime(date, "yyyy-MM-dd HH:mm:ss");
+        PolkitRepository.expect("Ajustes del Sistema", "cambiar la fecha y la hora");
         root.run(["timedatectl", "set-time", text]);
     }
 

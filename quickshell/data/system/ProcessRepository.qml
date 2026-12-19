@@ -20,6 +20,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.data.session
 
 Singleton {
     id: root
@@ -98,6 +99,8 @@ Singleton {
     // hilo principal).
     function renice(tids, nice, asRoot): void {
         const command = ["renice", "-n", String(nice), "-p"].concat(tids.map(String));
+        if (asRoot)
+            PolkitRepository.expect("Monitor del sistema", "cambiar la prioridad de un proceso de otro usuario");
         root.runChange(asRoot ? ["pkexec"].concat(command) : command);
     }
 

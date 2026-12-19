@@ -48,8 +48,10 @@ hl.on("hyprland.start", function ()
     -- Historial del portapapeles (texto e imágenes).
     hl.exec_cmd("wl-paste --watch cliphist store")
 
-    -- Agente de polkit: sin él, Nautilus no puede montar discos.
-    hl.exec_cmd("/usr/lib/mate-polkit/polkit-mate-authentication-agent-1")
+    -- El agente de polkit (la ventana que pide tu contraseña) ya no es
+    -- mate-polkit: es tu shell (quickshell/modules/polkit). Si qs no está
+    -- corriendo y algo necesita permisos, arráncalo a mano:
+    --   /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 &
 
     -- Brillo y luz nocturna de la shell (gamma). Va ANTES que qs: la shell
     -- le manda lo guardado al arrancar y reintenta a los 3 s.

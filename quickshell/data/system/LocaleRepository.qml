@@ -26,6 +26,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.data.session
 
 Singleton {
     id: root
@@ -110,6 +111,7 @@ Singleton {
 
     // 2. LANG y LC_*, al sistema: solo si cambiaron.
     function applySystem(pairs): void {
+        PolkitRepository.expect("Ajustes del Sistema", "cambiar el idioma y la región del sistema");
         // Los que hay que generar: cada xx_YY que no esté.
         const needed = pairs
             .map(pair => root.code(pair.split("=")[1]))
