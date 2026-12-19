@@ -60,6 +60,19 @@ PACKAGES=(
     gsettings-desktop-schemas     # el esquema org.gnome.desktop.interface que usa gsettings
     pciutils                      # lspci: la gráfica en "Acerca de" (SystemInfoRepository)
 
+    # Liquid glass EN VIVO (hypr/theme/config/glass.lua): el plugin hyprglass.
+    # hyprpm ya no viene con hyprland, y compila el plugin contra tu versión
+    # con estas herramientas. Sin él, la shell usa el vidrio con foto (no se
+    # mueve). El plugin en sí lo pone install_hyprglass.
+    hyprpm                        # hyprpm add/enable/reload (autostart en hyprland.lua)
+    base-devel                    # make, gcc: compilar el plugin
+    git                           # hyprpm clona el plugin y los headers de Hyprland
+    cmake                         # los headers de Hyprland (hyprpm update)
+    meson                         # los headers de Hyprland (hyprpm update)
+    cpio                          # hyprpm update
+    glaze                         # headers de Hyprland: los incluye el plugin
+    hyprland-protocols            # headers de Hyprland: los incluye el plugin
+
     # Servicios que la shell lee directo (sin comandos de por medio)
     pipewire                      # Quickshell.Services.Pipewire (volumen, micrófono)
     pipewire-pulse                # apps que hablan PulseAudio, y pavucontrol
@@ -120,6 +133,11 @@ AIRPODS_AUR=librepods-rust-git
 BT_CONF=/etc/bluetooth/main.conf
 APPLE_DEVICE_ID="bluetooth:004C:0000:0000"
 APPLE_MARK="# dotfiles: modo Apple para los AirPods (./install.sh --airpods)"
+
+# El plugin del vidrio en vivo y la rama de respaldo, para cuando hyprpm no
+# reconoce tu versión de Hyprland (la de main va por delante).
+HYPRGLASS_URL=https://github.com/hyprnux/hyprglass
+HYPRGLASS_FALLBACK=origin/hyprland-0.56
 
 # Taildrop (--taildrop): mandar archivos entre tus dispositivos de Tailscale.
 # `script` (util-linux) y `journalctl` (systemd) también se usan, pero vienen
@@ -448,6 +466,57 @@ enable_services() {
     done
 }
 
+# ¿Hyprland (el que está abierto) tiene cargado hyprglass?
+hyprglass_loaded() {
+    hyprctl plugin list 2>/dev/null | grep -qi hyprglass
+}
+
+# ¿hyprpm ya conoce el plugin (aunque no esté cargado)?
+hyprglass_added() {
+    hyprpm list 2>/dev/null | grep -qi hyprglass
+}
+
+# Instala, compila y carga hyprglass. Es por usuario y contra la versión de
+# Hyprland que está ABIERTA (hyprpm update le pregunta a ella), así que solo
+# se puede desde dentro de Hyprland. hyprpm pide sudo él solo cuando lo
+# necesita. Tras actualizar Hyprland con pacman hay que recompilar
+# (hyprpm update): la revisión de abajo avisa.
+install_hyprglass() {
+    say "Liquid glass en vivo (hyprglass)"
+
+    if ! command -v hyprpm >/dev/null; then
+        warn "no está hyprpm (va en los paquetes de arriba): sin vidrio en vivo"
+        return
+    fi
+    if [[ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+        warn "esto se hace desde Hyprland: entra a tu sesión y corre ./install.sh otra vez"
+        return
+    fi
+    if hyprglass_loaded; then
+        ok "cargado"
+        return
+    fi
+
+    # Los headers de TU Hyprland. Sin esto el plugin no compila (y es lo que
+    # hay que repetir cada vez que pacman actualiza Hyprland).
+    hyprpm update || { warn "hyprpm update falló: revisa el error de arriba"; return; }
+
+    if ! hyprglass_added; then
+        if ! hyprpm add "$HYPRGLASS_URL"; then
+            warn "no compiló con su rama principal; probando $HYPRGLASS_FALLBACK"
+            hyprpm add "$HYPRGLASS_URL" "$HYPRGLASS_FALLBACK" \
+                || { warn "hyprglass no compiló: revisa el error de arriba"; return; }
+        fi
+    fi
+
+    hyprpm enable hyprglass || true
+    if hyprpm reload -n && hyprctl reload >/dev/null; then
+        ok "hyprglass cargado: el vidrio de la shell ya va en vivo"
+    else
+        warn "hyprglass no cargó: hyprpm reload -n te dice por qué"
+    fi
+}
+
 install_blueferry() {
     say "BlueFerry (iPhone)"
 
@@ -741,6 +810,21 @@ check() {
         problems=$((problems + 1))
     fi
 
+    # El vidrio en vivo. Solo se puede preguntar desde Hyprland.
+    if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+        if hyprglass_loaded; then
+            ok "liquid glass en vivo (hyprglass)"
+        elif command -v hyprpm >/dev/null && hyprglass_added; then
+            # Lo más común: pacman actualizó Hyprland y el plugin quedó
+            # compilado para la versión anterior.
+            warn "hyprglass está instalado pero no cargó: hyprpm update && hyprpm reload -n"
+            problems=$((problems + 1))
+        else
+            warn "sin hyprglass: el vidrio es una foto que no se mueve (./install.sh)"
+            problems=$((problems + 1))
+        fi
+    fi
+
     local target name
     for target in hypr quickshell pipewire; do
         if [[ "$(readlink -f "$CONFIG/$target" 2>/dev/null)" == "$(readlink -f "$DOTFILES/$target")" ]]; then
@@ -908,6 +992,7 @@ main() {
     install_packages
     install_links
     enable_services
+    install_hyprglass
     $with_blueferry && install_blueferry
     $with_calls && "$DOTFILES/blueferry/install.sh"
     $with_airpods && install_airpods

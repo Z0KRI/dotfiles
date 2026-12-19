@@ -12,15 +12,19 @@
 -- (data/hyprland/HyprglassRepository.qml) y en ese caso deja el cajón
 -- semitransparente para que Hyprland ponga el vidrio debajo.
 --
--- Instalarlo (una vez; compila contra tu versión de Hyprland). En Arch,
--- hyprpm ya no viene con hyprland: es su propio paquete, y para compilar
--- plugins pide sus herramientas:
+-- Lo instala ./install.sh (desde dentro de Hyprland): paquetes, compilar y
+-- cargar. Y ./install.sh --check avisa si dejó de cargar. A mano es así (una
+-- vez; compila contra tu versión de Hyprland). En Arch, hyprpm ya no viene
+-- con hyprland: es su propio paquete, y para compilar plugins pide sus
+-- herramientas:
 --   sudo pacman -S --needed hyprpm base-devel git cmake meson cpio glaze hyprland-protocols
 --   hyprpm update
 --   hyprpm add https://github.com/hyprnux/hyprglass
 --   hyprpm enable hyprglass
 -- Si hyprpm no reconoce tu versión, usa la rama estable:
 --   hyprpm add https://github.com/hyprnux/hyprglass origin/hyprland-0.56
+-- Cada vez que pacman actualiza Hyprland, el plugin deja de cargar hasta que
+-- lo recompilas: hyprpm update && hyprpm reload -n
 --
 -- Errores de esta config: hyprctl configerrors
 --
