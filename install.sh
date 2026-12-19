@@ -370,6 +370,17 @@ install_links() {
     # Se enlazan siempre —no estorban—; los enciende ./install.sh --taildrop.
     link "$DOTFILES/systemd/taildrop.service" "$CONFIG/systemd/user/taildrop.service"
     link "$DOTFILES/nautilus/taildrop.py"     "$DATA/nautilus-python/extensions/taildrop.py"
+
+    # Audio. PipeWire es todo nuestro: la carpeta completa (quantum fijo).
+    # WirePlumber no: BlueFerry deja sus fragmentos (51-bluez-ofono.conf,
+    # 99-blueferry-keep-phone-audio.conf) en la misma carpeta, así que ahí se
+    # enlaza archivo por archivo y la carpeta sigue siendo real. Se aplican
+    # al reiniciar el audio (o la sesión), no al enlazarlos.
+    link "$DOTFILES/pipewire" "$CONFIG/pipewire"
+    local wp_conf
+    for wp_conf in "$DOTFILES"/wireplumber/wireplumber.conf.d/*.conf; do
+        link "$wp_conf" "$CONFIG/wireplumber/wireplumber.conf.d/$(basename "$wp_conf")"
+    done
     systemctl --user daemon-reload 2>/dev/null || true
 
     say "Fuente de íconos (SF Symbols)"
@@ -731,11 +742,22 @@ check() {
     fi
 
     local target name
-    for target in hypr quickshell; do
+    for target in hypr quickshell pipewire; do
         if [[ "$(readlink -f "$CONFIG/$target" 2>/dev/null)" == "$(readlink -f "$DOTFILES/$target")" ]]; then
             ok "$CONFIG/$target → dotfiles"
         else
             warn "$CONFIG/$target no apunta a $DOTFILES/$target"; problems=$((problems + 1))
+        fi
+    done
+
+    # WirePlumber va archivo por archivo (la carpeta la comparte BlueFerry).
+    local wp_conf wp_dest
+    for wp_conf in "$DOTFILES"/wireplumber/wireplumber.conf.d/*.conf; do
+        wp_dest="$CONFIG/wireplumber/wireplumber.conf.d/$(basename "$wp_conf")"
+        if [[ "$(readlink -f "$wp_dest" 2>/dev/null)" == "$(readlink -f "$wp_conf")" ]]; then
+            ok "$wp_dest → dotfiles"
+        else
+            warn "$wp_dest no apunta a $wp_conf (./install.sh --links)"; problems=$((problems + 1))
         fi
     done
 
