@@ -27,6 +27,18 @@ SettingsPage {
 
     readonly property var preview: LanguageRegion.previewLocale
 
+    // ── Si algo salió mal, arriba de todo ────────────────────
+    SettingsGroup {
+        visible: LanguageRegion.lastError !== ""
+
+        SettingsRow {
+            icon: Theme.systemIcons.warning
+            tint: Theme.window.tiles.red
+            title: "No se pudo cambiar"
+            subtitle: LanguageRegion.lastError
+        }
+    }
+
     // ── Idiomas ──────────────────────────────────────────────
     SettingsGroup {
         header: "Idiomas preferidos"
@@ -70,7 +82,7 @@ SettingsPage {
         }
 
         SettingsRow {
-            title: LanguageRegion.applying ? "Aplicando…" : "Agregar un idioma"
+            title: LanguageRegion.applying ? "Aplicando… (si te pide tu contraseña, escríbela)" : "Agregar un idioma"
 
             Spinner {
                 visible: LanguageRegion.applying
@@ -105,8 +117,6 @@ SettingsPage {
 
     // ── Región y formatos ────────────────────────────────────
     SettingsGroup {
-        footer: LanguageRegion.lastError
-
         SettingsRow {
             title: "Región"
             subtitle: "Formato de fechas, horas, números, moneda, medidas y papel"

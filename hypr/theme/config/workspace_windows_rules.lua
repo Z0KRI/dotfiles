@@ -92,6 +92,22 @@ hl.window_rule({
     center = true,
 })
 
+-- La ventana que pide tu contraseña (agente de polkit): flotante y al
+-- centro. Sin esto abre en mosaico, y las ventanas flotantes (Ajustes) se
+-- dibujan ENCIMA de las de mosaico: la contraseña quedaba escondida detrás
+-- de Ajustes y parecía que "no hacía nada" (Idioma y región, Teclado,
+-- Batería, Fecha y hora, limpiar la caché de pacman…).
+-- Confírmalo con la ventana abierta: hyprctl clients | grep -i -A4 polkit
+hl.window_rule({
+    name  = "polkit-agent",
+    match = {
+        class = [[^(polkit-mate-authentication-agent-1|polkit-gnome-authentication-agent-1|org\.kde\.polkit-kde-authentication-agent-1|hyprpolkitagent)$]],
+    },
+
+    float  = true,
+    center = true,
+})
+
 -- Arregla problemas de arrastre con XWayland
 hl.window_rule({
     name  = "fix-xwayland-drags",

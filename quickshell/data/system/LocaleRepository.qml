@@ -52,16 +52,20 @@ Singleton {
         LC_TIME: Quickshell.env("LC_TIME") ?? ""
     })
 
-    // Lo que valdrá en la próxima sesión.
-    readonly property var effective: Object.assign({}, root.system, root.user)
+    // Lo que valdrá en la próxima sesión. Mientras se aplica un cambio, ya
+    // se enseña el cambio (si falla, regresa solo).
+    property var pending: null
+    readonly property var effective: root.pending ?? Object.assign({}, root.system, root.user)
 
     property bool applying: false
     property string lastError: ""
 
     // ── leer ─────────────────────────────────────────────────────
     function refresh(): void {
-        systemFile.reload();
-        userFile.reload();
+        if (reader.running)
+            root.readAgain = true;     // lo de ahora puede ser de antes del cambio
+        else
+            reader.running = true;
         if (!lister.running)
             lister.running = true;
     }
@@ -71,8 +75,13 @@ Singleton {
     // values: { LANG: "es_MX.UTF-8", LANGUAGE: "es_MX:es:en_US:en", LC_TIME: … }
     // Lo que no venga se quita (como hace localectl).
     function apply(values): void {
-        if (root.applying)
+        // Uno a la vez: si llega otro cambio mientras tanto (subir dos veces
+        // seguidas), se aplica al terminar, el último que llegó.
+        if (root.applying) {
+            root.queued = values;
+            root.pending = values;
             return;
+        }
 
         const pairs = Object.keys(values)
             .filter(key => /^(LANG|LANGUAGE|LC_[A-Z]+)$/.test(key) && values[key])
@@ -90,6 +99,7 @@ Singleton {
 
         root.lastError = "";
         root.applying = true;
+        root.pending = values;
 
         if (root.hasUserFile) {
             root.pendingUserText = "# Lo escribe tu shell: Ajustes › Idioma y región.\n" + pairs.join("\n") + "\n";
@@ -111,6 +121,21 @@ Singleton {
     // ── internos ─────────────────────────────────────────────────
 
     property string pendingUserText: ""
+    property bool readAgain: false
+    property var queued: null
+
+    // Terminó un cambio: el siguiente de la fila, o releer los archivos.
+    function next(ok): void {
+        root.applying = false;
+        const queued = root.queued;
+        root.queued = null;
+        if (!ok)
+            root.pending = null;
+        if (ok && queued)
+            root.apply(queued);
+        else
+            root.refresh();
+    }
 
     // "es_MX.UTF-8" / "es_MX.utf8" / "es_MX" → "es_MX"
     function code(value): string {
@@ -126,6 +151,19 @@ Singleton {
                 out[match[1]] = match[2];
         }
         return out;
+    }
+
+    function parseFiles(text): void {
+        const at = text.indexOf("\n#user\n");
+        const systemText = at >= 0 ? text.slice(0, at) : text;
+        const userText = at >= 0 ? text.slice(at + 7) : "";
+        root.system = root.parseConf(systemText);
+        root.hasUserFile = userText.startsWith("#exists");
+        root.user = root.hasUserFile ? root.parseConf(userText) : ({});
+        root.loaded = true;
+        // Lo que se estaba aplicando ya está en los archivos.
+        if (!root.applying)
+            root.pending = null;
     }
 
     function writeUserFile(): void {
@@ -162,50 +200,49 @@ Singleton {
     ].join("\n")
 
     function finish(exitCode, errors): void {
+        console.log("[Idioma y región]", writer.command.slice(0, 2).join(" "), "→", exitCode, String(errors ?? "").trim());
+        if (!root.applying)
+            return;     // ya se rindió el Timer
         if (exitCode !== 0) {
+            root.pending = null;
             const message = String(errors ?? "").trim().split("\n").pop() ?? "";
             root.lastError = exitCode === 126 || exitCode === 127 || /access denied|not authorized/i.test(message)
-                ? "No se cambió: se canceló la contraseña."
+                ? "No se autorizó: cancelaste la contraseña, o no apareció la ventana para escribirla."
                 : (message || "No se pudo cambiar el idioma.");
             root.pendingUserText = "";
-            root.applying = false;
-            root.refresh();
+            root.next(false);
             return;
         }
         if (root.hasUserFile && root.pendingUserText !== "") {
             root.writeUserFile();
             return;
         }
-        root.applying = false;
-        root.refresh();
+        root.next(true);
     }
 
-    FileView {
-        id: systemFile
+    // Los dos archivos en una sola lectura. Con `cat` y no con FileView:
+    // localectl reemplaza /etc/locale.conf por otro archivo (escribe uno
+    // nuevo y lo renombra), y así se lee siempre el de ahora.
+    Process {
+        id: reader
 
-        path: root.systemPath
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            root.system = root.parseConf(systemFile.text());
-            root.loaded = true;
+        command: ["sh", "-c", "printf '#system\\n'; cat \"$1\" 2>/dev/null; "
+                  + "printf '\\n#user\\n'; [ -f \"$2\" ] && { echo '#exists'; cat \"$2\"; }; exit 0",
+                  "sh", root.systemPath, root.userPath]
+        stdout: StdioCollector {
+            id: readerOut
+
+            onStreamFinished: {
+                if (!root.readAgain)
+                    root.parseFiles(readerOut.text);
+            }
         }
-        onLoadFailed: root.loaded = true
-    }
 
-    FileView {
-        id: userFile
-
-        path: root.userPath
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            root.user = root.parseConf(userFile.text());
-            root.hasUserFile = true;
-        }
-        onLoadFailed: {
-            root.user = ({});
-            root.hasUserFile = false;
+        onExited: {
+            if (root.readAgain) {
+                root.readAgain = false;
+                reader.running = true;
+            }
         }
     }
 
@@ -251,10 +288,25 @@ Singleton {
             root.pendingUserText = "";
             if (exitCode !== 0)
                 root.lastError = "No se pudo escribir ~/.config/locale.conf.";
-            root.applying = false;
-            root.refresh();
+            root.next(exitCode === 0);
         }
     }
 
-    Component.onCompleted: lister.running = true
+    // Si en minuto y medio no llegó la contraseña (no hay agente de polkit,
+    // o su ventana quedó escondida), se deja de esperar y se avisa.
+    Timer {
+        running: root.applying
+        interval: 90000
+        onTriggered: {
+            console.warn("[Idioma y región] sin respuesta de polkit:", writer.command.join(" "));
+            writer.running = false;
+            root.queued = null;
+            root.pending = null;
+            root.applying = false;
+            root.lastError = "No apareció la ventana de la contraseña. Revisa que tu agente de polkit "
+                             + "(mate-polkit) esté corriendo y vuelve a intentarlo.";
+        }
+    }
+
+    Component.onCompleted: root.refresh()
 }
