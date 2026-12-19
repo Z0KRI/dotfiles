@@ -57,15 +57,6 @@ FrameWindow {
     // dibujando el que estaba (igual que `drawn` en la isla).
     property string rightShown: ""
 
-    // Lo mismo para el cajón lateral: el menú de Arch ("system") o el de la
-    // app activa ("app"). Sin esto, al cerrarse el de la app se vería el de
-    // Arch mientras el cajón se esconde.
-    property string sideShown: "system"
-
-    function isSide(name): bool {
-        return name === "system" || name === "app";
-    }
-
     function toggle(name): void {
         root.drawer = root.drawer === name ? "" : name;
     }
@@ -120,9 +111,6 @@ FrameWindow {
     // El Centro de control, el calendario y la batería salen del mismo lado
     // que las notificaciones, y la pestaña se disuelve en el panel: uno a la vez.
     onDrawerChanged: {
-        if (root.isSide(root.drawer))
-            root.sideShown = root.drawer;
-
         if (root.isRight(root.drawer)) {
             root.rightShown = root.drawer;
             if (NotificationCenter.isOpenOn(root.screen.name))
@@ -139,13 +127,18 @@ FrameWindow {
 
     onDismissed: root.drawer = ""
 
+    // El menú de la app cuelga de la pestaña izquierda, como los de la
+    // derecha (con el mismo vidrio).
+    leftPanelOpen: root.drawer === "app"
     rightPanelOpen: root.isRight(root.drawer)
 
     // El vidrio del cajón: en vivo con hyprglass, o sobre una foto.
     liveGlass: Glass.live && !Theme.glass.glassPreferPhoto
-    sidePanelOpen: root.isSide(root.drawer)
+    sidePanelOpen: root.drawer === "system"
 
     // Lo que mide cada uno lo dice su contenido.
+    leftPanelWidth: leftLoader.item ? leftLoader.item.implicitWidth : 0
+    leftPanelHeight: leftLoader.item ? leftLoader.item.implicitHeight : 0
     rightPanelWidth: rightLoader.item ? rightLoader.item.implicitWidth : 0
     rightPanelHeight: rightLoader.item ? rightLoader.item.implicitHeight : 0
     sidePanelWidth: sideLoader.item ? sideLoader.item.implicitWidth : 0
@@ -315,6 +308,13 @@ FrameWindow {
     // que dura cerrarse). Hay un marco por monitor; sin esto serían el Centro
     // de control con sus cinco páginas, el calendario y el menú esperando en
     // memoria en cada pantalla, todo el día.
+    leftPanel: Loader {
+        id: leftLoader
+
+        active: root.leftPanelPresent
+        sourceComponent: appMenu
+    }
+
     rightPanel: Loader {
         id: rightLoader
 
@@ -326,7 +326,7 @@ FrameWindow {
         id: sideLoader
 
         active: root.sidePanelPresent
-        sourceComponent: root.sideShown === "app" ? appMenu : systemMenu
+        sourceComponent: systemMenu
     }
 
     // El panel de notificaciones también existe solo mientras se ve.

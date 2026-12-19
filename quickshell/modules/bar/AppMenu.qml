@@ -22,9 +22,10 @@ pragma ComponentBehavior: Bound
 // Las que llevan › abren una página dentro del mismo menú, como el Centro de
 // control; Terminar… y Forzar detención… piden confirmación ahí mismo.
 //
-// Sale del borde izquierdo, como el menú de Arch (BarFrame lo pone en el
-// cajón `sidePanel`). Declara QUÉ hay; lo que hace cada opción y lo que se
-// permite vive en domain/system/AppProcess.
+// Cuelga de la pestaña izquierda, como los menús de la derecha (batería,
+// reloj), con el mismo vidrio: negro arriba y se vuelve vidrio hacia abajo
+// (BarFrame lo pone en el cajón `leftPanel`). Declara QUÉ hay; lo que hace
+// cada opción y lo que se permite vive en domain/system/AppProcess.
 
 import QtQuick
 import qs.core.theme
@@ -54,7 +55,7 @@ FrameDrawer {
     property var picked: []
 
     panelWidth: root.ui.px(280)
-    padding: root.ui.px(10)
+    padding: root.ui.px(12)
 
     // Nace al abrirse (el marco lo crea solo mientras se ve).
     Component.onCompleted: {

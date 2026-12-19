@@ -1,6 +1,7 @@
-// SHADER: el vidrio líquido de un cajón pegado al marco por la derecha:
-// el Centro de control (cuelga de arriba) o el portapapeles (sale de abajo,
-// con `flip`).
+// SHADER: el vidrio líquido de un cajón pegado al marco: el Centro de
+// control (cuelga de arriba a la derecha), el portapapeles (sale de abajo,
+// con `flip`) o el menú de la app (cuelga de arriba a la IZQUIERDA, con
+// `mirror`).
 //
 // Recibe una foto de lo que hay detrás (ya desenfocada un poco) del tamaño
 // de toda la pantalla, y la dibuja dentro del cajón como la vería un vidrio:
@@ -20,6 +21,8 @@
 //
 // Con flip todo se calcula como si el cajón colgara de arriba, con la
 // altura al revés, y al final la dirección del doblez se voltea de vuelta.
+// Con mirror, lo mismo de lado: como si estuviera pegado a la derecha, con
+// el ancho al revés (la orilla libre queda a la derecha).
 //
 // No dibuja ningún filo: la orilla se nota solo por cómo dobla lo de atrás.
 //
@@ -46,6 +49,7 @@ layout(std140, binding = 0) uniform buf {
     float solidUntil;   // hasta qué fracción de la altura es negro
     float edgeAlpha;    // opacidad del negro en la orilla libre
     float flip;         // 0 = cuelga de arriba; 1 = sale de abajo
+    float mirror;       // 0 = pegado a la derecha; 1 = pegado a la izquierda
 };
 
 layout(binding = 1) uniform sampler2D source;
@@ -57,8 +61,8 @@ vec3 backdrop(vec2 px) {
 
 void main() {
     vec2 p = qt_TexCoord0 * boxSize;
-    // El mismo punto, como si el cajón colgara de arriba.
-    vec2 lp = vec2(p.x, mix(p.y, boxSize.y - p.y, flip));
+    // El mismo punto, como si el cajón colgara de arriba a la derecha.
+    vec2 lp = vec2(mix(p.x, boxSize.x - p.x, mirror), mix(p.y, boxSize.y - p.y, flip));
 
     // Distancia a la orilla libre (d) y hacia dónde queda (n, hacia afuera).
     vec2 c = vec2(corner, boxSize.y - corner);
@@ -76,8 +80,10 @@ void main() {
         d = boxSize.y - lp.y;
         n = vec2(0.0, 1.0);
     }
-    // De vuelta a la pantalla: con flip, "abajo" era arriba.
+    // De vuelta a la pantalla: con flip, "abajo" era arriba; con mirror,
+    // "izquierda" era derecha.
     n.y = mix(n.y, -n.y, flip);
+    n.x = mix(n.x, -n.x, mirror);
 
     // Fuera de la esquina redondeada: nada (con 1 px de suavizado).
     float inside = clamp(d + 0.5, 0.0, 1.0);
