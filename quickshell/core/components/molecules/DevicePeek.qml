@@ -25,7 +25,8 @@ Item {
     property string glyph: ""
 
     // Si se da, se dibuja ESTO a la izquierda en vez del glifo de fuente: lo
-    // usan los AirPods, que tienen silueta propia (AirPodsGlyph).
+    // usan los AirPods: su glifo va en un cuadro mayor y alterna con el giro
+    // del iPhone (AirPodsGlyph).
     property Component glyphItem: null
 
     // El lado del cuadro del glifo. Por defecto el de un glifo normal; los

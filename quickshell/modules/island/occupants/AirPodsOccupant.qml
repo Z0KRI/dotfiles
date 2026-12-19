@@ -160,7 +160,7 @@ IslandOccupant {
             anchors.fill: parent
 
             // A la izquierda, los AirPods de verdad. Al conectarse, el giro
-            // del iPhone; si no (un cambio de modo), la silueta quieta. Las
+            // del iPhone; si no (un cambio de modo), su SF Symbol quieto. Los
             // dos se tiñen igual que el resto del aviso.
             glyphSize: root.glyphSize
             glyphItem: Component {
