@@ -2,9 +2,11 @@
 // Reglas:
 //   - Hay uno solo, en la pantalla donde lo abriste. Abrirlo en otra lo
 //     cierra en la primera, como en macOS.
-//   - Es una barra lateral, no un menú: las ventanas se apartan para dejarle
-//     sitio (lo resuelve el módulo con la zona reservada) y no se cierra con
-//     un clic afuera, solo con su botón (o por IPC).
+//   - Sale del borde derecho, de arriba abajo, y se abre ENCIMA de las
+//     ventanas: no les quita espacio. No se cierra con un clic afuera, solo
+//     con su botón (o por IPC).
+//   - Agrupa por app, como macOS: cada app es una pila y al tocarla se
+//     despliega (lo lleva el panel, ver modules/bar/NotificationPanel).
 //   - El punto azul del botón: llegó algo nuevo desde la última vez que
 //     abriste el panel. Lo que se reemite al recargar `qs` no cuenta: esas ya
 //     las habías visto.

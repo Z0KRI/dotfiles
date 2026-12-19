@@ -2,8 +2,12 @@
 // engorda (FrameWindow, hueco `notificationPanel`).
 //
 //   arriba    "Notificaciones" y "Borrar todo"
-//   en medio  el historial, de la más nueva a la más vieja
+//   en medio  el historial agrupado por app, como en macOS: una pila por
+//             app, la de la notificación más nueva arriba. Tocar una pila la
+//             despliega (ver NotificationGroup)
 //   abajo     No molestar
+//
+// Se abre ENCIMA de las ventanas: no les quita espacio.
 //
 // Mide lo que le da el marco: todo el alto debajo de la pestaña y el ancho
 // del panel (Theme.frame.notificationsWidth). El aire de los lados lo pone él.
@@ -16,9 +20,10 @@
 // una respuesta y llega otra notificación, perderías el texto y el foco.
 //
 // ScriptModel compara la lista nueva con la anterior y solo agrega o quita lo
-// que cambió. Por eso el modelo son los ids (texto: dos ids iguales son la
-// misma tarjeta) y cada tarjeta busca su entrada en `byId`, que sí se
-// recalcula: si la app cambia el texto, la tarjeta se entera sin recrearse.
+// que cambió. Por eso el modelo son las CLAVES de los grupos (texto: dos
+// claves iguales son la misma pila) y cada pila busca sus entradas en
+// `groupOf`, que sí se recalcula. Dentro de la pila pasa lo mismo con los
+// ids de cada notificación.
 
 import QtQuick
 import Quickshell
@@ -39,15 +44,61 @@ Item {
 
     readonly property int inset: root.ui.frame.inset
 
-    readonly property var byId: {
+    // ── los grupos ──
+    //
+    // Uno por app; las del iPhone, aparte de las de la misma app en la
+    // computadora ("WhatsApp" y "WhatsApp · iPhone" son dos pilas). El
+    // historial ya viene de la más nueva a la más vieja, así que el orden de
+    // aparición es el bueno: la pila con lo último que llegó, arriba.
+    function groupKey(entry): string {
+        return String(entry.appName || "") + (entry.fromPhone ? "\u0001iphone" : "");
+    }
+
+    function groupLabel(entry): string {
+        const app = String(entry.appName || "");
+        return entry.fromPhone && app !== "iPhone" ? app + " · iPhone" : app;
+    }
+
+    readonly property var groupOf: {
         const map = {};
         const list = Notifications.history;
         for (let i = 0; i < list.length; ++i) {
             const entry = list[i];
-            if (entry && entry.source)
-                map[String(entry.source.id)] = entry;
+            if (!entry || !entry.source)
+                continue;
+            const key = root.groupKey(entry);
+            if (!map[key])
+                map[key] = { key: key, label: root.groupLabel(entry), entries: [] };
+            map[key].entries.push(entry);
         }
         return map;
+    }
+
+    readonly property var groupKeys: {
+        const keys = [];
+        const seen = {};
+        const list = Notifications.history;
+        for (let i = 0; i < list.length; ++i) {
+            const entry = list[i];
+            if (!entry || !entry.source)
+                continue;
+            const key = root.groupKey(entry);
+            if (!seen[key]) {
+                seen[key] = true;
+                keys.push(key);
+            }
+        }
+        return keys;
+    }
+
+    // Qué pilas están desplegadas, por clave. Se reemplaza el objeto entero
+    // para que QML se entere del cambio.
+    property var expanded: ({})
+
+    function toggleGroup(key): void {
+        const next = Object.assign({}, root.expanded);
+        next[key] = !next[key];
+        root.expanded = next;
     }
 
     // "ahora", "hace 5 min", "hace 2 h", "ayer"… Las que se reemitieron al
@@ -125,28 +176,35 @@ Item {
             width: list.width
             spacing: root.ui.px(8)
 
-            // Entrar con un desvanecido corto, y las demás se recorren.
+            // Entrar con un desvanecido corto.
+            //
+            // Sin transición de `move`: una pila que se despliega cambia de
+            // alto en cada fotograma (ver NotificationGroup), y una transición
+            // de la columna empezaría de nuevo en cada uno, a tirones. Las de
+            // abajo siguen a la pila directamente, con su misma curva.
             add: Transition {
                 NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
-            }
-            move: Transition {
-                NumberAnimation { properties: "y"; duration: 220; easing.type: Easing.OutCubic }
             }
 
             Repeater {
                 model: ScriptModel {
-                    values: Notifications.history.map(entry => String(entry.source.id))
+                    values: root.groupKeys
                 }
 
-                delegate: NotificationCard {
-                    id: card
+                delegate: NotificationGroup {
+                    id: group
 
                     required property var modelData
 
-                    width: cards.width
-                    entry: root.byId[card.modelData] ?? null
-                    when: root.ago(card.entry ? card.entry.arrived : 0, Clock.now.getTime())
+                    readonly property var info: root.groupOf[group.modelData] ?? null
 
+                    width: cards.width
+                    entries: group.info ? group.info.entries : []
+                    label: group.info ? group.info.label : ""
+                    expanded: !!root.expanded[group.modelData]
+                    ago: entry => root.ago(entry ? entry.arrived : 0, Clock.now.getTime())
+
+                    onToggleRequested: root.toggleGroup(group.modelData)
                     onOpened: root.opened()
                 }
             }

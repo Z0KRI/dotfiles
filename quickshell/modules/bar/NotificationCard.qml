@@ -33,6 +33,12 @@ Rectangle {
 
     signal opened()
 
+    // Cuántas más hay DEBAJO de esta en su pila (la pila cerrada de una app).
+    // Con más de 0, la tarjeta dice "N notificaciones más" y tocarla
+    // despliega la pila en vez de abrir la notificación.
+    property int moreCount: 0
+    signal expandRequested()
+
     readonly property bool hasEntry: root.entry !== null
 
     // El círculo del símbolo: verde para Mensajes y rojo para las llamadas,
@@ -108,7 +114,9 @@ Rectangle {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-            if (Notifications.openEntry(root.entry))
+            if (root.moreCount > 0)
+                root.expandRequested();
+            else if (Notifications.openEntry(root.entry))
                 root.opened();
         }
     }
@@ -216,6 +224,17 @@ Rectangle {
                 wrapMode: Text.Wrap
                 maximumLineCount: 4
                 elide: Text.ElideRight
+            }
+
+            // En la pila cerrada: cuántas más esconde.
+            Label {
+                width: parent.width
+                visible: root.moreCount > 0
+                topPadding: root.ui.px(2)
+                text: root.moreCount === 1 ? "1 notificación más"
+                                           : root.moreCount + " notificaciones más"
+                color: Theme.glass.contentMuted
+                font.pixelSize: root.ui.text(12)
             }
         }
 
