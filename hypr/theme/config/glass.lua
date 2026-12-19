@@ -78,7 +78,8 @@ hg.preset("z0", {
 
 -- El marco. Es una sola capa: la franja, las pestañas y los cajones. Todo
 -- es negro opaco salvo los cajones de las pestañas, que se aclaran hacia
--- abajo; el vidrio queda debajo y solo se ve ahí. `contour` sigue la forma
+-- abajo, y el del menú de Arch, que se aclara hacia la derecha; el vidrio
+-- queda debajo y solo se ve ahí. `contour` sigue la forma
 -- del cajón; el umbral deja fuera el hueco transparente del marco.
 hg.layer("z0-frame", {
     preset = "z0",
@@ -91,6 +92,23 @@ hg.layer("z0-frame", {
 -- y mismo umbral; la capa cubre toda la pantalla, pero es transparente
 -- fuera del cajón y el umbral la deja fuera.
 hg.layer("z0-clipboard", {
+    preset = "z0",
+    mask_mode = "contour",
+    mask_threshold = 0.02,
+})
+
+-- Spotlight: lo mismo que el portapapeles, al centro del borde de abajo.
+hg.layer("z0-launcher", {
+    preset = "z0",
+    mask_mode = "contour",
+    mask_threshold = 0.02,
+})
+
+-- La isla. Plegada es negra opaca (el vidrio queda debajo y no se ve);
+-- solo desplegada se aclara hacia abajo y deja ver el vidrio. La ventana
+-- mide lo justo para la isla desplegada y es transparente alrededor: el
+-- umbral deja eso fuera.
+hg.layer("z0-island", {
     preset = "z0",
     mask_mode = "contour",
     mask_threshold = 0.02,

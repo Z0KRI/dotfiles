@@ -277,6 +277,11 @@ Scope {
 
                 // Cuelga del marco de su pantalla; sin marco, del borde.
                 topInset: BarVisibility.framed(window.modelData) ? window.ui.frame.thickness : 0
+
+                // Desplegada lleva vidrio: en vivo con hyprglass; si no,
+                // sobre una foto de esta pantalla.
+                liveGlass: Glass.live && !Theme.glass.glassPreferPhoto
+                captureScreen: window.modelData
             }
         }
     }

@@ -25,9 +25,21 @@
 //
 // Y cada una tiene su propia zona de ratón. Sin eso, pasar por la pastilla de
 // la derecha desplegaría la tarjeta de la izquierda.
+//
+// ── el vidrio ─────────────────────────────────────────────────────
+//
+// Solo DESPLEGADA, la isla lleva el liquid glass de los cajones: negro
+// pegado al marco arriba y vidrio hacia la orilla de abajo. Plegada (el
+// notch, los avisos de una línea) sigue siendo negra pareja, como el marco
+// del que cuelga. El paso de una a otra va con la misma animación del
+// estirón (`glassProgress`). Dos formas de poner el vidrio, como en todos
+// lados: con hyprglass lo dibuja el compositor debajo (aquí solo se aclara
+// el negro); sin él, una foto de la pantalla tomada al desplegarse.
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Shapes
+import Quickshell.Wayland
 import qs.core.theme
 import qs.core.components.atoms
 import qs.domain.island
@@ -83,6 +95,82 @@ Item {
     // termina la franja de arriba, y su cuerpo llega a la misma altura que
     // las pestañas. En pantalla completa, sin marco, es 0: cuelga del borde.
     property real topInset: 0
+
+    // ── el vidrio (ver arriba) ────────────────────────────────────
+    //
+    // `liveGlass`: el compositor pone el vidrio. Si no, `captureScreen` es
+    // la pantalla de la que se toma la foto.
+    property bool liveGlass: false
+    property var captureScreen: null
+
+    // De 0 (negra pareja) a 1 (vidrio). Sigue al estirón: se aclara
+    // mientras se despliega y se vuelve a cerrar en negro al plegarse.
+    readonly property real glassTarget: (root.expanded && root.shown) ? 1 : 0
+    property real glassProgress: root.glassTarget
+
+    Behavior on glassProgress {
+        NumberAnimation {
+            duration: root.glassTarget > 0 ? Theme.island.openDuration
+                                            : Theme.island.closeDuration
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    // Cuánto negro queda en la orilla de abajo, ahora mismo.
+    readonly property real glassEdge: 1 - root.glassProgress
+                                          * (1 - (root.liveGlass ? Theme.glass.glassLiveEdgeAlpha
+                                                                 : Theme.glass.glassEdgeAlpha))
+
+    // La foto, solo sin hyprglass y solo mientras hay vidrio que ver. Se
+    // crea al empezar a desplegarse (todavía plegada: la foto no la trae
+    // abierta) y se suelta al volver a ser negra.
+    Loader {
+        id: backdropLoader
+
+        active: !root.liveGlass && root.captureScreen !== null
+                && (root.glassTarget > 0 || root.glassProgress > 0.001)
+
+        sourceComponent: Item {
+            property alias shot: backdropShot
+            property alias texture: backdropTexture
+
+            // Del tamaño de la pantalla entera, aunque la ventana de la isla
+            // sea chica: se usa solo como textura, no se ve.
+            width: root.captureScreen ? root.captureScreen.width : 0
+            height: root.captureScreen ? root.captureScreen.height : 0
+
+            ScreencopyView {
+                id: backdropShot
+
+                anchors.fill: parent
+                visible: false
+                captureSource: root.captureScreen
+                live: false
+
+                Component.onCompleted: backdropShot.captureFrame()
+            }
+
+            MultiEffect {
+                id: backdropBlur
+
+                anchors.fill: parent
+                source: backdropShot
+                blurEnabled: true
+                blur: Theme.glass.glassBlur
+                blurMax: Theme.glass.glassBlurMax
+                saturation: 0
+            }
+
+            ShaderEffectSource {
+                id: backdropTexture
+
+                sourceItem: backdropBlur
+                hideSource: true
+                width: 0
+                height: 0
+            }
+        }
+    }
 
     // ── cuánto ocupa el acompañante ───────────────────────────────
     //
@@ -439,6 +527,9 @@ Item {
 
                 fill: Theme.island.bg
 
+                // Desplegada, el negro se aclara hacia abajo (el vidrio).
+                edgeAlpha: root.glassEdge
+
                 topRadius: root.expanded ? root.ui.island.openTopRadius
                                          : root.ui.island.closedTopRadius
                 // Plegada, el ocupante puede pedir el suyo (el aviso de
@@ -506,6 +597,30 @@ Item {
                                                 : Theme.island.closeDuration
                         easing.type: Easing.OutCubic
                     }
+                }
+
+                // El vidrio con foto (sin hyprglass): el cuerpo sin las alas,
+                // encima del negro y debajo del contenido. Libre a los dos
+                // lados y abajo, con las esquinas de abajo de la silueta.
+                LiquidGlass {
+                    x: lead.contentX
+                    y: 0
+                    width: lead.contentWidth
+                    height: lead.height
+
+                    visible: backdropLoader.item !== null && backdropLoader.item.shot.hasContent
+                             && root.glassProgress > 0.001 && width > 1 && height > 1
+                    opacity: root.glassProgress
+
+                    bothSides: true
+                    backdrop: backdropLoader.item ? backdropLoader.item.texture : null
+                    // Dónde cae en la pantalla: la ventana está pegada arriba
+                    // y empieza en `originX`.
+                    screenOrigin: Qt.point(root.originX + hitArea.x + lead.x + lead.contentX,
+                                           hitArea.y + lead.y)
+                    screenSize: root.captureScreen ? Qt.size(root.captureScreen.width, root.captureScreen.height)
+                                                   : Qt.size(1, 1)
+                    cornerRadius: lead.bottomRadius
                 }
 
                 // El hueco sin las alas. Recortado, para que una vista que

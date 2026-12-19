@@ -1,6 +1,10 @@
 // La feature de Spotlight: un cajón que sale del borde de abajo del marco, al
 // centro, en el monitor enfocado. Su contenido existe solo mientras se ve.
 //
+// Lleva el liquid glass del portapapeles: negro pegado al marco abajo y
+// vidrio hacia arriba (ver DrawerWindow). En vivo si hyprglass está
+// cargado; si no, sobre una foto del monitor.
+//
 // Por IPC, para los atajos de Hyprland:
 //   qs ipc call launcher open|close|toggle   la búsqueda general
 //   qs ipc call launcher mode apps           abrir directo en un modo
@@ -62,6 +66,20 @@ Scope {
         bottomInset: BarVisibility.focusedFramed ? drawer.ui.frame.thickness : 0
 
         onDismissed: LauncherControl.close()
+
+        glass: true
+        liveGlass: Glass.live && !Theme.glass.glassPreferPhoto
+
+        // El monitor enfocado, para la foto del vidrio (la ventana no tiene
+        // `screen` puesto: la abre el compositor donde está el foco).
+        captureScreen: {
+            const screens = Quickshell.screens;
+            for (let i = 0; i < screens.length; ++i) {
+                if (screens[i].name === BarVisibility.focusedScreenName)
+                    return screens[i];
+            }
+            return screens.length > 0 ? screens[0] : null;
+        }
 
         Loader {
             id: panel
