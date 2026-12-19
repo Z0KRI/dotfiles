@@ -10,8 +10,9 @@
 #   ./install.sh --blueferry   además instala o actualiza BlueFerry (iPhone)
 #   ./install.sh --calls       además prepara las llamadas del iPhone (oFono)
 #   ./install.sh --airpods     además LibrePods (AirPods); te pregunta por el modo Apple
+#   ./install.sh --taildrop    además Tailscale y Taildrop (tu AirDrop): recibir y enviar archivos
 #
-# Las opciones se combinan: ./install.sh --blueferry --airpods
+# Las opciones se combinan: ./install.sh --blueferry --airpods --taildrop
 #
 # Cada paquete está aquí porque un archivo concreto lo usa; el comentario dice
 # cuál. Si quitas algo de la config, quita su paquete; si agregas, agrégalo.
@@ -42,7 +43,7 @@ PACKAGES=(
     hyprland                      # hypr/hyprland.lua (config Lua, 0.56+)
     xdg-desktop-portal-hyprland   # capturas y compartir pantalla en las apps
     xdg-desktop-portal-gtk        # el portal de "Settings": las apps leen modo claro/oscuro
-    mate-polkit                   # hyprland.lua (autostart): Nautilus monta discos
+    mate-polkit                   # respaldo: la ventana de la contraseña es la shell (modules/polkit)
     xdg-user-dirs                 # xdg-user-dir PICTURES (capturas en Imágenes/Capturas)
 
     # La shell
@@ -59,6 +60,19 @@ PACKAGES=(
     gsettings-desktop-schemas     # el esquema org.gnome.desktop.interface que usa gsettings
     pciutils                      # lspci: la gráfica en "Acerca de" (SystemInfoRepository)
 
+    # Liquid glass EN VIVO (hypr/theme/config/glass.lua): el plugin hyprglass.
+    # hyprpm ya no viene con hyprland, y compila el plugin contra tu versión
+    # con estas herramientas. Sin él, la shell usa el vidrio con foto (no se
+    # mueve). El plugin en sí lo pone install_hyprglass.
+    hyprpm                        # hyprpm add/enable/reload (autostart en hyprland.lua)
+    base-devel                    # make, gcc: compilar el plugin
+    git                           # hyprpm clona el plugin y los headers de Hyprland
+    cmake                         # los headers de Hyprland (hyprpm update)
+    meson                         # los headers de Hyprland (hyprpm update)
+    cpio                          # hyprpm update
+    glaze                         # headers de Hyprland: los incluye el plugin
+    hyprland-protocols            # headers de Hyprland: los incluye el plugin
+
     # Servicios que la shell lee directo (sin comandos de por medio)
     pipewire                      # Quickshell.Services.Pipewire (volumen, micrófono)
     pipewire-pulse                # apps que hablan PulseAudio, y pavucontrol
@@ -69,11 +83,12 @@ PACKAGES=(
     python-gobject                # el agente que enseña el código al emparejar (data/bluetooth/pair-agent.py)
     upower                        # batería del teclado y del mouse Bluetooth (UPowerRepository)
     polkit                        # pkexec: Ajustes › Teclado cambia las opciones de hid_apple
+    power-profiles-daemon         # powerprofilesctl: Ajustes › Batería › Modo de bajo consumo
 
     # Apps de programs.lua
     nautilus                      # fileManager
 
-    # Fuentes de Theme.qml (la de íconos, lucide, va en fonts/)
+    # Fuentes de Theme.qml (la de íconos, SF Symbols, va en fonts/)
     adwaita-fonts                 # Theme.font.ui = "Adwaita Sans"
     ttf-jetbrains-mono-nerd       # Theme.font.mono / iconNerd
     fontconfig                    # fc-cache
@@ -91,6 +106,18 @@ AUR_PACKAGES=(
     warp-terminal                 # programs.lua: terminal
 )
 
+# power-profiles-daemon, TLP y auto-cpufreq manejan lo mismo y se pelean (TLP
+# hasta pide desinstalarlo). Si ya usas uno de los otros, se respeta: no se
+# instala, y en Ajustes › Batería el modo de bajo consumo dice qué falta.
+if pacman -Q tlp >/dev/null 2>&1 || pacman -Q auto-cpufreq >/dev/null 2>&1; then
+    kept=()
+    for package in "${PACKAGES[@]}"; do
+        [[ "$package" == power-profiles-daemon ]] || kept+=("$package")
+    done
+    PACKAGES=("${kept[@]}")
+    unset kept package
+fi
+
 # Para compilar BlueFerry (--blueferry).
 BLUEFERRY_BUILD=(base-devel git python)
 
@@ -106,6 +133,19 @@ AIRPODS_AUR=librepods-rust-git
 BT_CONF=/etc/bluetooth/main.conf
 APPLE_DEVICE_ID="bluetooth:004C:0000:0000"
 APPLE_MARK="# dotfiles: modo Apple para los AirPods (./install.sh --airpods)"
+
+# El plugin del vidrio en vivo y la rama de respaldo, para cuando hyprpm no
+# reconoce tu versión de Hyprland (la de main va por delante).
+HYPRGLASS_URL=https://github.com/hyprnux/hyprglass
+HYPRGLASS_FALLBACK=origin/hyprland-0.56
+
+# Taildrop (--taildrop): mandar archivos entre tus dispositivos de Tailscale.
+# `script` (util-linux) y `journalctl` (systemd) también se usan, pero vienen
+# en la base de Arch.
+TAILDROP_PACKAGES=(
+    tailscale                     # tailscaled + la CLI (data/taildrop/TaildropRepository.qml, systemd/taildrop.service)
+    python-nautilus               # clic derecho › Enviar con Tailscale (nautilus/taildrop.py)
+)
 
 
 # ── Utilidades ────────────────────────────────────────────────────────
@@ -154,6 +194,94 @@ aur_helper() {
 # ruta contiene "/", así que con un índice cualquiera encuentra algo.
 plocate_ready() {
     command -v plocate >/dev/null && plocate -l 1 -- / >/dev/null 2>&1
+}
+
+# La versión x.y.z del comando `tailscale` y la de tailscaled. Distintas =
+# pacman actualizó Tailscale y el demonio sigue corriendo el binario viejo
+# (la CLI lo avisa: 'client version "…" != tailscaled server version "…"').
+tailscale_stale() {
+    local client daemon
+    client="$(tailscale version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)"
+    daemon="$(tailscale version --daemon 2>/dev/null | sed -n 's/^Daemon: //p' \
+              | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)"
+    [[ -n "$client" && -n "$daemon" && "$client" != "$daemon" ]]
+}
+
+# A quién deja tailscaled operarlo sin sudo (vacío = solo a root). Taildrop
+# lo necesita: recibir y mandar son operaciones de "escritura".
+tailscale_operator() {
+    tailscale debug prefs 2>/dev/null \
+        | sed -n 's/.*"OperatorUser": *"\([^"]*\)".*/\1/p' | head -n1 || true
+}
+
+# Running, NeedsLogin, Stopped…
+tailscale_state() {
+    tailscale status --json 2>/dev/null \
+        | sed -n 's/.*"BackendState": *"\([^"]*\)".*/\1/p' | head -n1 || true
+}
+
+# Justo después de (re)arrancar tailscaled, pasa unos segundos en NoState o
+# Starting antes de volver a Running. Se espera hasta 15 s a que se asiente,
+# para no decir "no está conectado" por haberle preguntado demasiado pronto.
+tailscale_settle() {
+    local i state
+    for i in $(seq 15); do
+        state="$(tailscale_state)"
+        case "$state" in
+            ""|NoState|Starting) sleep 1 ;;
+            *) break ;;
+        esac
+    done
+}
+
+# ¿Está tailscaled corriendo y con su socket abierto? Se le dan hasta 15 s:
+# justo después de arrancar, el servicio ya está "activo" pero el socket
+# todavía no existe, y cualquier `tailscale …` falla con "no such file".
+tailscale_daemon_up() {
+    local i
+    for i in $(seq 15); do
+        if systemctl is-active --quiet tailscaled.service \
+            && [[ -S /run/tailscale/tailscaled.sock ]]; then
+            return 0
+        fi
+        sleep 1
+    done
+    return 1
+}
+
+# El kernel que corre ya no tiene sus módulos en disco: pacman actualizó el
+# kernel (con el -Syu de este mismo script, por ejemplo) y falta reiniciar.
+# Mientras tanto no se puede cargar ningún módulo nuevo, como `tun`, que es
+# la interfaz de red que crea tailscaled.
+kernel_needs_reboot() {
+    [[ ! -d "/usr/lib/modules/$(uname -r)" ]]
+}
+
+# Por qué no arrancó tailscaled, en palabras.
+tailscale_daemon_why() {
+    if kernel_needs_reboot; then
+        warn "se actualizó el kernel y el que corre ($(uname -r)) ya no tiene sus módulos:"
+        warn "tailscaled no puede crear su interfaz de red (tun). Reinicia y vuelve a correr:"
+        warn "    ./install.sh --taildrop"
+        return
+    fi
+    warn "tailscaled no arrancó. Lo último que dijo:"
+    sudo journalctl -u tailscaled.service -b -n 15 --no-pager -o cat 2>/dev/null \
+        | sed 's/^/       /' || true
+    warn "cuando lo arregles, vuelve a correr: ./install.sh --taildrop"
+}
+
+# El estado en palabras, con lo que hay que hacer. Vacío = conectado.
+tailscale_state_problem() {
+    case "$1" in
+        Running) ;;
+        NeedsLogin|NeedsMachineAuth)
+            echo "Tailscale espera que inicies sesión ($1): tailscale up   (te da un enlace)" ;;
+        Stopped) echo "Tailscale está apagado (Stopped): tailscale up" ;;
+        NoState|Starting) echo "Tailscale sigue conectando ($1); revisa en unos segundos: tailscale status" ;;
+        "") echo "tailscaled no contestó; revisa: tailscale status" ;;
+        *) echo "Tailscale no está conectado ($1): tailscale status" ;;
+    esac
 }
 
 # "0.56.2" >= "0.56"
@@ -256,11 +384,31 @@ install_links() {
         link "$desktop" "$DATA/applications/$(basename "$desktop")"
     done
 
-    say "Fuente de íconos (Lucide)"
+    # Taildrop: el servicio que recibe (de usuario) y la opción de Nautilus.
+    # Se enlazan siempre —no estorban—; los enciende ./install.sh --taildrop.
+    link "$DOTFILES/systemd/taildrop.service" "$CONFIG/systemd/user/taildrop.service"
+    link "$DOTFILES/nautilus/taildrop.py"     "$DATA/nautilus-python/extensions/taildrop.py"
+
+    # Audio. PipeWire es todo nuestro: la carpeta completa (quantum fijo).
+    # WirePlumber no: BlueFerry deja sus fragmentos (51-bluez-ofono.conf,
+    # 99-blueferry-keep-phone-audio.conf) en la misma carpeta, así que ahí se
+    # enlaza archivo por archivo y la carpeta sigue siendo real. Se aplican
+    # al reiniciar el audio (o la sesión), no al enlazarlos.
+    link "$DOTFILES/pipewire" "$CONFIG/pipewire"
+    local wp_conf
+    for wp_conf in "$DOTFILES"/wireplumber/wireplumber.conf.d/*.conf; do
+        link "$wp_conf" "$CONFIG/wireplumber/wireplumber.conf.d/$(basename "$wp_conf")"
+    done
+    systemctl --user daemon-reload 2>/dev/null || true
+
+    say "Fuente de íconos (SF Symbols)"
     local font
     for font in "$DOTFILES"/fonts/*.ttf; do
         link "$font" "$DATA/fonts/dotfiles/$(basename "$font")"
     done
+    # Una fuente que ya no está en fonts/ (lucide, antes de SF) deja su enlace
+    # roto: se quita para que fontconfig no la siga buscando.
+    find "$DATA/fonts/dotfiles" -maxdepth 1 -xtype l -delete 2>/dev/null || true
     if command -v fc-cache >/dev/null; then
         fc-cache -f "$DATA/fonts" >/dev/null && ok "caché de fuentes al día"
     else
@@ -290,6 +438,28 @@ enable_services() {
         fi
     done
 
+    # El modo de bajo consumo de Ajustes › Batería. Solo si está instalado:
+    # con TLP o auto-cpufreq no se instala (ver PACKAGES).
+    if systemctl list-unit-files power-profiles-daemon.service >/dev/null 2>&1 \
+            && pacman -Q power-profiles-daemon >/dev/null 2>&1; then
+        if systemctl is-enabled --quiet power-profiles-daemon.service 2>/dev/null; then
+            ok "power-profiles-daemon.service"
+        else
+            sudo systemctl enable --now power-profiles-daemon.service && ok "power-profiles-daemon.service habilitado"
+        fi
+    fi
+
+    # Ajustes › Fecha y hora: la zona horaria automática la cambia sin
+    # pedirte contraseña (solo la zona; la hora sí la pide).
+    local rule=/etc/polkit-1/rules.d/49-dotfiles-timezone.rules
+    # (rules.d es solo de root: hasta para compararla hace falta sudo.)
+    if sudo cmp -s "$DOTFILES/polkit/49-dotfiles-timezone.rules" "$rule"; then
+        ok "regla de polkit: zona horaria"
+    else
+        sudo install -Dm644 "$DOTFILES/polkit/49-dotfiles-timezone.rules" "$rule" \
+            && ok "regla de polkit: zona horaria sin contraseña"
+    fi
+
     # El timer corre una vez al día: la primera vez no hay índice todavía y
     # Spotlight no encontraría nada hasta mañana. Se arma ya (tarda unos
     # segundos; recorre el disco una sola vez).
@@ -305,6 +475,57 @@ enable_services() {
             systemctl --user enable --now "$unit" && ok "$unit (usuario) habilitado"
         fi
     done
+}
+
+# ¿Hyprland (el que está abierto) tiene cargado hyprglass?
+hyprglass_loaded() {
+    hyprctl plugin list 2>/dev/null | grep -qi hyprglass
+}
+
+# ¿hyprpm ya conoce el plugin (aunque no esté cargado)?
+hyprglass_added() {
+    hyprpm list 2>/dev/null | grep -qi hyprglass
+}
+
+# Instala, compila y carga hyprglass. Es por usuario y contra la versión de
+# Hyprland que está ABIERTA (hyprpm update le pregunta a ella), así que solo
+# se puede desde dentro de Hyprland. hyprpm pide sudo él solo cuando lo
+# necesita. Tras actualizar Hyprland con pacman hay que recompilar
+# (hyprpm update): la revisión de abajo avisa.
+install_hyprglass() {
+    say "Liquid glass en vivo (hyprglass)"
+
+    if ! command -v hyprpm >/dev/null; then
+        warn "no está hyprpm (va en los paquetes de arriba): sin vidrio en vivo"
+        return
+    fi
+    if [[ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+        warn "esto se hace desde Hyprland: entra a tu sesión y corre ./install.sh otra vez"
+        return
+    fi
+    if hyprglass_loaded; then
+        ok "cargado"
+        return
+    fi
+
+    # Los headers de TU Hyprland. Sin esto el plugin no compila (y es lo que
+    # hay que repetir cada vez que pacman actualiza Hyprland).
+    hyprpm update || { warn "hyprpm update falló: revisa el error de arriba"; return; }
+
+    if ! hyprglass_added; then
+        if ! hyprpm add "$HYPRGLASS_URL"; then
+            warn "no compiló con su rama principal; probando $HYPRGLASS_FALLBACK"
+            hyprpm add "$HYPRGLASS_URL" "$HYPRGLASS_FALLBACK" \
+                || { warn "hyprglass no compiló: revisa el error de arriba"; return; }
+        fi
+    fi
+
+    hyprpm enable hyprglass || true
+    if hyprpm reload -n && hyprctl reload >/dev/null; then
+        ok "hyprglass cargado: el vidrio de la shell ya va en vivo"
+    else
+        warn "hyprglass no cargó: hyprpm reload -n te dice por qué"
+    fi
 }
 
 install_blueferry() {
@@ -372,6 +593,87 @@ install_airpods() {
     fi
 
     apple_mode
+}
+
+install_taildrop() {
+    say "Taildrop (Tailscale)"
+
+    local missing
+    mapfile -t missing < <(missing_packages "${TAILDROP_PACKAGES[@]}")
+    if (( ${#missing[@]} )); then
+        pacman_install "${missing[@]}"
+    else
+        ok "tailscale y python-nautilus"
+    fi
+
+    # El servicio de usuario se deja listo pase lo que pase: si tailscaled
+    # todavía no anda (falta reiniciar, falta iniciar sesión), `file get
+    # --loop` reintenta solo y empieza a recibir en cuanto pueda.
+    taildrop_user_service
+
+    # Habilitado no es lo mismo que corriendo: `enable --now` puede salir
+    # bien y el demonio caerse un segundo después. Se arranca si hace falta
+    # y se ESPERA a que abra su socket antes de pedirle nada.
+    if ! systemctl is-enabled --quiet tailscaled.service 2>/dev/null; then
+        sudo systemctl enable --now tailscaled.service || true
+    elif ! systemctl is-active --quiet tailscaled.service; then
+        sudo systemctl restart tailscaled.service || true
+    elif tailscale_stale; then
+        # Tras actualizar Tailscale, el demonio sigue con el binario viejo
+        # hasta que se reinicia.
+        sudo systemctl restart tailscaled.service || true
+        ok "tailscaled reiniciado: tenía la versión vieja"
+    fi
+
+    if tailscale_daemon_up; then
+        ok "tailscaled corriendo"
+    else
+        tailscale_daemon_why
+        return 0
+    fi
+
+    # Sin esto, recibir y mandar piden sudo, y el servicio de usuario no puede.
+    if [[ "$(tailscale_operator)" == "$USER" ]]; then
+        ok "operador de Tailscale: $USER"
+    elif sudo tailscale set --operator="$USER"; then
+        ok "operador de Tailscale: $USER (Taildrop sin sudo)"
+    else
+        warn "no se pudo poner el operador; a mano: sudo tailscale set --operator=$USER"
+    fi
+
+    tailscale_settle
+    local state
+    state="$(tailscale_state)"
+
+    # Equipo nuevo: se entra a la tailnet aquí mismo. `tailscale up` imprime
+    # un enlace, lo abres en el navegador y espera hasta que inicies sesión.
+    # Solo si hay alguien en la terminal para hacerlo.
+    if [[ "$state" == NeedsLogin && -t 0 ]]; then
+        ok "Abre el enlace que sigue para meter este equipo a tu tailnet (Ctrl+C para salir y hacerlo después con: tailscale up):"
+        if tailscale up; then
+            tailscale_settle
+            state="$(tailscale_state)"
+        fi
+    fi
+
+    local problem
+    problem="$(tailscale_state_problem "$state")"
+    if [[ -z "$problem" ]]; then
+        ok "conectado a tu tailnet"
+    else
+        warn "$problem"
+    fi
+
+    ok "Para que salga en el clic derecho, cierra Nautilus del todo: nautilus -q"
+}
+
+taildrop_user_service() {
+    systemctl --user daemon-reload
+    if systemctl --user is-enabled --quiet taildrop.service 2>/dev/null; then
+        systemctl --user restart taildrop.service && ok "taildrop.service (reiniciado)"
+    else
+        systemctl --user enable --now taildrop.service && ok "taildrop.service habilitado: recibes en Descargas"
+    fi
 }
 
 # ¿Ya está el DeviceID de Apple, activo (sin comentar)?
@@ -519,8 +821,23 @@ check() {
         problems=$((problems + 1))
     fi
 
+    # El vidrio en vivo. Solo se puede preguntar desde Hyprland.
+    if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+        if hyprglass_loaded; then
+            ok "liquid glass en vivo (hyprglass)"
+        elif command -v hyprpm >/dev/null && hyprglass_added; then
+            # Lo más común: pacman actualizó Hyprland y el plugin quedó
+            # compilado para la versión anterior.
+            warn "hyprglass está instalado pero no cargó: hyprpm update && hyprpm reload -n"
+            problems=$((problems + 1))
+        else
+            warn "sin hyprglass: el vidrio es una foto que no se mueve (./install.sh)"
+            problems=$((problems + 1))
+        fi
+    fi
+
     local target name
-    for target in hypr quickshell; do
+    for target in hypr quickshell pipewire; do
         if [[ "$(readlink -f "$CONFIG/$target" 2>/dev/null)" == "$(readlink -f "$DOTFILES/$target")" ]]; then
             ok "$CONFIG/$target → dotfiles"
         else
@@ -528,12 +845,23 @@ check() {
         fi
     done
 
+    # WirePlumber va archivo por archivo (la carpeta la comparte BlueFerry).
+    local wp_conf wp_dest
+    for wp_conf in "$DOTFILES"/wireplumber/wireplumber.conf.d/*.conf; do
+        wp_dest="$CONFIG/wireplumber/wireplumber.conf.d/$(basename "$wp_conf")"
+        if [[ "$(readlink -f "$wp_dest" 2>/dev/null)" == "$(readlink -f "$wp_conf")" ]]; then
+            ok "$wp_dest → dotfiles"
+        else
+            warn "$wp_dest no apunta a $wp_conf (./install.sh --links)"; problems=$((problems + 1))
+        fi
+    done
+
     # `fc-list -q` y no `fc-list | grep -q`: con pipefail, grep cierra el tubo
     # al encontrarla, fc-list muere por SIGPIPE y la revisión decía que no está.
-    if fc-list -q lucide 2>/dev/null; then
-        ok "fuente lucide"
+    if fc-list -q SFShellSymbols 2>/dev/null; then
+        ok "fuente de íconos (SFShellSymbols)"
     else
-        warn "la fuente lucide no está registrada (./install.sh --links)"; problems=$((problems + 1))
+        warn "la fuente de íconos SFShellSymbols no está registrada (./install.sh --links)"; problems=$((problems + 1))
     fi
 
     name="$(cut -d. -f1 /etc/hostname 2>/dev/null | tr -d '[:space:]' || true)"
@@ -586,6 +914,43 @@ check() {
         warn "LibrePods no está: tus AirPods suenan, pero sin control de ruido (./install.sh --airpods)"
     fi
 
+    if command -v tailscale >/dev/null; then
+        ok "Tailscale $(tailscale version 2>/dev/null | head -n1 || true)"
+        if ! systemctl is-active --quiet tailscaled.service 2>/dev/null; then
+            if kernel_needs_reboot; then
+                warn "tailscaled no corre: se actualizó el kernel y falta reiniciar"
+            else
+                warn "tailscaled no está corriendo: sudo systemctl enable --now tailscaled"
+            fi
+            problems=$((problems + 1))
+        elif tailscale_stale; then
+            warn "tailscaled sigue con la versión vieja: sudo systemctl restart tailscaled"
+            problems=$((problems + 1))
+        fi
+        if [[ "$(tailscale_operator)" != "$USER" ]]; then
+            warn "Taildrop necesita: sudo tailscale set --operator=$USER"
+            problems=$((problems + 1))
+        fi
+        local ts_problem=""
+        if systemctl is-active --quiet tailscaled.service 2>/dev/null; then
+            ts_problem="$(tailscale_state_problem "$(tailscale_state)")"
+        fi
+        if [[ -n "$ts_problem" ]]; then
+            warn "$ts_problem"
+            problems=$((problems + 1))
+        fi
+        if systemctl --user is-enabled --quiet taildrop.service 2>/dev/null; then
+            ok "Taildrop recibe en $(xdg-user-dir DOWNLOAD 2>/dev/null || echo "$HOME")"
+        else
+            warn "taildrop.service no está habilitado: no recibes archivos (./install.sh --taildrop)"
+        fi
+        if [[ -n "$(missing_packages python-nautilus)" ]]; then
+            warn "falta python-nautilus: sin «Enviar con Tailscale» en Nautilus (./install.sh --taildrop)"
+        fi
+    else
+        warn "Tailscale no está: sin Taildrop (./install.sh --taildrop)"
+    fi
+
     if (( problems == 0 )); then
         ok "todo en orden"
     else
@@ -594,7 +959,7 @@ check() {
 }
 
 usage() {
-    sed -n '3,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 
@@ -602,7 +967,7 @@ usage() {
 
 main() {
     local only_links=false only_check=false only_missing=false with_blueferry=false with_calls=false
-    local with_airpods=false arg
+    local with_airpods=false with_taildrop=false arg
     for arg in "$@"; do
         case "$arg" in
             --links)     only_links=true ;;
@@ -611,6 +976,7 @@ main() {
             --blueferry) with_blueferry=true ;;
             --calls)     with_calls=true ;;
             --airpods)   with_airpods=true ;;
+            --taildrop)  with_taildrop=true ;;
             -h|--help)   usage; exit 0 ;;
             *)           usage; die "opción desconocida: $arg" ;;
         esac
@@ -637,9 +1003,11 @@ main() {
     install_packages
     install_links
     enable_services
+    install_hyprglass
     $with_blueferry && install_blueferry
     $with_calls && "$DOTFILES/blueferry/install.sh"
     $with_airpods && install_airpods
+    $with_taildrop && install_taildrop
 
     echo
     check

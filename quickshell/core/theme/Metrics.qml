@@ -111,6 +111,8 @@ QtObject {
         readonly property int spotlightClosedWidth: root.px(Theme.frame.spotlightClosedWidth)
         readonly property int spotlightWidth: root.px(Theme.frame.spotlightWidth)
         readonly property int spotlightMaxList: root.px(Theme.frame.spotlightMaxList)
+        readonly property int shortcutsWidth: root.px(Theme.frame.shortcutsWidth)
+        readonly property int shortcutsMaxList: root.px(Theme.frame.shortcutsMaxList)
         readonly property int clipboardWidth: root.px(Theme.frame.clipboardWidth)
         readonly property int clipboardHeight: root.px(Theme.frame.clipboardHeight)
         readonly property int deckClosedWidth: root.px(Theme.frame.deckClosedWidth)
@@ -176,6 +178,18 @@ QtObject {
         readonly property int peekIconGap: root.px(Theme.island.peekIconGap)
         readonly property int peekText: root.text(Theme.island.peekText)
         readonly property int peekMaxWidth: root.px(Theme.island.peekMaxWidth)
+
+        readonly property int alertHeight: root.px(Theme.island.alertHeight)
+        readonly property int alertRadius: root.px(Theme.island.alertRadius)
+        readonly property int alertEdge: root.px(Theme.island.alertEdge)
+        readonly property int alertTitle: root.text(Theme.island.alertTitle)
+        readonly property int alertSubtitle: root.text(Theme.island.alertSubtitle)
+        readonly property int badgeWidth: root.px(Theme.island.badgeWidth)
+        readonly property int badgeHeight: root.px(Theme.island.badgeHeight)
+
+        readonly property int splitGap: root.px(Theme.island.splitGap)
+        readonly property int compactWidth: root.px(Theme.island.compactWidth)
+        readonly property int compactGlyph: root.px(Theme.island.compactGlyph)
     }
 
     // El logo de Arch se mide por lo que mide el dibujo (ver Icon.qml).
@@ -192,6 +206,12 @@ QtObject {
     // pantalla si es más angosta que eso.
     function deckFixedWidth(screenWidth: real, margin: real): int {
         return root.deckWidth(Math.min(root.deckCards, root.deckFits(screenWidth, margin)));
+    }
+
+    // El ancho del cajón para `count` tarjetas: a su medida mientras sean
+    // pocas, y nunca más que deckFixedWidth. Con más, la fila se desplaza.
+    function deckWidthFor(count: int, screenWidth: real, margin: real): int {
+        return root.deckWidth(Math.min(count, root.deckCards, root.deckFits(screenWidth, margin)));
     }
 
     // El ancho del cajón para `cards` tarjetas: las tarjetas, sus huecos y el

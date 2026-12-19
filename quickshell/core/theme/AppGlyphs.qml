@@ -31,18 +31,23 @@ import Quickshell
 Singleton {
     id: root
 
+    // La familia de los logos de marca: Apple no los tiene en SF Symbols, así
+    // que vienen de la Nerd Font. Lo genérico (la campana, el teléfono, la
+    // batería) es SF, como el resto de los íconos de la shell.
     readonly property string defaultFamily: Theme.font.mono
 
-    // Cuando no reconocemos nada: una campana.
-    readonly property string fallback: "\uf0f3"
+    // Cuando no reconocemos nada: una campana, la misma del Centro de control.
+    readonly property string fallback: Theme.systemIcons.bell
+    readonly property string fallbackFamily: Theme.font.icon
 
     // Por TIPO de notificación, y gana sobre la tabla de abajo: una llamada es
-    // un teléfono aunque la haya lanzado WhatsApp.
+    // un teléfono aunque la haya lanzado WhatsApp. SF salvo el globo de
+    // Mensajes, que no está en la fuente de SF (sigue en la Nerd Font).
     readonly property var byKind: ({
-        "call": "\uf095",
-        "missed-call": "\uf095",
-        "phone-message": "\uf075",
-        "phone-battery": "\uf243"
+        "call": { glyph: Theme.systemIcons.call.phone, family: Theme.font.icon },
+        "missed-call": { glyph: Theme.systemIcons.call.phone, family: Theme.font.icon },
+        "phone-message": { glyph: "\uf075", family: Theme.font.mono },
+        "phone-battery": { glyph: Theme.systemIcons.batteryLevel.low, family: Theme.font.icon }
     })
 
     // El color del símbolo de cada tipo cuando va solo sobre fondo oscuro (la
@@ -56,9 +61,9 @@ Singleton {
     // El orden importa: gana la primera que encaje. Por eso "gmail" va antes
     // que "mail" y "google", y "messenger" antes que "facebook".
     readonly property var byApp: [
-        { match: "warp", glyph: "\ue20a", tint: "#01a4ff", family: Theme.font.icon },
+        { match: "warp", glyph: Theme.systemIcons.launcher.command, tint: "#01a4ff", family: Theme.font.icon },
         { match: "x", glyph: "\ue8c9", tint: "#000000", exact: true, icon: "x" },
-        { match: "apple tv", glyph: "\udb81\udd02", tint: "#000000", icon: "appletv" },
+        { match: "tv", glyph: "\udb81\udd02", tint: "#000000", icon: "appletv" },
         { match: "amazon", glyph: "\uf270", tint: "#232f3e", ink: "#ff9900", icon: "amazon" },
         { match: "outlook", glyph: "\ueb1b", tint: "#0078d4", icon: "outlook" },
         { match: "uber", glyph: "\ued31", tint: "#000000", icon: "uber" },
@@ -143,15 +148,17 @@ Singleton {
         const direct = root.byKind[String(kind || "")];
 
         if (direct)
-            return direct;
+            return direct.glyph;
 
         return root.forApp(appName);
     }
 
 
     function family(appName, kind): string {
-        if (root.byKind[String(kind || "")])
-            return root.defaultFamily;
+        const direct = root.byKind[String(kind || "")];
+
+        if (direct)
+            return direct.family;
 
         return root.familyForApp(appName);
     }
@@ -174,7 +181,12 @@ Singleton {
     }
 
     function familyForApp(appName): string {
-        return root.entryFor(appName)?.family ?? root.defaultFamily;
+        const entry = root.entryFor(appName);
+
+        if (!entry)
+            return root.fallbackFamily;
+
+        return entry.family ?? root.defaultFamily;
     }
 
     // El icono real de la app (un PNG con forma de iOS en assets/app-icons),

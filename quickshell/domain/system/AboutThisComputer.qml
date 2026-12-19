@@ -22,6 +22,7 @@ Singleton {
     readonly property string system: root.info.os || "Linux"
     readonly property string kernel: root.info.kernel || "—"
     readonly property string userName: SessionRepository.userName
+    readonly property string userPicture: SessionRepository.userPicture
 
     readonly property string processor: {
         const name = root.cleanCpu(root.info.cpu || "");

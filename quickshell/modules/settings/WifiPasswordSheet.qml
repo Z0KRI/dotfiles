@@ -76,7 +76,7 @@ Sheet {
 
             size: root.ui.px(36)
             icon: Theme.systemIcons.wifi.high
-            tint: "#0a84ff"
+            tint: Theme.window.tiles.blue
         }
 
         Column {

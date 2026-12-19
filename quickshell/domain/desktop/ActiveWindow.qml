@@ -36,6 +36,12 @@ Singleton {
         return HyprlandRepository.activeAppIdFor(screen) === "";
     }
 
+    // La dirección de la ventana activa de un monitor ("" sin ventana). Con
+    // ella el menú de la app le pide a Hyprland el PID.
+    function addressFor(screen): string {
+        return String(HyprlandRepository.activeWindowFor(screen)?.address ?? "");
+    }
+
     function nameFor(screen) {
         const appId = HyprlandRepository.activeAppIdFor(screen);
 

@@ -31,6 +31,13 @@ Singleton {
 
     readonly property bool showActiveApp: PreferencesRepository.barShowActiveApp
 
+    // Qué piezas de la pestaña derecha se ven (como la barra de menús de
+    // macOS). El Centro de control no se puede ocultar: es el ancla del
+    // notch, y en macOS tampoco se quita. La batería y el Wi-Fi tienen su
+    // propia lógica (dependen del hardware): viven en BarStatus.
+    readonly property bool showSpotlight: PreferencesRepository.barShowSpotlight
+    readonly property bool showClock: PreferencesRepository.barShowClock
+
     function isPinned(screen) {
         return root.pinnedWorkspaces.indexOf(HyprlandRepository.activeWorkspaceId(screen)) >= 0;
     }
@@ -107,5 +114,13 @@ Singleton {
 
     function setShowActiveApp(on): void {
         PreferencesRepository.barShowActiveApp = on;
+    }
+
+    function setShowSpotlight(on): void {
+        PreferencesRepository.barShowSpotlight = on;
+    }
+
+    function setShowClock(on): void {
+        PreferencesRepository.barShowClock = on;
     }
 }

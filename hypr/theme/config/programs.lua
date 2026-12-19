@@ -23,6 +23,9 @@ M.mission  = "qs ipc call mission toggle"
 M.missionOpen  = "qs ipc call mission open"
 M.missionClose = "qs ipc call mission close"
 M.settings = "qs ipc call settings toggle"
+-- La chuleta: todos estos atajos, en una lista que se busca. La lee del
+-- propio keybindings.lua, así que lo que agregues ahí sale aquí solo.
+M.shortcuts = "qs ipc call shortcuts toggle"
 
 -- Capturas: se guardan en Imágenes/Capturas y quedan en el portapapeles,
 -- igual que el botón del Centro de control. Funciones: region, screen.

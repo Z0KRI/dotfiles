@@ -2,13 +2,13 @@
 //
 // Una ventana de capa del tamaño del monitor que dibuja UNA figura negra:
 // un marco delgado alrededor de todo, dos pestañas que bajan del borde de
-// arriba (una en cada esquina), dos cajones que salen del marco (uno crece
-// desde la pestaña derecha y otro sale del borde izquierdo, a media
-// pantalla) y un panel lateral: el borde derecho, que engorda de arriba
-// abajo (las notificaciones).
+// arriba (una en cada esquina), tres cajones que salen del marco (uno crece
+// desde cada pestaña y otro sale del borde izquierdo, a media pantalla) y un
+// panel lateral: el borde derecho, que engorda de arriba abajo (las
+// notificaciones).
 //
 // No sabe qué lleva cada pestaña, cajón o panel: eso lo pone quien lo usa
-// (modules/bar/BarFrame.qml) en cinco huecos. El template los mide, dibuja
+// (modules/bar/BarFrame.qml) en seis huecos. El template los mide, dibuja
 // la figura alrededor y la anima. Igual que hacía BarWindow, así core no
 // depende de ningún dominio.
 //
@@ -26,6 +26,7 @@
 // eso lo hacen cuatro EdgeReserve, una por borde.
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import qs.core.theme
@@ -37,28 +38,47 @@ PanelWindow {
     // Las medidas para la pantalla en la que está (ver Metrics.qml).
     readonly property Metrics ui: Theme.metrics(root.screen ? root.screen.width : 0)
 
-    // ── Los cinco huecos ──────────────────────────────────────────────
+    // ── Los seis huecos ───────────────────────────────────────────────
     property alias leftTab: leftHolder.data
     property alias rightTab: rightHolder.data
+    property alias leftPanel: leftPanelHolder.data
     property alias rightPanel: rightPanelHolder.data
     property alias sidePanel: sidePanelHolder.data
     property alias notificationPanel: notificationHolder.data
 
     // Lo que mide cada cajón ya con su aire. Quien lo usa lo lee de su
     // contenido; 0 = no hay nada que enseñar.
+    property real leftPanelWidth: 0
+    property real leftPanelHeight: 0
     property real rightPanelWidth: 0
     property real rightPanelHeight: 0
     property real sidePanelWidth: 0
     property real sidePanelHeight: 0
 
+    // Los cajones de las pestañas. Uno a la vez: el marco no lo impide, lo
+    // decide quien lo usa.
+    property bool leftPanelOpen: false
     property bool rightPanelOpen: false
+    // El vidrio de los cajones de las pestañas lo dibuja el compositor (hyprglass), en
+    // vivo y debajo de la ventana. Si no, la ventana lo dibuja sola sobre una
+    // foto de la pantalla (LiquidGlass).
+    property bool liveGlass: false
     property bool sidePanelOpen: false
 
-    // El panel lateral. NO es modal: es una barra lateral que convive con
-    // tus ventanas (ellas se apartan, ver EdgeReserve en Bar.qml). Un clic
-    // afuera no lo cierra; se cierra con su botón.
+    // Las notificaciones. NO son un panel del marco: flotan encima de tus
+    // ventanas, como en macOS, sin negro detrás y sin quitarles espacio. No
+    // es modal: un clic afuera no lo cierra; se cierra desde el reloj.
     property bool notificationsOpen: false
     property real notificationsWidth: root.ui.frame.notificationsWidth
+
+    // Hasta dónde llega lo que se ve (desde arriba del hueco, bajo la
+    // pestaña). Solo eso recibe el ratón: el aire de debajo es transparente
+    // y los clics pasan a la ventana de abajo.
+    property real notificationsHeight: 0
+
+    // La foto de lo de atrás, ya desenfocada, para el vidrio de lo que flota
+    // (FloatingSurface). Nula mientras no hay foto, o con hyprglass.
+    readonly property var glassBackdrop: !root.liveGlass && backdropShot.hasContent ? backdropTexture : null
 
     // ── Mecanismos (los de la barra de antes, más el marco) ───────────
     property bool framed: true            // marco visible: no en pantalla completa
@@ -79,7 +99,7 @@ PanelWindow {
 
     // Hay un cajón abierto: el ratón y el teclado son del marco hasta que se
     // cierre, como un menú de macOS.
-    readonly property bool modal: root.rightPanelOpen || root.sidePanelOpen
+    readonly property bool modal: root.leftPanelOpen || root.rightPanelOpen || root.sidePanelOpen
 
     // Un clic fuera de los cajones y las pestañas, o Escape. Quien lo usa
     // decide qué cerrar.
@@ -87,6 +107,7 @@ PanelWindow {
 
     // Un cajón sigue en pantalla mientras se cierra: quien lo usa no debe
     // destruir su contenido hasta que esto sea false.
+    readonly property bool leftPanelPresent: root.leftPanelOpen || root.leftProgress > 0.002
     readonly property bool rightPanelPresent: root.rightPanelOpen || root.rightProgress > 0.002
     readonly property bool sidePanelPresent: root.sidePanelOpen || root.sideProgress > 0.002
     readonly property bool notificationsPresent: root.notificationsOpen || root.notifProgress > 0.002
@@ -114,7 +135,7 @@ PanelWindow {
 
     // ── Lo que se anima ───────────────────────────────────────────────
     //
-    // Seis números de 0 a 1, como en el lienzo. La figura se calcula
+    // Siete números de 0 a 1, como en el lienzo. La figura se calcula
     // mezclando lo cerrado con lo abierto (lerp) según cada uno, así una sola
     // animación mueve a la vez el ancho, el alto, las alas y las esquinas.
     //
@@ -124,6 +145,7 @@ PanelWindow {
     property real frameProgress: root.framed ? 1 : 0
     property real tabsProgress: root.revealed ? 1 : 0
     property real solidProgress: root.solid ? 1 : 0
+    property real leftProgress: root.leftPanelOpen ? 1 : 0
     property real rightProgress: root.rightPanelOpen ? 1 : 0
     property real sideProgress: root.sidePanelOpen ? 1 : 0
     property real notifProgress: root.notificationsOpen ? 1 : 0
@@ -157,6 +179,35 @@ PanelWindow {
         }
     }
 
+    Behavior on leftProgress {
+        NumberAnimation {
+            duration: root.leftPanelOpen ? Theme.frame.openDuration : Theme.frame.closeDuration
+            easing.type: root.leftPanelOpen ? Easing.OutBack : Easing.OutCubic
+            easing.overshoot: Theme.frame.openOvershoot
+        }
+    }
+
+    // La foto de lo que hay detrás, para el vidrio de los cajones de las
+    // pestañas. Se toma al empezar a abrir uno, cuando todavía no está en
+    // pantalla (si se reabre a medio cerrar, se queda la foto anterior: la
+    // nueva saldría con el cajón adentro).
+    onRightPanelOpenChanged: {
+        if (root.rightPanelOpen && !root.liveGlass && root.rightProgress < 0.05)
+            backdropShot.captureFrame();
+    }
+
+    onLeftPanelOpenChanged: {
+        if (root.leftPanelOpen && !root.liveGlass && root.leftProgress < 0.05)
+            backdropShot.captureFrame();
+    }
+
+    // Las notificaciones también: la foto se toma cuando todavía están
+    // detrás del borde.
+    onNotificationsOpenChanged: {
+        if (root.notificationsOpen && !root.liveGlass && root.notifProgress < 0.05)
+            backdropShot.captureFrame();
+    }
+
     Behavior on sideProgress {
         NumberAnimation {
             duration: root.sidePanelOpen ? Theme.frame.openDuration : Theme.frame.closeDuration
@@ -177,9 +228,30 @@ PanelWindow {
     // cambia de alto al pasar a Wi-Fi, y el cajón derecho cambia de ancho al
     // ir del Centro de control al calendario. Mientras se abre, no: ahí el
     // crecimiento ya lo pone el progreso, y dos animaciones encima se notan.
+    property real leftWidth: root.leftPanelWidth
+    property real leftHeight: root.leftPanelHeight
     property real rightWidth: root.rightPanelWidth
     property real rightHeight: root.rightPanelHeight
     property real sideHeight: root.sidePanelHeight
+
+    // El menú de la app cambia de alto al pasar a una de sus páginas.
+    Behavior on leftWidth {
+        enabled: root.leftProgress >= 0.99
+        NumberAnimation {
+            duration: Theme.frame.openDuration
+            easing.type: Easing.OutBack
+            easing.overshoot: Theme.frame.openOvershoot
+        }
+    }
+
+    Behavior on leftHeight {
+        enabled: root.leftProgress >= 0.99
+        NumberAnimation {
+            duration: Theme.frame.openDuration
+            easing.type: Easing.OutBack
+            easing.overshoot: Theme.frame.openOvershoot
+        }
+    }
 
     Behavior on rightWidth {
         enabled: root.rightProgress >= 0.99
@@ -237,10 +309,15 @@ PanelWindow {
     readonly property real leftTabWidth: leftHolder.width + root.pad * 2
     readonly property real rightTabWidth: rightHolder.width + root.pad * 2
 
-    // El cajón derecho nunca es más angosto que su pestaña.
+    // Un cajón nunca es más angosto que su pestaña.
+    readonly property real leftOpenWidth: Math.max(root.leftTabWidth, root.leftWidth)
     readonly property real rightOpenWidth: Math.max(root.rightTabWidth, root.rightWidth)
 
-    readonly property real leftEdge: root.thickness + root.leftTabWidth
+    // El cajón izquierdo es el espejo del derecho: la pestaña crece hacia la
+    // derecha y hacia abajo.
+    readonly property real leftEdge: root.thickness
+                                     + root.lerp(root.leftTabWidth, root.leftOpenWidth, root.leftProgress)
+    readonly property real leftDepth: root.tabDepth + root.leftHeight * root.leftProgress
     readonly property real rightEdge: root.width - root.thickness
                                       - root.lerp(root.rightTabWidth, root.rightOpenWidth, root.rightProgress)
     readonly property real rightDepth: root.tabDepth + root.rightHeight * root.rightProgress
@@ -248,8 +325,9 @@ PanelWindow {
     readonly property real sideTop: Math.round((root.height - root.sideHeight) / 2)
     readonly property real sideEdge: root.thickness + root.sidePanelWidth * root.sideProgress
 
-    // Cuánto engorda el borde derecho ahora mismo.
-    readonly property real notifWidth: root.notificationsWidth * root.notifProgress
+    // Cuánto falta para que las notificaciones lleguen a su sitio: entran
+    // desde detrás del borde derecho y, al cerrar, vuelven a él.
+    readonly property real notifSlide: (root.notificationsWidth + root.ui.px(24)) * (1 - root.notifProgress)
 
     // ── La geometría de DESTINO, para el ratón ────────────────────────
     //
@@ -292,11 +370,13 @@ PanelWindow {
             height: root.tabDepthTarget
         }
 
-        // El panel de notificaciones, de arriba abajo.
+        // Las notificaciones: solo lo que se ve, de arriba hasta la última.
         Region {
             x: root.width - root.sideTarget - root.notifTarget
             width: root.notifTarget > 0 ? root.sideTarget + root.notifTarget : 0
-            height: root.height
+            height: root.notifTarget > 0
+                    ? Math.min(root.height, root.tabDepthTarget + Math.ceil(root.notificationsHeight))
+                    : 0
         }
 
         // Los lados y abajo: lo que se ve, se toca.
@@ -356,6 +436,28 @@ PanelWindow {
         }
     }
 
+    // Cuánto negro queda en la orilla de los cajones. Con hyprglass el vidrio
+    // va debajo y solo aparece donde la capa tiene algo visible: la orilla no
+    // puede quedar vacía.
+    readonly property real glassEdge: root.liveGlass ? Theme.glass.glassLiveEdgeAlpha
+                                                     : Theme.glass.glassEdgeAlpha
+
+    // El degradado del cuerpo de un cajón en la máscara del vidrio.
+    component GlassBody: Rectangle {
+        id: body
+
+        readonly property real solid: Theme.glass.glassSolidUntil
+        // Cuánto negro queda en la orilla (ver glassEdge).
+        property real edge: Theme.glass.glassEdgeAlpha
+
+        // En línea recta, como la referencia (ver Theme.glass).
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "white" }
+            GradientStop { position: body.solid; color: "white" }
+            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, body.edge) }
+        }
+    }
+
     // ── Lo que se ve ──────────────────────────────────────────────────
     Item {
         id: stage
@@ -377,15 +479,67 @@ PanelWindow {
             onPressed: root.dismissed()
         }
 
+        // ── Lo que hay detrás, para el vidrio ──
+        //
+        // Una ventana de Wayland no ve lo que tiene debajo, así que el vidrio
+        // trabaja sobre una captura de la pantalla (una sola foto, no video:
+        // en vivo se capturaría a sí mismo). La foto se desenfoca un poco y
+        // se vuelve textura; LiquidGlass la dobla en la orilla del cajón.
+        ScreencopyView {
+            id: backdropShot
+
+            anchors.fill: parent
+            visible: false
+            captureSource: root.screen
+            live: false
+        }
+
+        MultiEffect {
+            id: backdropBlur
+
+            anchors.fill: parent
+            source: backdropShot
+            blurEnabled: true
+            blur: Theme.glass.glassBlur
+            blurMax: Theme.glass.glassBlurMax
+            saturation: 0
+        }
+
+        ShaderEffectSource {
+            id: backdropTexture
+
+            sourceItem: backdropBlur
+            hideSource: true
+            width: 0
+            height: 0
+        }
+
         FrameShape {
             anchors.fill: parent
 
             // Sin nada que dibujar (pantalla completa y escondida), ni se
             // intenta: el hueco sería la pantalla entera.
-            visible: root.thickness > 0.01 || root.tabsProgress > 0.01
+            visible: root.thickness > 0.01 || root.tabsProgress > 0.01 || root.leftProgress > 0.01
                      || root.rightProgress > 0.01 || root.sideProgress > 0.01
 
             fill: Theme.frame.fill
+
+            // El negro de los cajones de las pestañas se va volviendo transparente: la
+            // máscara deja el marco opaco y baja la opacidad solo dentro del
+            // cajón. Con hyprglass, el vidrio en vivo queda debajo y se ve por
+            // ahí. Sin él, encima va LiquidGlass, que lo tapa entero; esto es
+            // lo que se ve si la captura de pantalla no llega.
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: glassMask
+                // La máscara de MultiEffect es un UMBRAL, no una multiplicación:
+                // con 0 y 0, todo lo que no es transparente del todo pasa
+                // entero (por eso el primer intento se veía negro). Con 0.5 y
+                // 1 la transición va de 0 a 1 y el degradado se respeta.
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1.0
+            }
 
             band: root.band
             side: root.thickness
@@ -393,9 +547,9 @@ PanelWindow {
             bottomRadius: root.ui.frame.screenRadius * root.frameProgress
 
             leftX: root.leftEdge
-            leftDepth: root.tabDepth
-            leftWing: root.ui.frame.wing
-            leftCorner: root.ui.frame.corner
+            leftDepth: root.leftDepth
+            leftWing: root.lerp(root.ui.frame.wing, root.ui.frame.drawerWing, root.leftProgress)
+            leftCorner: root.lerp(root.ui.frame.corner, root.ui.frame.drawerCorner, root.leftProgress)
 
             rightX: root.rightEdge
             rightDepth: root.rightDepth
@@ -408,25 +562,184 @@ PanelWindow {
             drawerWing: root.ui.frame.wing
             drawerCorner: root.ui.frame.menuCorner
 
-            notificationsWidth: root.notifWidth
+            // Las notificaciones ya no engordan el borde: flotan (ver abajo).
         }
 
-        // ── El panel de notificaciones ──
+        // La máscara del vidrio (no se ve; solo le dice al marco dónde ser
+        // opaco). Blanco = negro del marco; menos opaco = más vidrio.
         //
-        // Como los cajones: el área es el panel tal como va en la animación
-        // y recorta; el contenido está donde va a quedar y el panel lo va
-        // destapando al crecer. Empieza debajo de la pestaña: arriba quedan
-        // los botones de la pestaña, que ahora viven dentro del panel.
+        // Son piezas que NO se enciman: un degradado encima de un blanco
+        // quedaría blanco. Blanco todo menos el cuerpo de los dos cajones de
+        // las pestañas, que van con degradado. Un cajón cerrado mide 0 de
+        // alto, y su columna queda cubierta por la pieza de debajo de él.
+        Item {
+            id: glassMask
+
+            anchors.fill: parent
+            visible: false
+            layer.enabled: true
+
+            // La franja de arriba con las dos pestañas, de lado a lado.
+            Rectangle {
+                width: parent.width
+                height: root.tabDepth
+                color: "white"
+            }
+
+            // Los bordes de los lados, debajo de la franja.
+            Rectangle {
+                y: root.tabDepth
+                width: root.thickness
+                height: Math.max(0, parent.height - root.tabDepth)
+                color: "white"
+            }
+
+            Rectangle {
+                x: parent.width - root.thickness
+                y: root.tabDepth
+                width: root.thickness
+                height: Math.max(0, parent.height - root.tabDepth)
+                color: "white"
+            }
+
+            // Lo de en medio, entre los dos cajones, hasta abajo.
+            Rectangle {
+                x: root.leftEdge
+                y: root.tabDepth
+                width: Math.max(0, root.rightEdge - root.leftEdge)
+                height: Math.max(0, parent.height - root.tabDepth)
+                color: "white"
+            }
+
+            // Debajo de cada cajón (el borde de abajo).
+            Rectangle {
+                x: root.thickness
+                y: root.leftDepth
+                width: Math.max(0, root.leftEdge - root.thickness)
+                height: Math.max(0, parent.height - root.leftDepth)
+                color: "white"
+            }
+
+            Rectangle {
+                x: root.rightEdge
+                y: root.rightDepth
+                width: Math.max(0, parent.width - root.thickness - root.rightEdge)
+                height: Math.max(0, parent.height - root.rightDepth)
+                color: "white"
+            }
+
+            // Los cuerpos: opacos pegados a la pestaña hasta `glassSolidUntil`
+            // de su altura, y de ahí se vuelven vidrio hacia la orilla de abajo.
+            GlassBody {
+                edge: root.glassEdge
+                x: root.thickness
+                y: root.tabDepth
+                width: Math.max(0, root.leftEdge - root.thickness)
+                height: Math.max(0, root.leftDepth - root.tabDepth)
+            }
+
+            GlassBody {
+                edge: root.glassEdge
+                x: root.rightEdge
+                y: root.tabDepth
+                width: Math.max(0, parent.width - root.thickness - root.rightEdge)
+                height: Math.max(0, root.rightDepth - root.tabDepth)
+            }
+        }
+
+        // ── El vidrio de los cajones de las pestañas ──
+        //
+        // Del tamaño del cajón tal como va en la animación, debajo de su
+        // contenido. Solo aparece cuando ya hay foto de lo de atrás.
+        LiquidGlass {
+            id: leftGlass
+
+            x: root.thickness
+            y: root.tabDepth
+            width: Math.max(0, root.leftEdge - root.thickness)
+            height: Math.max(0, root.leftDepth - root.tabDepth)
+
+            visible: !root.liveGlass && root.leftPanelPresent && backdropShot.hasContent && height > 1
+
+            fromLeft: true
+            backdrop: backdropTexture
+            screenOrigin: Qt.point(x, y)
+            screenSize: Qt.size(root.width, root.height)
+            cornerRadius: root.lerp(root.ui.frame.corner, root.ui.frame.drawerCorner, root.leftProgress)
+        }
+
+        LiquidGlass {
+            id: rightGlass
+
+            x: root.rightEdge
+            y: root.tabDepth
+            width: Math.max(0, root.width - root.thickness - root.rightEdge)
+            height: Math.max(0, root.rightDepth - root.tabDepth)
+
+            visible: !root.liveGlass && root.rightPanelPresent && backdropShot.hasContent && height > 1
+
+            backdrop: backdropTexture
+            screenOrigin: Qt.point(x, y)
+            screenSize: Qt.size(root.width, root.height)
+            cornerRadius: root.lerp(root.ui.frame.corner, root.ui.frame.drawerCorner, root.rightProgress)
+        }
+
+        // ── Las notificaciones ──
+        //
+        // Flotan: no hay negro del marco detrás, cada tarjeta trae su fondo.
+        // El área va del borde derecho hacia adentro, debajo de la pestaña, y
+        // recorta por la derecha: las tarjetas entran deslizándose desde
+        // detrás del borde (con el mismo rebote que los cajones) y al cerrar
+        // vuelven a él. A la izquierda deja aire para que el rebote no se
+        // corte.
         Item {
             id: notificationArea
 
-            x: root.width - root.thickness - root.notifWidth
+            readonly property int overshootRoom: root.ui.px(32)
+
+            x: root.width - root.thickness - root.notificationsWidth - notificationArea.overshootRoom
             y: root.tabDepth
-            width: Math.max(0, root.notifWidth)
+            width: root.notificationsWidth + notificationArea.overshootRoom
             height: Math.max(0, root.height - root.tabDepth - root.thickness)
             clip: true
 
             visible: root.notificationsPresent
+
+            // Solo lo que se ve se come los clics; debajo, pasan.
+            MouseArea {
+                x: notificationArea.overshootRoom
+                width: root.notificationsWidth
+                height: Math.min(parent.height, root.notificationsHeight)
+                acceptedButtons: Qt.AllButtons
+            }
+
+            Item {
+                id: notificationHolder
+
+                x: notificationArea.overshootRoom + root.notifSlide
+                width: root.notificationsWidth
+                height: parent.height
+
+                // Aquí no hay figura que crecer: se ven desde que empiezan a
+                // entrar, y se apagan al final de la salida.
+                opacity: Math.max(0, Math.min(1, root.notifProgress * 2.5))
+            }
+        }
+
+        // ── El cajón de la pestaña izquierda ──
+        //
+        // Igual que el de la derecha (abajo): el área es el cajón tal como va
+        // en la animación y recorta; el contenido está donde va a quedar.
+        Item {
+            id: leftPanelArea
+
+            x: root.thickness
+            y: root.tabDepth
+            width: Math.max(0, root.leftEdge - root.thickness)
+            height: Math.max(0, root.leftDepth - root.tabDepth)
+            clip: true
+
+            visible: root.leftPanelPresent
 
             MouseArea {
                 anchors.fill: parent
@@ -434,12 +747,15 @@ PanelWindow {
             }
 
             Item {
-                id: notificationHolder
+                id: leftPanelHolder
 
-                x: root.notifWidth - root.notificationsWidth + 14 * (1 - opacity)
-                width: root.notificationsWidth
-                height: parent.height
-                opacity: root.contentOpacity(root.notifProgress)
+                // Centrado en el cajón abierto (si fuera más angosto que su
+                // pestaña), contado desde el borde del marco.
+                x: Math.round((root.leftOpenWidth - root.leftWidth) / 2)
+                y: -6 * (1 - opacity)
+                width: root.leftWidth
+                height: root.leftHeight
+                opacity: root.contentOpacity(root.leftProgress)
             }
         }
 
@@ -553,7 +869,7 @@ PanelWindow {
             // cerraría en el mismo clic. Van antes que los botones, así que
             // quedan debajo y los botones reciben primero.
             MouseArea {
-                width: root.leftEdge
+                width: root.thickness + root.leftTabWidth
                 height: root.tabDepth
                 acceptedButtons: Qt.AllButtons
             }

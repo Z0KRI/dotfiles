@@ -48,9 +48,19 @@ Singleton {
     property alias barPinnedWorkspaces: adapter.barPinnedWorkspaces
     property alias barShowActiveApp: adapter.barShowActiveApp
     property alias barShowBattery: adapter.barShowBattery
+    property alias lowPowerMode: adapter.lowPowerMode
     property alias barShowBatteryPercent: adapter.barShowBatteryPercent
+    property alias barShowWifi: adapter.barShowWifi
+    property alias barShowAirPods: adapter.barShowAirPods
+    property alias barShowSpotlight: adapter.barShowSpotlight
+    property alias barShowClock: adapter.barShowClock
+    property alias barShowNotifications: adapter.barShowNotifications
     property alias clockShowDate: adapter.clockShowDate
     property alias clock24h: adapter.clock24h
+
+    // ── Fecha y hora · Idioma y región ──────────────────────
+    property alias timezoneAuto: adapter.timezoneAuto
+    property alias firstDayOfWeek: adapter.firstDayOfWeek
 
     // ── Isla ────────────────────────────────────────────────
     property alias islandVolume: adapter.islandVolume
@@ -122,9 +132,22 @@ Singleton {
             property var barPinnedWorkspaces: [1]
             property bool barShowActiveApp: true
             property bool barShowBattery: true         // el ícono de batería (si hay)
+            // Modo de bajo consumo: "never", "always", "battery" (solo con la
+            // batería) o "adapter" (solo con el cargador). Ajustes › Batería.
+            property string lowPowerMode: "never"
             property bool barShowBatteryPercent: true
+            property bool barShowAirPods: true          // los AirPods, mientras están conectados
+            property bool barShowWifi: true             // el ícono de Wi-Fi (si hay tarjeta)
+            property bool barShowSpotlight: true        // la lupa de Spotlight
+            property bool barShowClock: true            // la fecha y la hora
+            property bool barShowNotifications: true     // la campana
             property bool clockShowDate: true
             property bool clock24h: false
+            // Zona horaria según tu ubicación (por IP). Ajustes › Fecha y hora.
+            property bool timezoneAuto: false
+            // El primer día de la semana en los calendarios de la shell: -1 =
+            // el de tu región; 0 = domingo, 1 = lunes… Ajustes › Idioma y región.
+            property int firstDayOfWeek: -1
 
             property bool islandVolume: true
             property bool islandPlayer: true

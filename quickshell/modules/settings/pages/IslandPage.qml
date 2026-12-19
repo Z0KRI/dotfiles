@@ -16,7 +16,7 @@ SettingsPage {
 
     SettingsHero {
         icon: Theme.systemIcons.island
-        tint: "#1c1c1e"
+        tint: Theme.window.tiles.black
         title: "Isla dinámica"
         description: "La píldora del borde de arriba: el volumen y el brillo al cambiarlos, "
                      + "tus AirPods, tu teclado y tu iPhone, la batería, lo que suena y lo que te llega."
@@ -61,7 +61,7 @@ SettingsPage {
         }
 
         ToggleRow {
-            glyph: Theme.systemIcons.device.headphones
+            glyph: Theme.systemIcons.airpodsPro
             title: "AirPods"
             subtitle: "Al conectarlas, con su batería, y al cambiar el control de ruido."
             checked: IslandOccupants.airpods

@@ -10,6 +10,7 @@
 // Ajustes › Teclado.
 
 import QtQuick
+import Quickshell
 import qs.core.theme
 import qs.core.components.atoms
 import qs.core.components.molecules
@@ -26,7 +27,7 @@ SettingsPage {
 
     SettingsHero {
         icon: Theme.systemIcons.bluetooth.on
-        tint: "#0a84ff"
+        tint: Theme.window.tiles.blue
         title: "Bluetooth"
         description: {
             if (!BluetoothControl.available)
@@ -45,20 +46,24 @@ SettingsPage {
         header: "Mis dispositivos"
 
         Repeater {
-            model: BluetoothControl.devices
+            model: ScriptModel {
+                values: BluetoothControl.deviceAddresses
+            }
 
             SettingsRow {
                 id: device
 
+                // La dirección; el resto, en `entry` (ver BluetoothControl.byAddress).
                 required property var modelData
+                readonly property var entry: BluetoothControl.device(device.modelData)
 
                 // ¿Tiene página propia? Tus AirPods y los teclados, conectados.
-                readonly property string page: AirPods.owns(device.modelData) ? "airpods"
-                    : device.modelData.connected && device.modelData.kind === "keyboard" ? "keyboard" : ""
+                readonly property string page: AirPods.owns(device.entry) ? "airpods"
+                    : device.entry.connected && device.entry.kind === "keyboard" ? "keyboard" : ""
 
-                glyph: Theme.systemIcons.device[device.modelData.kind]
-                title: device.modelData.name
-                subtitle: device.modelData.detail !== "" ? device.modelData.detail : "No conectado"
+                glyph: Theme.systemIcons.device[device.entry.kind] ?? ""
+                title: device.entry.name
+                subtitle: device.entry.detail !== "" ? device.entry.detail : "No conectado"
 
                 Icon {
                     visible: device.page !== ""
@@ -77,8 +82,8 @@ SettingsPage {
                 }
 
                 PushButton {
-                    text: device.modelData.connected ? "Desconectar" : "Conectar"
-                    onClicked: BluetoothControl.toggleDevice(device.modelData.address)
+                    text: device.entry.connected ? "Desconectar" : "Conectar"
+                    onClicked: BluetoothControl.toggleDevice(device.entry.address)
                 }
 
                 Icon {
@@ -92,7 +97,7 @@ SettingsPage {
                     }
 
                     TapHandler {
-                        onTapped: BluetoothControl.forget(device.modelData.address)
+                        onTapped: BluetoothControl.forget(device.entry.address)
                     }
                 }
             }
@@ -112,25 +117,28 @@ SettingsPage {
                 + "emparejado con otro equipo, apaga ahí el Bluetooth."
 
         Repeater {
-            model: BluetoothControl.nearby
+            model: ScriptModel {
+                values: BluetoothControl.nearbyAddresses
+            }
 
             SettingsRow {
                 id: candidate
 
                 required property var modelData
+                readonly property var entry: BluetoothControl.device(candidate.modelData)
 
-                glyph: Theme.systemIcons.device[candidate.modelData.kind]
-                title: candidate.modelData.name
-                subtitle: candidate.modelData.detail
+                glyph: Theme.systemIcons.device[candidate.entry.kind] ?? ""
+                title: candidate.entry.name
+                subtitle: candidate.entry.detail
 
                 PushButton {
-                    text: candidate.modelData.pairing ? "Cancelar" : "Conectar"
-                    primary: !candidate.modelData.pairing
+                    text: candidate.entry.pairing ? "Cancelar" : "Conectar"
+                    primary: !candidate.entry.pairing
                     onClicked: {
-                        if (candidate.modelData.pairing)
-                            BluetoothControl.cancelPair(candidate.modelData.address);
+                        if (candidate.entry.pairing)
+                            BluetoothControl.cancelPair(candidate.entry.address);
                         else
-                            BluetoothControl.pair(candidate.modelData.address);
+                            BluetoothControl.pair(candidate.entry.address);
                     }
                 }
             }

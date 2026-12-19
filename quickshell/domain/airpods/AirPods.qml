@@ -15,6 +15,10 @@
 //   - Al conectarse, el sonido se pasa a ellos, como en macOS. Una vez por
 //     conexión: si luego eliges otra salida, se respeta. No hace falta
 //     LibrePods.
+//   - Una conexión termina cuando se desconectan o cuando su salida de sonido
+//     desaparece más de 3 s (los guardaste en el estuche, se fueron al
+//     iPhone). Si vuelve antes (PipeWire rehízo la salida), es la misma.
+//   - Reiniciar la shell no es una conexión nueva; empezar sesión, sí.
 
 pragma Singleton
 
@@ -77,6 +81,13 @@ Singleton {
     // ¿este dispositivo de la lista de Bluetooth son tus AirPods?
     function owns(device): bool {
         return root.connected && !!device && device.address === root.address;
+    }
+
+    // ¿Le toca el ícono de AirPods? Los tuyos conectados (aunque los hayas
+    // renombrado) y cualquiera que se llame AirPods, aunque no estén
+    // conectados. Los Beats no: no tienen esa forma.
+    function looksLikeAirPods(device): bool {
+        return root.owns(device) || (!!device && /airpods/i.test(device.name || ""));
     }
 
     // ── modos de ruido ────────────────────────────────────────────
@@ -175,36 +186,88 @@ Singleton {
         return AudioRepository.outputs.find(o => o.name.toUpperCase().indexOf(key) >= 0) ?? null;
     }
 
-    // A qué AirPods ya se les pasó el sonido en esta conexión.
-    property string routedTo: ""
+    // Esta salida, con nombre y apellido: "<dirección>#<id del nodo>". El id
+    // cambia cada vez que PipeWire la crea de nuevo, así que distingue "la
+    // misma de antes de reiniciar la shell" de "se volvieron a conectar".
+    readonly property string outputKey: root.output ? root.address + "#" + root.output.id : ""
 
-    // Al arrancar la shell no se toca la salida: si ya estaban conectados,
-    // lo que suena ahora es lo que elegiste.
-    property bool armed: false
+    // La última salida de AirPods que vio esta shell. Solo se olvida lo que
+    // se vio: al arrancar, BlueZ y PipeWire tardan un momento en contestar y
+    // ese "todavía no hay nada" no es una desconexión.
+    property string lastKey: ""
 
-    Timer {
-        interval: 3000
-        running: true
-        onTriggered: {
-            if (root.output)
-                root.routedTo = root.address;
-            root.armed = true;
+    onOutputKeyChanged: root.follow()
+    onConnectedChanged: {
+        if (!root.connected)
+            root.endConnection();
+    }
+
+    Connections {
+        target: AirPodsSessionRepository
+        function onReadyChanged() {
+            root.follow();
         }
     }
 
-    onOutputChanged: {
-        if (!root.output) {
+    function follow(): void {
+        if (!AirPodsSessionRepository.ready)
+            return;
+
+        const key = root.outputKey;
+
+        // Se fue la salida. Desconectados: se acabó. Conectados: puede ser
+        // PipeWire rehaciéndola; si en 3 s no vuelve, se acabó.
+        if (key === "") {
             if (!root.connected)
-                root.routedTo = "";
+                root.endConnection();
+            else if (root.lastKey !== "")
+                lost.restart();
             return;
         }
 
-        if (!root.armed || root.routedTo === root.address)
-            return;
+        // ¿la misma conexión con una salida nueva? (volvió a tiempo, o cambió
+        // de una a otra sin pasar por "ninguna").
+        const sameConnection = lost.running
+                               || (root.lastKey !== "" && root.lastKey.split("#")[0] === root.address);
+        lost.stop();
+        root.lastKey = key;
 
-        root.routedTo = root.address;
+        const routed = AirPodsSessionRepository.routed;
+        if (routed === key)
+            return;                     // ya atendida (también tras reiniciar la shell)
+
+        AirPodsSessionRepository.setRouted(key);
+        if (sameConnection && routed !== "")
+            return;                     // se respeta lo que hayas elegido
+
         if (AudioRepository.currentOutputId !== root.output.id)
             AudioRepository.setOutput(root.output.id);
+    }
+
+    function endConnection(): void {
+        if (root.lastKey === "")
+            return;
+
+        lost.stop();
+        root.lastKey = "";
+        AirPodsSessionRepository.setRouted("");
+    }
+
+    Timer {
+        id: lost
+        interval: 3000
+        onTriggered: root.endConnection()
+    }
+
+    // Lo guardado puede ser de una conexión que terminó con la shell apagada.
+    // Si al arrancar no aparecen, se borra, para que la próxima cuente.
+    Timer {
+        interval: 5000
+        running: true
+        onTriggered: {
+            if (root.lastKey === "" && AirPodsSessionRepository.ready)
+                AirPodsSessionRepository.setRouted("");
+        }
     }
 
     // ── LibrePods ─────────────────────────────────────────────────

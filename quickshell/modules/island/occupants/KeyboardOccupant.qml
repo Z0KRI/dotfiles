@@ -1,13 +1,19 @@
 // Tus teclados Bluetooth en la isla (el Apple o cualquier otro), como en el
 // iPhone y la Mac:
 //   - al conectarlo, su nombre y su batería un momento;
-//   - cuando se queda sin batería (20 % y otra vez 10 %), el aviso en rojo.
+//   - cuando se queda sin batería (20 % y otra vez 10 %), el aviso.
 // Los de cable o receptor no avisan: no hay "conexión" que anunciar, y su
 // batería, si la tienen, no llega por Bluetooth.
 //
+// La batería va DIBUJADA, la misma del iPhone y la de la laptop: el
+// porcentaje del color del estado y al lado la batería llenándose. De un
+// teclado tampoco se sabe si tiene modo de ahorro —eso no existe en un
+// teclado—, así que el color distingue cargando (verde), poca (ámbar) y al
+// límite (rojo).
+//
 // Se va solo. Va con la misma prioridad que los AirPods (70): por encima del
 // volumen y del brillo, por debajo de las notificaciones. Se ve igual que el
-// de los AirPods (DevicePeek) y su ancho sigue al texto con la misma cuenta
+// del iPhone (DevicePeek) y su ancho sigue al texto con la misma cuenta
 // (PeekWidth).
 
 import QtQuick
@@ -27,6 +33,9 @@ IslandOccupant {
 
     name: "keyboard"
     priority: 70
+
+    // De acompañante, en la pastilla de la derecha: el teclado.
+    compactGlyph: Theme.systemIcons.device.keyboard
 
     ephemeral: true
     timeout: 3200
@@ -71,21 +80,13 @@ IslandOccupant {
 
     readonly property real battery: root.live ? root.live.battery : -1
     readonly property bool charging: root.live ? root.live.charging : false
-    readonly property bool low: root.battery >= 0 && !root.charging && root.battery <= 0.2
+    readonly property bool hasBattery: root.battery >= 0
 
     readonly property string title: root.reason === "low"
         ? "Queda poca batería"
         : (root.live ? root.live.name : "Teclado")
 
-    readonly property string detailIcon: {
-        if (root.battery < 0)
-            return "";
-        if (root.reason === "low" && !root.charging)
-            return Theme.systemIcons.batteryLevel.warning;
-        return Theme.batteryIcon(root.battery, root.charging);
-    }
-
-    readonly property string detailText: root.battery >= 0
+    readonly property string detailText: root.hasBattery
         ? Math.round(root.battery * 100) + "%"
         : "Conectado"
 
@@ -94,7 +95,7 @@ IslandOccupant {
         ui: root.ui
         title: root.title
         detailText: root.detailText
-        hasDetailIcon: root.detailIcon !== ""
+        detailMeter: root.hasBattery
     }
 
     contentWidth: measure.width
@@ -104,10 +105,16 @@ IslandOccupant {
             anchors.fill: parent
             glyph: Theme.systemIcons.device.keyboard
             title: root.title
-            detailIcon: root.detailIcon
             detailText: root.detailText
-            alert: root.low
-            dim: root.battery < 0
+
+            // La batería dibujada, la misma del iPhone y la de la laptop. Se
+            // va del triángulo de aviso a propósito: el título ya dice
+            // "Queda poca batería", y el ámbar del nivel lo repite sin
+            // gastar sitio. Dos señales de lo mismo era una de más.
+            meterLevel: root.hasBattery ? root.battery : -1
+            meterCharging: root.charging
+
+            dim: !root.hasBattery
         }
     }
 }

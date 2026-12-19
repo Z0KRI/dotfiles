@@ -80,7 +80,11 @@ Singleton {
     }
 
     readonly property QtObject font: QtObject {
-        readonly property string icon: "lucide"
+        // Los iconos de la shell, en SF Symbols reales hechos fuente
+        // (fonts/sf-symbols.ttf) a partir de los SVG de Apple. Fuente y no imagen
+        // para que salgan nítidos a cualquier resolución —en 1366×768 un PNG se
+        // veía borroso—. El logo de Arch no lo tiene Apple: usa iconNerd.
+        readonly property string icon: "SFShellSymbols"
         readonly property string iconNerd: "JetBrainsMono Nerd Font Propo"
         readonly property string ui: "Adwaita Sans"
         readonly property string mono: "JetBrainsMono Nerd Font"
@@ -133,11 +137,70 @@ Singleton {
         // Centro de control (estilo Tahoe).
         readonly property color tile: Qt.rgba(1, 1, 1, 0.12)
         readonly property color tileHover: Qt.rgba(1, 1, 1, 0.18)
+
+        // Lo que flota solo, sin el marco detrás (las notificaciones). Es el
+        // negro del marco, sin contorno: las tarjetas van con FloatingSurface
+        // (negro arriba que se aclara hasta `floatingFade` abajo, a partir de
+        // `floatingSolidUntil`); las pastillas sueltas, con estos dos.
+        readonly property real floatingSolidUntil: 0.35
+        readonly property real floatingFade: 0.72
+
+        // Con liquid glass, menos negro encima para que el vidrio se vea:
+        // arriba y abajo. Con hyprglass (en vivo) y con la foto (el shader
+        // floatingglass.frag). Más alto = más oscuro y más legible.
+        readonly property real floatingLiveTop: 0.62
+        readonly property real floatingLiveBottom: 0.42
+        readonly property real floatingPhotoTop: 0.6
+        readonly property real floatingPhotoBottom: 0.4
+        // El canto de lente de las piezas sueltas: más angosto que el de los
+        // cajones, que son mucho más grandes.
+        readonly property real floatingBevel: 20
+        readonly property real floatingRefraction: 16
+        readonly property color floating: Qt.rgba(0, 0, 0, 0.86)
+        readonly property color floatingHover: Qt.rgba(0.14, 0.14, 0.14, 0.9)
         readonly property color control: Qt.rgba(1, 1, 1, 0.18)   // círculo apagado
         readonly property color controlOn: "#ffffff"               // círculo encendido
         readonly property color track: Qt.rgba(1, 1, 1, 0.25)      // pista de deslizador
         readonly property int panelRadius: 28
         readonly property int tileRadius: 22
+
+        // ── Liquid glass (cajones del marco y portapapeles) ──
+        // Ver atoms/LiquidGlass.qml y shaders/liquidglass.frag.
+        //
+        // Como lo corrigió Apple (referencia: el panel de Siri de macOS):
+        // vidrio ESCARCHADO, oscuro y vivo, no transparente con lente. Lo de
+        // atrás se ve en manchas de color, nunca nítido, para que el texto se
+        // lea; el negro baja parejo de arriba abajo y nunca llega a cero; y
+        // la orilla no dobla ni separa colores.
+        //
+        // El negro baja en línea recta desde el lado pegado al marco (1)
+        // hasta la orilla libre (glassEdgeAlpha). Medido en la referencia:
+        // ~99 % arriba, ~60 % a la mitad, ~25 % abajo. `glassSolidUntil`
+        // deja un tramo negro entero antes de empezar a bajar (0 = ninguno).
+        readonly property real glassSolidUntil: 0.0
+        // Cuánto negro queda en la orilla libre (0 = vidrio limpio).
+        readonly property real glassEdgeAlpha: 0.22
+        // El canto: qué tan ancho es (px) y cuánto dobla lo de atrás (px).
+        // En 0: la orilla ya no hace de lente.
+        readonly property real glassBevel: 56
+        readonly property real glassRefraction: 0
+        // Separación de colores en el canto, como un prisma (px). 0 = no.
+        readonly property real glassAberration: 0
+        // Colores de atrás más vivos (1 = igual).
+        readonly property real glassSaturation: 1.5
+        // Lupa: todo el vidrio agranda lo de atrás (1 = igual).
+        readonly property real glassMagnify: 1.0
+        // Desenfoque de lo de atrás (0–1 de MultiEffect, sobre glassBlurMax).
+        readonly property real glassBlur: 0.5
+        readonly property int glassBlurMax: 64
+        // Con hyprglass (vidrio en vivo del compositor): el mismo negro en la
+        // orilla. Hyprland solo pone vidrio donde la capa tiene algo visible
+        // (mask_threshold en hypr/theme/config/glass.lua), así que no puede
+        // bajar a 0; con la referencia ya no hace falta que baje tanto.
+        readonly property real glassLiveEdgeAlpha: 0.22
+        // Con hyprglass cargado, usar de todos modos la versión con foto
+        // (lupa incluida, pero sin movimiento).
+        readonly property bool glassPreferPhoto: false
 
         // Rojo de aviso o de "borrar", sobre el negro: más suave que el de la
         // isla (#ff453a) porque aquí compite con fondos y texto blanco, no
@@ -200,6 +263,11 @@ Singleton {
         readonly property int spotlightWidth: 640
         readonly property int spotlightMaxList: 420
 
+        // La chuleta de atajos: más ancha que Spotlight porque lleva dos
+        // columnas (las teclas y lo que hacen), y crece desde el mismo tope.
+        readonly property int shortcutsWidth: 760
+        readonly property int shortcutsMaxList: 440
+
         // El portapapeles, en la esquina.
         readonly property int clipboardWidth: 360
         readonly property int clipboardHeight: 352
@@ -255,6 +323,25 @@ Singleton {
         readonly property color group: root.isDark ? "#2a2a2c" : "#ffffff"
         readonly property color groupBorder: root.isDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.06)
         readonly property color separator: root.isDark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.08)
+
+        // El color del cuadrito de cada sección (SymbolTile), los de Ajustes del
+        // Sistema de macOS. No cambian con el modo: en macOS tampoco.
+        readonly property var tiles: ({
+            blue: "#0a84ff",
+            gray: "#8e8e93",
+            graphite: "#636366",
+            black: "#1c1c1e",
+            green: "#30b94d",
+            battery: "#30d158",
+            red: "#ff3b30",
+            pink: "#ff2d55",
+            indigo: "#5e5ce6",
+            orange: "#ff9f0a",
+            yellow: "#ffcc00",
+            purple: "#bf5af2",
+            teal: "#40c8e0",
+            brown: "#a2845e"
+        })
 
         readonly property color text: root.isDark ? "#f5f5f7" : "#1d1d1f"
         readonly property color textMuted: root.isDark ? "#98989d" : "#6e6e73"
@@ -392,200 +479,292 @@ Singleton {
         return glyphs.low;
     }
 
+    // ── la batería dibujada ───────────────────────────────────────
+    //
+    // Se mide con el tamaño de letra al que acompaña, nunca en píxeles
+    // fijos. La razón no es de estilo: en esta shell las cajas y el texto
+    // escalan con FACTORES DISTINTOS entre breakpoints (px() y text()), así
+    // que una batería medida en píxeles y el porcentaje de al lado se van
+    // separando de una pantalla a otra. Midiéndola con la letra, crecen
+    // juntos siempre.
+    //
+    // Es, además, cómo funciona en iOS: ahí la batería es un símbolo de la
+    // fuente, no una imagen, y por eso sigue al texto.
+    function meterBody(fontSize: real): int {
+        return Math.round(fontSize * root.island.meterRatio);
+    }
+
+    function meterTall(fontSize: real): int {
+        return Math.round(fontSize);
+    }
+
+    function meterNub(fontSize: real): int {
+        return Math.max(2, Math.round(fontSize * root.island.meterNubRatio));
+    }
+
+    // Lo que ocupa entera, punta incluida: lo que hay que reservarle.
+    function meterSpan(fontSize: real): int {
+        return root.meterBody(fontSize) + Math.round(root.meterNub(fontSize) * 1.5);
+    }
+
+    // El aro de los AirPods, también medido con la letra.
+    function ringSize(fontSize: real): int {
+        return Math.round(fontSize * root.island.ringRatio);
+    }
+
+    function ringThickness(fontSize: real): int {
+        return Math.max(2, Math.round(fontSize * root.island.ringThicknessRatio));
+    }
+
+    // De qué color va la batería.
+    //
+    // El orden importa, y es el de iOS: el modo de ahorro manda sobre todo
+    // —por eso sale ámbar aunque esté cargando— y el nivel crítico manda
+    // sobre el cargador. Se ve en el propio iPhone: al 2 % cargando con
+    // ahorro sale ámbar, y al 3 % cargando sin ahorro sale rojo.
+    function batteryTint(level: real, charging: bool, saving: bool): color {
+        if (saving)
+            return root.island.batteryLow;
+        if (level >= 0 && level <= 0.05)
+            return root.island.batteryCritical;
+        if (charging)
+            return root.island.batteryGood;
+        if (level >= 0 && level <= 0.2)
+            return root.island.batteryLow;
+        return root.island.fg;
+    }
+
     readonly property QtObject systemIcons: QtObject {
-        // El logo de Arch es un glifo de Nerd Font: su tamaño va por `ink`
-        // (lo que mide el DIBUJO), no por tamaño de fuente. Ver Icon.qml.
+        // Casi todos son SF Symbols de la fuente propia (Theme.font.icon =
+        // "SFShellSymbols"), hechos de los SVG reales de Apple. Cada \uXXXX es un
+        // carácter del área de uso privado; el comentario dice qué SF Symbol es.
+        // El logo de Arch NO lo tiene Apple: sigue en Nerd Font. Y Bluetooth
+        // tampoco (marca registrada): esos dos vienen de lucide, fusionados en la
+        // misma fuente para no tener que cambiar de familia.
         readonly property var arch: ({
             icon: "\udb82\udcc7",   // nf-md-arch (U+F08C7), como par sustituto
             ink: 17,
             family: root.font.iconNerd
         })
 
-        readonly property string squirrel: ""
-        readonly property string search: ""
-        readonly property string calendar: ""
-        readonly property string controlCenter: ""
-        readonly property string lock: ""
-        readonly property string chevronLeft: ""
-        readonly property string chevronRight: ""
+        readonly property string squirrel: "\ue966"          // SF: hare.fill
+        readonly property string search: "\ue900"          // SF: magnifyingglass
+        readonly property string calendar: "\ue901"          // SF: calendar
+        readonly property string controlCenter: "\ue902"          // SF: switch.2
+        readonly property string lock: "\ue903"          // SF: lock
+        readonly property string chevronLeft: "\ue904"          // SF: chevron.left
+        readonly property string chevronRight: "\ue905"          // SF: chevron.right
+        readonly property string mic: "\ue906"          // SF: microphone
+        readonly property string micOff: "\ue907"          // SF: microphone.slash
+        readonly property string sunDim: "\ue908"          // SF: sun.min
+        readonly property string sun: "\ue909"          // SF: sun.max
+        readonly property string moon: "\ue90a"          // SF: moon
+        readonly property string darkMode: "\ue90b"          // SF: circle.lefthalf.filled
+        readonly property string screenshot: "\ue90d"          // SF: camera.viewfinder
+        readonly property string colorPicker: "\ue90e"          // SF: eyedropper.halffull
+        readonly property string audioOutput: "\ue90f"          // SF: speaker.wave.2.fill
+        readonly property string music: "\ue910"          // SF: music.note
+        readonly property string settings: "\ue911"          // SF: gearshape
+        readonly property string bell: "\ue912"          // SF: bell
+        readonly property string monitor: "\ue913"          // SF: display
+        readonly property string panelTop: "\ue914"          // SF: menubar.rectangle
+        readonly property string island: "\ue915"          // SF: capsule
+        readonly property string info: "\ue916"          // SF: info.circle
+        readonly property string check: "\ue917"          // SF: checkmark
+        readonly property string more: "\ue918"          // SF: ellipsis
+        readonly property string spinner: "\ue919"          // SF: progress.indicator
+        readonly property string ethernet: "\ue91a"          // SF: cable.connector
+        readonly property string globe: "\ue91b"          // SF: globe
+        readonly property string laptop: "\ue91c"          // SF: laptopcomputer
+        readonly property string softwareUpdate: "\ue91d"          // SF: arrow.clockwise
+        readonly property string upToDate: "\ue91e"          // SF: checkmark.circle
+        readonly property string gitBranch: "\ue91f"          // SF: arrow.trianglehead.branch
+        readonly property string upDown: "\ue921"          // SF: chevron.up.chevron.down
+        readonly property string xMark: "\ue922"          // SF: xmark
+        readonly property string minus: "\ue923"          // SF: minus
+        readonly property string plus: "\ue924"          // SF: plus
+        readonly property string clearField: "\ue925"          // SF: xmark.circle.fill
+        readonly property string trash: "\ue926"          // SF: trash
+        readonly property string history: "\ue927"          // SF: clock.arrow.trianglehead.counterclockwise.rotate.90
+        readonly property string warmth: "\ue928"          // SF: thermometer.sun.fill
+        readonly property string phoneCall: "\ue929"          // SF: phone.fill
+        readonly property string scanning: "\ue92a"          // SF: antenna.radiowaves.left.and.right
+        readonly property string cpu: "\ue92b"          // SF: cpu
+        readonly property string memory: "\ue92c"          // SF: memorychip
+        readonly property string gpu: "\ue92d"          // SF: cpu.fill
+        readonly property string clock: "\ue92e"          // SF: clock
+        readonly property string user: "\ue92f"          // SF: person.crop.circle
+        readonly property string monitorCheck: "\ue930"          // SF: checkmark.rectangle
+        readonly property string monitorOff: "\ue931"          // SF: rectangle.slash
+        readonly property string rotate: "\ue91d"          // SF: arrow.clockwise
+        readonly property string mirror: "\ue932"          // SF: rectangle.on.rectangle
+        readonly property string resolution: "\ue933"          // SF: aspectratio
+        readonly property string vrr: "\ue934"          // SF: bolt
 
-        readonly property string mic: ""
-        readonly property string micOff: ""
-        readonly property string sunDim: ""
-        readonly property string sun: ""
-        readonly property string moon: ""
-        readonly property string darkMode: ""
-        readonly property string stayAwake: ""
-        readonly property string screenshot: ""
-        readonly property string colorPicker: ""
-        readonly property string audioOutput: ""
-        readonly property string music: ""
+        // Añadidos a la fuente desde el .fig de SF Symbols (U+E96E..E972).
+        readonly property string airplaneMode: "\ue96e"       // SF: airplane
+        readonly property string focus: "\ue96f"              // SF: moon.fill (Concentración)
+        readonly property string home: "\ue970"               // SF: house.fill
+        readonly property string voiceMemo: "\ue971"          // SF: waveform
+        readonly property string vpn: "\ue972"                // SF: lock.shield.fill
+        // Siri y atajos no tienen un SF Symbol propio: reutilizan glifos que ya
+        // están en la fuente (sparkles y command).
+        readonly property string siri: "\ue942"               // SF: sparkles
+        readonly property string shortcuts: "\ue936"          // SF: command
+        // Tus AirPods: en la barra, en Bluetooth y Sonido, en Ajustes y en la isla.
+        readonly property string airpodsPro: "\uea8b"         // SF: airpodspro
 
-        // Ajustes. Van como \uXXXX a propósito: los glifos de Lucide son
-        // caracteres de uso privado y se pierden al copiarlos por el chat;
-        // el código escapado llega siempre igual.
-        readonly property string settings: "\ue154"       // Lucide: settings
-        readonly property string bell: "\ue059"           // bell
-        readonly property string monitor: "\ue11d"        // monitor
-        readonly property string panelTop: "\ue435"       // panel-top
-        readonly property string island: "\ue376"         // rectangle-horizontal
-        readonly property string info: "\ue0f9"           // info
-        readonly property string check: "\ue06c"          // check
-        // Wi-Fi: el botón de "más" de cada red y la ruedita de "buscando".
-        readonly property string more: "\ue0b6"           // ellipsis
-        readonly property string spinner: "\ue109"        // loader
-        // Red (cable): el servicio, la sección y el botón de ayuda.
-        readonly property string ethernet: "\ue61f"       // chevrons-left-right-ellipsis
-        readonly property string globe: "\ue0e8"          // globe
-        // General › Acerca de y Actualización de software.
-        readonly property string laptop: "\ue1cd"         // laptop
-        readonly property string softwareUpdate: "\ue145" // refresh-cw
-        readonly property string upToDate: "\ue226"       // check-circle-2
-        readonly property string gitBranch: "\ue0e2"      // git-branch
-        readonly property string copy: "\ue09e"           // copy
-        readonly property string upDown: "\ue211"         // chevrons-up-down
-        readonly property string xMark: "\ue1b2"          // x
-        readonly property string minus: "\ue11c"          // minus
-        readonly property string plus: "\ue13d"           // plus
-        readonly property string clearField: "\ue084"     // circle-x
-        readonly property string trash: "\ue18e"          // trash-2
-        readonly property string history: "\ue1f5"        // history
-        readonly property string warmth: "\ue188"         // thermometer-sun
-        readonly property string phoneCall: "\ue134"      // phone-call
-        readonly property string scanning: "\ue1ba"       // bluetooth-searching
-        readonly property string cpu: "\ue0a9"            // cpu
-        readonly property string memory: "\ue445"         // memory-stick
-        readonly property string gpu: "\ue66a"            // gpu
-        readonly property string clock: "\ue250"          // clock-3
-        readonly property string user: "\ue19f"           // user
+        // Ajustes › General: Almacenamiento, Fecha y hora, Idioma y región.
+        readonly property string internalDrive: "\ueed8"      // SF: internaldrive
+        readonly property string externalDrive: "\uedb3"      // SF: externaldrive
+        readonly property string location: "\uef64"           // SF: location
+        readonly property string arrowUp: "\ueb2f"            // SF: arrow.up
+        readonly property var storage: ({
+            documents: "\ued5d",  // SF: doc
+            photos: "\ue94e",     // SF: photo
+            music: "\ue910",      // SF: music.note
+            videos: "\uedf2",     // SF: film
+            games: "\ue965",      // SF: gamecontroller.fill
+            developer: "\uee6e",  // SF: hammer
+            cache: "\uecdd",      // SF: clock.arrow.circlepath
+            trash: "\ue926",      // SF: trash
+            other: "\ue94b",      // SF: folder
+            apps: "\ue939",       // SF: square.grid.2x2
+            packages: "\uf17b",   // SF: shippingbox
+            system: "\uee38"      // SF: gearshape.2
+        })
 
-        // Pantallas.
-        readonly property string monitorCheck: "\ue482"   // monitor-check
-        readonly property string monitorOff: "\ue1dc"     // monitor-off
-        readonly property string rotate: "\ue149"         // rotate-cw
-        readonly property string mirror: "\ue09e"         // copy
-        readonly property string resolution: "\ue2ec"     // scaling
-        readonly property string vrr: "\ue1b4"            // zap
-
-        // AirPods (Lucide): modos de ruido, conversación y modo Apple. Su
-        // batería usa la de todos (batteryLevel).
         readonly property var airpods: ({
-            off: "\ue401",            // circle-off
-            transparency: "\ue382",   // ear
-            adaptive: "\ue412",       // sparkles
-            anc: "\ue383",            // ear-off
-            conversation: "\ue51e",   // speech
-            appleMode: "\ue34e"       // apple
+            off: "\ue940",  // SF: circle.slash
+            transparency: "\ue941",  // SF: ear
+            adaptive: "\ue942",  // SF: sparkles
+            anc: "\ue943",  // SF: ear.fill
+            conversation: "\ue944",  // SF: person.wave.2
+            appleMode: "\ue945"   // SF: apple.logo
         })
 
-        // Teclado: Ajustes › Teclado, la hoja de emparejamiento y la isla.
-        readonly property string functionKeys: "\ue22d"   // function-square
-        readonly property string command: "\ue09a"        // command
-        readonly property string swapKeys: "\ue24a"       // arrow-left-right
-        readonly property string languages: "\ue0fe"      // languages
-        readonly property string launchpad: "\ue0ff"      // layout-grid
-        readonly property string warning: "\ue193"        // alert-triangle
+        readonly property string functionKeys: "\ue935"          // SF: fn
+        readonly property string command: "\ue936"          // SF: command
+        readonly property string swapKeys: "\ue937"          // SF: arrow.left.arrow.right
+        readonly property string languages: "\ue938"          // SF: character.bubble
+        readonly property string launchpad: "\ue939"          // SF: square.grid.2x2
+        readonly property string warning: "\ue93a"          // SF: exclamationmark.triangle
 
-        // Batería, de todo lo que la tiene (AirPods, teclados, el iPhone).
-        // Cuál toca según el nivel lo decide Theme.batteryIcon().
         readonly property var batteryLevel: ({
-            full: "\ue055",      // battery-full
-            medium: "\ue057",    // battery-medium
-            low: "\ue056",       // battery-low
-            charging: "\ue054",  // battery-charging
-            warning: "\ue3ac"    // battery-warning
+            full: "\ue946",  // SF: battery.100percent
+            medium: "\ue947",  // SF: battery.50percent
+            low: "\ue948",  // SF: battery.25percent
+            charging: "\ue949",  // SF: battery.100percent.bolt
+            warning: "\ue94a"   // SF: battery.0percent
         })
 
-        // Spotlight: los chips de modo y el glifo de respaldo de cada tipo de
-        // resultado (cuando el tema de íconos no trae uno).
         readonly property var launcher: ({
-            all: "\ue151",         // search
-            apps: "\ue0ff",        // layout-grid
-            files: "\ue0d7",       // folder
-            clipboard: "\ue085",   // clipboard
-            file: "\ue0c0",        // file
-            image: "\ue0f6",       // image
-            text: "\ue0cc",        // file-text
-            web: "\ue0e8",         // globe
-            link: "\ue102",        // link
-            command: "\ue181",     // terminal
-            code: "\ue093",        // code
-            enter: "\ue0a1"        // corner-down-left
+            all: "\ue900",  // SF: magnifyingglass
+            apps: "\ue939",  // SF: square.grid.2x2
+            files: "\ue94b",  // SF: folder
+            clipboard: "\ue94c",  // SF: clipboard
+            file: "\ue94d",  // SF: document
+            image: "\ue94e",  // SF: photo
+            text: "\ue94f",  // SF: text.document
+            web: "\ue91b",  // SF: globe
+            link: "\ue950",  // SF: link
+            command: "\ue951",  // SF: apple.terminal
+            code: "\ue952",  // SF: chevron.left.forwardslash.chevron.right
+            enter: "\ue953"   // SF: return.left
         })
 
-        // Responder un mensaje desde la isla: mandar, y mientras se manda.
-        readonly property string send: "\ue152"          // send
-        readonly property string sending: "\ue109"       // loader
+        readonly property string send: "\ue93b"          // SF: paperplane.fill
+        readonly property string sending: "\ue919"          // SF: progress.indicator
 
-        // Llamada en curso (Lucide). Colgar es el mismo teléfono, girado.
         readonly property var call: ({
-            phone: "\ue133",         // phone
-            speaker: "\ue1ab",       // volume-2
-            mic: "\ue118",           // mic
-            micOff: "\ue119",        // mic-off
-            more: "\ue0b6"           // ellipsis
+            phone: "\ue929",  // SF: phone.fill
+            speaker: "\ue90f",  // SF: speaker.wave.2.fill
+            mic: "\ue954",  // SF: microphone.fill
+            micOff: "\ue955",  // SF: microphone.slash.fill
+            more: "\ue918"   // SF: ellipsis
         })
 
-        // Menú de Arch (antes iban vacíos: sus glifos se perdieron al copiarlos).
-        readonly property string forceQuit: "\ue084"      // circle-x
-        readonly property string restart: "\ue148"        // rotate-ccw
-        readonly property string power: "\ue140"          // power
-        readonly property string logout: "\ue10e"         // log-out
+        readonly property string forceQuit: "\ue93c"          // SF: xmark.circle
+        readonly property string restart: "\ue93d"          // SF: arrow.counterclockwise
+        readonly property string power: "\ue93e"          // SF: power
+        readonly property string logout: "\ue93f"          // SF: rectangle.portrait.and.arrow.right
 
-        // Los del reproductor de la isla: rellenos, como los de macOS. Son de
-        // la Nerd Font (Font Awesome), no de Lucide, que solo tiene contornos.
+        // Menú de la app (AppMenu): glifos que ya estaban, con su nombre.
+        readonly property string openFiles: "\ue920"      // SF: document.on.document
+        readonly property string pause: "\ue957"          // SF: pause.fill
+        readonly property string play: "\ue956"           // SF: play.fill
+
+        // El transporte del reproductor: la isla y el tile "Ahora suena" del
+        // Centro de control usan los mismos (◀◀ ▶ ▶▶), como en macOS.
         readonly property var transport: ({
-            play: "\uf04b",       // fa-play
-            pause: "\uf04c",      // fa-pause
-            previous: "\uf04a",   // fa-backward
-            next: "\uf04e"        // fa-forward
+            play: "\ue956",  // SF: play.fill
+            pause: "\ue957",  // SF: pause.fill
+            previous: "\ue958",  // SF: backward.fill
+            next: "\ue959"   // SF: forward.fill
         })
 
-        readonly property var media: ({
-            play: "",
-            pause: "",
-            previous: "",
-            next: ""
-        })
-
-        // Sin carátula: lo que suena, según Player.kind (Lucide).
         readonly property var cover: ({
-            music: "\ue122",      // music (el mismo de `music`)
-            video: "\ue5ec"       // tv-minimal-play
+            music: "\ue910",  // SF: music.note
+            video: "\ue95a"   // SF: play.tv
         })
 
         readonly property var volume: ({
-            muted: "",
-            low: "",
-            medium: "",
-            high: ""   
+            muted: "\ue95b",  // SF: speaker.slash.fill
+            low: "\ue95c",  // SF: speaker.wave.1.fill
+            medium: "\ue90f",  // SF: speaker.wave.2.fill
+            high: "\ue95d"   // SF: speaker.wave.3.fill
         })
 
+        // SF tiene un solo símbolo de Wi-Fi (no uno por barra de señal): lleno
+        // con red, tachado si el radio está apagado.
         readonly property var wifi: ({
-            high: "",
-            medium: "",
-            low: "",
-            none: "",
-            off: ""
+            high: "\ue95e",  // SF: wifi
+            medium: "\ue95e",  // SF: wifi
+            low: "\ue95e",  // SF: wifi
+            none: "\ue95e",  // SF: wifi
+            off: "\ue95f"   // SF: wifi.slash
         })
 
         readonly property var bluetooth: ({
-            on: "",
-            off: ""
+            on: "\ue967",  // bluetooth (lucide)
+            off: "\ue968"   // bluetooth-off (lucide)
         })
 
         readonly property var device: ({
-            speaker: "",   
-            headphones: "",
-            display: "",
-            phone: "",
-            keyboard: "",
-            mouse: "",
-            gamepad: "",
-            laptop: "",
-            bluetooth: ""
+            speaker: "\ue960",  // SF: hifispeaker.fill
+            headphones: "\ue961",  // SF: headphones
+            display: "\ue913",  // SF: display
+            phone: "\ue962",  // SF: iphone
+            keyboard: "\ue963",  // SF: keyboard
+            mouse: "\ue964",  // SF: computermouse
+            gamepad: "\ue965",  // SF: gamecontroller.fill
+            laptop: "\ue91c",  // SF: laptopcomputer
+            bluetooth: "\ue967"   // SF: bluetooth (lucide)
+        })
+
+        // Taildrop (el AirDrop por Tailscale). Casi todo reutiliza glifos de
+        // arriba; los propios —el radar de AirDrop, recibir, iPad, escritorio y
+        // TV— se añadieron a la fuente (U+E969..E96D).
+        readonly property var taildrop: ({
+            icon: "\ue969",      // SF: shareplay (persona entre arcos, tipo AirDrop)
+            send: "\ue93b",      // SF: paperplane.fill
+            received: "\ue96a",  // SF: square.and.arrow.down
+            folder: "\ue94b",    // SF: folder
+            file: "\ue94d",      // SF: document
+            files: "\ue920",     // SF: document.on.document
+            done: "\ue917",      // SF: checkmark
+            failed: "\ue93a",    // SF: exclamationmark.triangle
+            cancel: "\ue922",    // SF: xmark
+            device: {
+                phone: "\ue962",     // SF: iphone
+                tablet: "\ue96b",    // SF: ipad
+                laptop: "\ue91c",    // SF: laptopcomputer
+                desktop: "\ue96c",   // SF: desktopcomputer
+                tv: "\ue96d"         // SF: tv
+            }
         })
     }
+
 
     readonly property QtObject island: QtObject {
         // Cerrada y abierta. Las medidas INCLUYEN las alas. Con el marco, las
@@ -637,6 +816,50 @@ Singleton {
         readonly property int peekIconGap: 6      // ícono → texto, a la derecha
         readonly property int peekText: 12
         readonly property int peekMaxWidth: 476   // más allá, el nombre se corta (alas incluidas)
+
+        // ── el aviso de batería ───────────────────────────────
+        //
+        // Más alto que un aviso normal porque lleva dos líneas (el nivel y
+        // el modo de ahorro), como el de iOS. Y mucho más redondeado: a esta
+        // altura, el radio de un notch de una línea lo dejaría cuadrado.
+        readonly property int alertHeight: 60
+        readonly property int alertRadius: 27
+        readonly property int alertEdge: 20
+        readonly property int alertTitle: 15
+        readonly property int alertSubtitle: 14
+
+        // La batería dibujada no tiene tamaño propio: se mide con la LETRA
+        // que la acompaña (ver meterBody y compañía, más abajo). Esto es la
+        // proporción, no píxeles — el cuerpo mide el doble de ancho que alto,
+        // y el alto es el de la letra.
+        readonly property real meterRatio: 2.0
+        readonly property real meterNubRatio: 0.16
+
+        // El anillo de los AirPods: iOS no les pone la batería horizontal
+        // sino un aro. El diámetro y el grosor salen de la letra, igual que
+        // la batería, para que crezcan con el texto y no en píxeles fijos.
+        readonly property real ringRatio: 1.9
+        readonly property real ringThicknessRatio: 0.26
+
+        // La cápsula de color que la rodea en el aviso.
+        readonly property int badgeWidth: 54
+        readonly property int badgeHeight: 40
+
+        // Los tres estados, con los colores de sistema de Apple: verde
+        // cargando, ámbar en ahorro o con poca, rojo al límite.
+        readonly property color batteryGood: "#30d158"
+        readonly property color batteryLow: "#f5c84c"
+        readonly property color batteryCritical: "#ff453a"
+        // ── partida en dos ────────────────────────────────────
+        // Cuando dos ocupantes la quieren a la vez: a la izquierda el que
+        // manda, a la derecha una pastilla con el símbolo del otro. El ancho
+        // es hueco + ala a cada lado (36 + 14 + 14): la parte útil sale
+        // cuadrada contra los 32 de alto, que es lo que la hace leerse como
+        // un botón redondo y no como una isla chiquita.
+        readonly property int splitGap: 12
+        readonly property int compactWidth: 64
+        readonly property int compactGlyph: 15
+        readonly property int splitDuration: 440
 
         readonly property color bg: "#000000"
         readonly property color fg: "#f2f2f7"

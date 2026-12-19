@@ -18,4 +18,5 @@ Singleton {
     function powerOff(): void { SessionRepository.powerOff(); }
     function lock(): void { SessionRepository.lock(); }
     function logout(): void { SessionRepository.logout(); }
+    function restartShell(section): void { SessionRepository.restartShell(section); }
 }

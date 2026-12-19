@@ -52,3 +52,10 @@ end
 if package.searchpath("hosts.keyboard", package.path) then
     require("hosts.keyboard")
 end
+
+-- Tus idiomas de respaldo (Ajustes › Idioma y región: la variable LANGUAGE,
+-- p. ej. "es_MX:es:en_US:en"). Lo escribe tu shell y no va a git. Va aquí y
+-- no en /etc/locale.conf porque systemd no acepta una lista ahí.
+if package.searchpath("hosts.locale", package.path) then
+    require("hosts.locale")
+end

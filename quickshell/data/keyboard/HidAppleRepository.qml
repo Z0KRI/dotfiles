@@ -27,6 +27,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.data.session
 
 Singleton {
     id: root
@@ -63,6 +64,7 @@ Singleton {
 
         root.lastError = "";
         root.applying = true;
+        PolkitRepository.expect("Ajustes del Sistema", "cambiar cómo funcionan las teclas de tu teclado Apple");
         writer.command = ["pkexec", "/bin/sh", "-c", root.writeScript, "sh",
                           String(fnmode), String(swapOptCmd), String(isoLayout)];
         writer.running = true;

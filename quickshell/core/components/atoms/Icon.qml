@@ -1,8 +1,9 @@
 // ÁTOMO: un ícono de fuente (un glifo).
 //
 // Dos formas de darle tamaño:
-//   size  el tamaño de la FUENTE (font.pixelSize). Sirve para Lucide, que es
-//         una sola fuente que viene en tus dotfiles: mide igual en todos lados.
+//   size  el tamaño de la FUENTE (font.pixelSize). Sirve para la fuente de
+//         iconos SF (sf-symbols.ttf), que viene en tus dotfiles: mide igual en
+//         todos lados.
 //   ink   el tamaño del DIBUJO, en píxeles. Para glifos de Nerd Font, como el
 //         logo de Arch: el mismo glifo mide 15, 21 o 25 px a pixelSize 25
 //         según qué variante lo pinte (Mono, normal/Propo o Symbols Mono), y

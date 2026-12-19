@@ -61,13 +61,10 @@ Scope {
             readonly property int reserveTop: perScreen.reserveSide
                 + (BarVisibility.reserveSpace(perScreen.modelData) ? perScreen.ui.glass.barHeight : 0)
 
-            // A la derecha, además, el panel de notificaciones mientras está
-            // abierto en esta pantalla: las ventanas se angostan y Hyprland
-            // las reacomoda con su animación, en vez de quedar debajo.
+            // A la derecha, lo mismo que en los otros lados. El panel de
+            // notificaciones NO aparta nada: se abre encima de las ventanas,
+            // como en macOS, y tu app conserva su ancho.
             readonly property int reserveRight: perScreen.reserveSide
-                + (NotificationCenter.isOpenOn(perScreen.modelData.name)
-                   ? perScreen.ui.frame.notificationsWidth
-                   : 0)
 
             BarFrame {
                 screen: perScreen.modelData

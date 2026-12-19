@@ -14,6 +14,8 @@ import qs.domain.settings
 import qs.domain.desktop
 import qs.domain.keyboard
 import qs.domain.system
+import qs.domain.power
+import qs.domain.time
 
 Scope {
     id: root
@@ -48,8 +50,16 @@ Scope {
     //
     // SoftwareUpdate: busca actualizaciones de tus dotfiles sola, y tras un
     // update reabre Ajustes para enseñarte cómo salió.
+    //
+    // BatteryHealth: anota el historial de la batería cada minuto (las
+    // gráficas de Ajustes › Batería) y aplica el modo de bajo consumo al
+    // conectar o quitar el cargador.
+    //
+    // DateTime: la zona horaria automática (si la encendiste) se revisa al
+    // arrancar y cada 2 horas.
     readonly property var awake: [Appearance.dark, Brightness.value, NightLight.enabled,
-                                  AppleKeyboard.swapCommandOption, SoftwareUpdate.available]
+                                  AppleKeyboard.swapCommandOption, SoftwareUpdate.available,
+                                  BatteryHealth.recording, DateTime.autoZone]
 
     LazyLoader {
         active: SettingsControl.shown

@@ -1,0 +1,70 @@
+diff --git a/linux-rust/src/media_controller.rs b/linux-rust/src/media_controller.rs
+index 5bd68b1a..a9ef8a1d 100644
+--- a/linux-rust/src/media_controller.rs
++++ b/linux-rust/src/media_controller.rs
+@@ -29,6 +29,7 @@ struct OwnedCardInfo {
+     index: u32,
+     proplist: Proplist,
+     profiles: Vec<OwnedCardProfileInfo>,
++    active_profile: Option<String>,
+ }
+ 
+ #[derive(Clone, Debug)]
+@@ -348,6 +349,16 @@ impl MediaController {
+             }
+         }
+ 
++        // Already on an A2DP profile (whatever the codec): leave it alone.
++        // Switching recreates the PipeWire sink, which is an audible dropout,
++        // and the user may have picked that codec on purpose.
++        if let Some(active) = self.get_active_profile().await
++            && active.starts_with("a2dp-sink")
++        {
++            debug!("A2DP profile already active ({}), not switching", active);
++            return;
++        }
++
+         let preferred_profile = self.get_preferred_a2dp_profile().await;
+         if preferred_profile.is_empty() {
+             error!("No suitable A2DP profile found");
+@@ -564,7 +575,9 @@ impl MediaController {
+             return cached_profile;
+         }
+ 
+-        for profile in ["a2dp-sink-sbc_xq", "a2dp-sink-sbc", "a2dp-sink"] {
++        // "a2dp-sink" is PipeWire's best available codec (AAC on AirPods), so
++        // it goes first; the SBC variants are only a fallback.
++        for profile in ["a2dp-sink", "a2dp-sink-sbc_xq", "a2dp-sink-sbc"] {
+             if self.is_profile_available(index, profile).await {
+                 info!("Selected best available A2DP profile: {}", profile);
+                 self.state.lock().await.cached_a2dp_profile = profile.to_string();
+@@ -575,6 +588,18 @@ impl MediaController {
+         String::new()
+     }
+ 
++    async fn get_active_profile(&self) -> Option<String> {
++        let index = self.state.lock().await.device_index?;
++        tokio::task::spawn_blocking(move || {
++            get_card_info_list_sync()
++                .into_iter()
++                .find(|c| c.index == index)
++                .and_then(|card| card.active_profile)
++        })
++            .await
++            .unwrap_or(None)
++    }
++
+     async fn is_profile_available(&self, card_index: u32, profile: &str) -> bool {
+         let profile_name = profile.to_string();
+         tokio::task::spawn_blocking(move || {
+@@ -924,6 +949,10 @@ fn get_card_info_list_sync() -> Vec<OwnedCardInfo> {
+                     index: item.index,
+                     proplist: item.proplist.clone(),
+                     profiles,
++                    active_profile: item
++                        .active_profile
++                        .as_ref()
++                        .and_then(|p| p.name.as_ref().map(|n| n.to_string())),
+                 });
+             }
+         }

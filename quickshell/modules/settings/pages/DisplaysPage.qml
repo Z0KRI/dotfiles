@@ -108,7 +108,7 @@ SettingsPage {
         visible: root.monitor !== null
 
         icon: root.usable ? Theme.systemIcons.monitor : Theme.systemIcons.monitorOff
-        tint: root.usable ? "#0a84ff" : "#8e8e93"
+        tint: root.usable ? Theme.window.tiles.blue : Theme.window.tiles.gray
         title: root.monitor?.title ?? ""
         description: {
             const m = root.monitor;
@@ -336,7 +336,7 @@ SettingsPage {
 
         ToggleRow {
             icon: Theme.systemIcons.warmth
-            tint: "#ff9f0a"
+            tint: Theme.window.tiles.orange
             title: "Luz nocturna"
             checked: NightLight.enabled
             onToggled: NightLight.toggle()

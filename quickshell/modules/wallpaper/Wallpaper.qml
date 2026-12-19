@@ -65,13 +65,12 @@ Scope {
         attach: "bottom"
         open: Wallpapers.shown
 
-        // Cuántas tarjetas caben a lo ancho, con aire a los lados. Con más
-        // fondos que eso, el cajón se desplaza de lado (rueda o flechas).
-        // Ancho fijo: no crece con los fondos. Si hay más de los que caben,
-        // la fila se desplaza de lado (ver WallpaperPanel).
+        // A la medida de los fondos que haya, hasta un máximo (deckCards).
+        // Con más, deja de crecer y la fila se desplaza de lado (ver
+        // WallpaperPanel).
         bodyWidth: Wallpapers.empty
             ? drawer.ui.px(560)
-            : drawer.ui.deckFixedWidth(drawer.width, 160)
+            : drawer.ui.deckWidthFor(Wallpapers.list.length, drawer.width, 160)
         bodyHeight: drawer.ui.frame.deckHeight
         closedWidth: drawer.ui.frame.deckClosedWidth
 

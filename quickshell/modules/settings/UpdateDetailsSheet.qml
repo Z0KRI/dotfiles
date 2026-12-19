@@ -38,7 +38,7 @@ Sheet {
 
             size: root.ui.px(36)
             icon: Theme.systemIcons.softwareUpdate
-            tint: "#0a84ff"
+            tint: Theme.window.tiles.blue
         }
 
         Column {

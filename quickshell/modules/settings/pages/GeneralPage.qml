@@ -1,7 +1,10 @@
 // Ajustes › General, como en macOS: arriba la tarjeta con el engrane y qué
-// hay aquí, y abajo las secciones que viven dentro (Acerca de y
-// Actualización de software). Cada fila lleva a su página; el botón ‹ de la
-// barra regresa aquí.
+// hay aquí, y abajo las secciones que viven dentro, agrupadas igual que en
+// macOS Tahoe:
+//   Acerca de · Actualización de software · Almacenamiento
+//   Taildrop                  (donde macOS tiene "AirDrop y Continuidad")
+//   Fecha y hora · Idioma y región
+// Cada fila lleva a su página; el botón ‹ de la barra regresa aquí.
 
 import QtQuick
 import qs.core.theme
@@ -34,7 +37,7 @@ SettingsPage {
                 anchors.horizontalCenter: parent.horizontalCenter
                 size: root.ui.px(64)
                 icon: Theme.systemIcons.settings
-                tint: "#8e8e93"
+                tint: Theme.window.tiles.gray
             }
 
             Label {
@@ -50,8 +53,8 @@ SettingsPage {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                text: "Administra lo general de tu equipo, como las actualizaciones de tus "
-                      + "dotfiles y los datos del equipo."
+                text: "Administra lo general de tu equipo: las actualizaciones de tus dotfiles, "
+                      + "el espacio en disco, Taildrop, la fecha y hora, y el idioma."
                 color: Theme.window.textMuted
                 font.pixelSize: root.ui.window.fontBody
             }
@@ -62,7 +65,7 @@ SettingsPage {
     SettingsGroup {
         SettingsRow {
             icon: Theme.systemIcons.laptop
-            tint: "#8e8e93"
+            tint: Theme.window.tiles.gray
             title: "Acerca de"
             navigates: true
             onActivated: SettingsControl.go("about")
@@ -70,7 +73,7 @@ SettingsPage {
 
         SettingsRow {
             icon: Theme.systemIcons.softwareUpdate
-            tint: "#8e8e93"
+            tint: Theme.window.tiles.gray
             title: "Actualización de software"
             navigates: true
             onActivated: SettingsControl.go("update")
@@ -79,6 +82,42 @@ SettingsPage {
                 visible: SoftwareUpdate.available
                 count: 1
             }
+        }
+
+        SettingsRow {
+            icon: Theme.systemIcons.internalDrive
+            tint: Theme.window.tiles.gray
+            title: "Almacenamiento"
+            navigates: true
+            onActivated: SettingsControl.go("storage")
+        }
+    }
+
+    SettingsGroup {
+        SettingsRow {
+            icon: Theme.systemIcons.taildrop.icon
+            tint: Theme.window.tiles.blue
+            title: "Taildrop"
+            navigates: true
+            onActivated: SettingsControl.go("taildrop")
+        }
+    }
+
+    SettingsGroup {
+        SettingsRow {
+            icon: Theme.systemIcons.clock
+            tint: Theme.window.tiles.gray
+            title: "Fecha y hora"
+            navigates: true
+            onActivated: SettingsControl.go("datetime")
+        }
+
+        SettingsRow {
+            icon: Theme.systemIcons.globe
+            tint: Theme.window.tiles.blue
+            title: "Idioma y región"
+            navigates: true
+            onActivated: SettingsControl.go("language")
         }
     }
 }

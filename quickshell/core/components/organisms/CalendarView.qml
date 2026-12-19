@@ -1,5 +1,9 @@
 // ORGANISMO: calendario mensual al estilo macOS.
 // Hoy lleva un círculo de acento; los días de otros meses se ven apagados.
+//
+// Con `selectable`, sirve para ELEGIR un día (Ajustes › Fecha y hora): el
+// círculo de acento lo lleva el día elegido (`selected`), hoy va en color de
+// acento, y un clic en un día avisa con `picked`.
 
 import QtQuick
 import QtQuick.Layouts
@@ -16,6 +20,13 @@ Item {
 
     property var locale: Qt.locale()
     property date today: new Date()
+    // 0 = domingo, 1 = lunes… Por defecto, el del idioma; Ajustes › Idioma y
+    // región lo puede cambiar.
+    property int firstDayOfWeek: root.locale.firstDayOfWeek
+
+    property bool selectable: false
+    property date selected: root.today
+    signal picked(date day)
 
     // Texto. El del tema por defecto; en el marco va en blanco, sobre negro.
     property color contentColor: Theme.colors.baseContent
@@ -27,7 +38,7 @@ Item {
     readonly property int cellSize: root.ui.px(28)
 
     readonly property var cells: CalendarMath.monthGrid(
-        root.year, root.month, root.locale.firstDayOfWeek, root.today
+        root.year, root.month, root.firstDayOfWeek, root.today
     )
 
     readonly property string title: {
@@ -89,7 +100,7 @@ Item {
 
                     width: root.cellSize
                     horizontalAlignment: Text.AlignHCenter
-                    text: root.locale.dayName((root.locale.firstDayOfWeek + index) % 7, Locale.NarrowFormat)
+                    text: root.locale.dayName((root.firstDayOfWeek + index) % 7, Locale.NarrowFormat)
                     color: root.contentColor
                     opacity: 0.6
                     font.pixelSize: root.ui.text(11)
@@ -109,17 +120,21 @@ Item {
 
                     required property var modelData
 
+                    // El del círculo: hoy, o el elegido si se está eligiendo.
+                    readonly property bool marked: root.selectable
+                        ? CalendarMath.sameDay(cell.modelData.date, root.selected)
+                        : cell.modelData.isToday
+
                     width: root.cellSize
                     height: root.cellSize
 
-                    // Círculo de "hoy".
                     Rectangle {
                         anchors.centerIn: parent
                         width: root.cellSize - root.ui.px(4)
                         height: width
                         radius: width / 2
                         color: Theme.colors.accent
-                        visible: cell.modelData.isToday
+                        visible: cell.marked
                     }
 
                     Label {
@@ -127,18 +142,31 @@ Item {
 
                         anchors.centerIn: parent
                         text: cell.modelData.day
-                        color: root.contentColor
+                        color: root.selectable && cell.modelData.isToday ? Theme.colors.accent : root.contentColor
                         opacity: cell.modelData.inMonth ? 1 : 0.35
-                        font.weight: cell.modelData.isToday ? Font.Bold : Font.Normal
+                        font.weight: cell.modelData.isToday || cell.marked ? Font.Bold : Font.Normal
                     }
 
-                    // Solo hoy cambia de color (para verse sobre el acento).
-                    // Al dejar de ser hoy, vuelve a contentColor.
+                    // El marcado cambia de color (para verse sobre el acento).
+                    // Al dejar de serlo, vuelve a su color.
                     Binding {
                         target: dayLabel
                         property: "color"
                         value: Theme.colors.base100
-                        when: cell.modelData.isToday
+                        when: cell.marked
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: root.selectable
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.picked(cell.modelData.date);
+                            if (!cell.modelData.inMonth) {
+                                root.year = cell.modelData.date.getFullYear();
+                                root.month = cell.modelData.date.getMonth();
+                            }
+                        }
                     }
                 }
             }

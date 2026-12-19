@@ -1,23 +1,55 @@
 // La feature. Los ocupantes viven aquí una sola vez, el árbitro decide quién
 // manda, y hay una ventana por pantalla aunque solo una la enseñe.
 //
+// Por IPC, la hoja de Taildrop (la usa el clic derecho de Nautilus):
+//   qs ipc call taildrop send "<ruta>\n<ruta>…"   elegir a quién mandarlos
+//   qs ipc call taildrop cancel                   cerrar la hoja
+//   qs ipc call taildrop toggle                   recibir sí / no
+//
 // El árbitro vive en el módulo y no en `domain` porque necesita la lista de
 // ocupantes, y los ocupantes son hijos declarados aquí. Un singleton de dominio
 // que fuera a buscarlos invertiría la regla de dependencias.
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.core.theme
 import qs.core.components.templates
 import qs.domain.desktop
 import qs.domain.island
+import qs.domain.taildrop
 import qs.modules.island.occupants
 
 Scope {
     id: root
 
     // Añadir un ocupante es declararlo y sumarlo a esta lista.
-    readonly property list<QtObject> occupants: [notification, call, battery, airpods, keyboard, phone, volume, brightness, player]
+    //
+    // En un empate gana el primero de la lista. Taildrop va primero por la
+    // hoja de dispositivos: desplegada vale 1000, igual que una notificación
+    // que tengas abierta, y si arrastras archivos a la isla es la hoja la que
+    // tiene que salir.
+    readonly property list<QtObject> occupants: [taildrop, notification, call, battery, airpods, keyboard, phone, volume, brightness, player]
+
+    // Las rutas llegan en un solo texto, una por línea: `qs ipc call` pasa
+    // cadenas, no listas.
+    IpcHandler {
+        target: "taildrop"
+
+        function send(paths: string): void {
+            Taildrop.pick(paths.split("\n"));
+        }
+        function cancel(): void {
+            Taildrop.cancel();
+        }
+        function toggle(): void {
+            Taildrop.toggleReceiving();
+        }
+    }
+
+    TaildropOccupant {
+        id: taildrop
+    }
 
     NotificationOccupant {
         id: notification
@@ -79,10 +111,45 @@ Scope {
         return best;
     }
 
-    // El que se DIBUJA va por detrás del que manda: cuando el ganador se va,
+    // ── el acompañante ────────────────────────────────────────────
+    //
+    // El segundo en prioridad, si tiene con qué salir chico. Es la isla
+    // partida de iOS: a la izquierda el que manda con su vista de siempre, a
+    // la derecha una pastilla con un símbolo.
+    //
+    // Dos reglas, y las dos son de iOS:
+    //
+    //  - Con el que manda DESPLEGADO no hay acompañante. Una tarjeta abierta
+    //    se queda la isla entera; nadie comparte con algo que estás mirando.
+    //  - El acompañante que se despliega (al pasarle el ratón) se vuelve el
+    //    que manda, y el otro pasa a acompañar. Eso no está escrito en ningún
+    //    lado: sale solo de `effectivePriority`, que sube a 1000 al
+    //    desplegarse. El árbitro ya lo sabía hacer.
+    readonly property var partner: {
+        if (root.winner === null || root.winner.isExpanded)
+            return null;
+
+        let best = null;
+        const list = root.occupants;
+        for (let i = 0; i < list.length; ++i) {
+            const candidate = list[i];
+            if (candidate === root.winner
+                    || !candidate.active
+                    || !candidate.compactable
+                    || !IslandOccupants.allows(candidate.name))
+                continue;
+            if (best === null
+                    || candidate.effectivePriority > best.effectivePriority)
+                best = candidate;
+        }
+        return best;
+    }
+
+    // Los que se DIBUJAN van por detrás de los que mandan: cuando uno se va,
     // este se queda hasta que acabe la animación de salida. Sin esto la island
     // se iría vacía, porque su contenido desaparecería de golpe.
     property var drawn: null
+    property var drawnPartner: null
 
     // Quien pierde la island no se queda desplegado a escondidas, esperando a
     // reaparecer del tamaño de una tarjeta.
@@ -105,14 +172,35 @@ Scope {
         }
 
         IslandState.occupant = "";
-        IslandState.hovered = false;
+        IslandState.hoveredOccupant = "";
         clear.restart();
+    }
+
+    // La pastilla de la derecha se encoge antes de irse, así que su ocupante
+    // tiene que seguir vivo mientras dura ese encogimiento. Su propio reloj:
+    // el acompañante va y viene sin que el que manda se mueva.
+    onPartnerChanged: {
+        if (root.partner) {
+            clearPartner.stop();
+            root.drawnPartner = root.partner;
+            IslandState.partner = root.partner.name;
+            return;
+        }
+
+        IslandState.partner = "";
+        clearPartner.restart();
     }
 
     Timer {
         id: clear
         interval: Theme.island.exitDuration + 80
         onTriggered: root.drawn = null
+    }
+
+    Timer {
+        id: clearPartner
+        interval: Theme.island.splitDuration + 80
+        onTriggered: root.drawnPartner = null
     }
 
     // ── las ventanas ──────────────────────────────────────────────
@@ -173,6 +261,14 @@ Scope {
                 // Las ventanas que no dibujan no cargan la vista: si no, el
                 // visualizador de la música seguiría animándose en todas.
                 occupant: window.drawing ? root.drawn : null
+                partner: window.drawing ? root.drawnPartner : null
+
+                // El que manda y el acompañante se dibujan con retraso; esto
+                // es la verdad de AHORA: si la isla debe estar partida o no.
+                // Sin separarlos, la pastilla se quedaría abierta esperando a
+                // su propio temporizador en vez de empezar a encogerse.
+                splitting: root.partner !== null
+
                 shown: IslandState.open && window.mine
                 owner: window.mine
 

@@ -30,6 +30,12 @@ Singleton {
     readonly property real level: UPowerRepository.laptopLevel
     readonly property int percent: root.level >= 0 ? Math.round(root.level * 100) : -1
 
+    // El modo de ahorro, que es lo que en iOS pinta todo de ámbar. Aquí es
+    // el perfil `power-saver` de power-profiles-daemon: el mismo que cambia
+    // [[BatteryHealth]] según tu regla de Ajustes. Sin ese programa no hay
+    // perfil y esto es siempre falso.
+    readonly property bool saving: BatteryInfoRepository.profile === "power-saver"
+
     readonly property bool plugged: UPowerRepository.plugged
     readonly property bool charging: UPowerRepository.laptopCharging
     readonly property bool full: UPowerRepository.laptopFull

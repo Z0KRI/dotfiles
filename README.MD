@@ -3,8 +3,8 @@
 Mi escritorio en Arch Linux: **Hyprland** (config Lua) con una shell propia en
 **Quickshell** al estilo macOS — barra de menús, isla dinámica, Spotlight,
 Centro de control y Ajustes —, con el iPhone conectado por **BlueFerry**, las
-AirPods manejados con **LibrePods** y los teclados (el Apple, el Dell, el ROG…)
-integrados a la shell.
+AirPods manejados con **LibrePods**, los teclados (el Apple, el Dell, el ROG…)
+integrados a la shell y **Taildrop** (Tailscale) como AirDrop.
 
 Los mismos archivos sirven en la PC de casa y en la del trabajo; lo que cambia
 entre máquinas vive en `hypr/hosts/`.
@@ -18,6 +18,7 @@ cd ~/Projects/dotfiles
 ./install.sh --blueferry     # opcional: iPhone (notificaciones y mensajes); también lo actualiza
 ./install.sh --calls         # opcional: contestar llamadas del iPhone (oFono)
 ./install.sh --airpods       # opcional: AirPods (control de ruido y batería)
+./install.sh --taildrop      # opcional: Taildrop, tu AirDrop con Tailscale (recibir y enviar)
 ./install.sh --check         # revisar qué falta, sin cambiar nada
 ```
 
@@ -30,7 +31,9 @@ hace falta y se puede correr las veces que quieras. Lo que encuentra en
 | `~/.config/hypr` | `hypr/` |
 | `~/.config/quickshell` | `quickshell/` |
 | `~/.local/share/applications/quickshell-settings.desktop` | `applications/` |
-| `~/.local/share/fonts/dotfiles/lucide.ttf` | `fonts/` |
+| `~/.local/share/fonts/dotfiles/*.ttf` | `fonts/` |
+| `~/.config/systemd/user/taildrop.service` | `systemd/` |
+| `~/.local/share/nautilus-python/extensions/taildrop.py` | `nautilus/` |
 
 Cada paquete de `install.sh` lleva al lado el archivo que lo usa. Si quitas algo
 de la config, quita su paquete.
@@ -74,15 +77,31 @@ quickshell/                      capas, como en S.I.R.A:
 ├── core/                        componentes (atoms → templates), tema y utilidades
 ├── data/                        lo único que habla con el sistema (Pipewire, BlueZ, hyprctl…)
 ├── domain/                      las reglas (qué se muestra, cuándo, cómo se guarda)
-└── modules/                     las features: bar, island, launcher, clipboard, mission, wallpaper, settings, capture, keys
+└── modules/                     las features: bar, island, launcher, clipboard, mission, wallpaper, settings, capture, keys, shortcuts
 
 blueferry/                       llamadas del iPhone: oFono + WirePlumber (opcional)
 applications/                    el .desktop de Ajustes
-fonts/                           Lucide (íconos de la shell)
+polkit/                          la regla que deja cambiar la zona horaria sin contraseña
+fonts/                           SF Symbols (íconos de la shell, SFShellSymbols)
 ```
 
 Regla de dependencias de la shell: `modules → domain → data`, y todos pueden
 usar `core`. `core` no conoce a nadie.
+
+## Taildrop (tu AirDrop)
+
+Con `./install.sh --taildrop` (y `tailscale up` la primera vez):
+
+- **Recibir:** lo que te mandes desde el iPhone (Compartir › Tailscale), la
+  laptop u otra PC cae en Descargas, y la isla te avisa con *Abrir* y
+  *Mostrar en carpeta*. Se enciende y se apaga desde el Centro de control.
+- **Enviar:** arrastra archivos al centro de arriba de la pantalla, o clic
+  derecho › *Enviar con Tailscale…* en Nautilus. La isla se abre con tus
+  dispositivos; suelta o haz clic en uno.
+
+Si la terminal dice `client version "…" != tailscaled server version "…"`,
+Tailscale se actualizó y el demonio sigue con la versión vieja:
+`sudo systemctl restart tailscaled` (`./install.sh --check` también lo avisa).
 
 ## Una máquina nueva
 
@@ -156,18 +175,21 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
 
 - **Dos pestañas** bajan del borde de arriba hasta 38 px (6 del marco + 32 de
   la barra): la izquierda con el logo de Arch y la app activa; la derecha con
-  Spotlight, el Centro de control, el reloj y las notificaciones. Donde se unen
+  Spotlight, el Centro de control y el reloj. Donde se unen
   al marco, la curva es cóncava (un "ala" de 14 px), como la de la isla.
 - **La isla** cuelga del marco entre las dos, a la misma altura.
-- **El Centro de control y el calendario** crecen desde la pestaña derecha;
-  **el menú del sistema** sale del borde izquierdo, a media pantalla. Los tres
+- **El Centro de control** crece desde la pestaña derecha;
+  **el menú del sistema** sale del borde izquierdo, a media pantalla. Los dos
   abren con el mismo rebote que la isla y se cierran con un clic afuera o `Esc`.
-- **Las notificaciones** (la campana; con punto azul si llegó algo desde la
-  última vez): el borde derecho engorda 372 px de arriba abajo, como una barra
-  lateral, y la pestaña se disuelve en él. Las ventanas se apartan para dejarle
-  sitio en vez de quedar debajo. Lleva el historial (tocar una la abre; la ×
-  la descarta; los mensajes del iPhone se responden ahí mismo), "Borrar todo"
-  y No molestar. No es un menú: se cierra con la campana, no con un clic afuera.
+- **Las notificaciones** se abren con **el reloj**, como en macOS: entran
+  deslizándose desde el borde derecho y **flotan encima de las ventanas**, sin
+  quitarles espacio, cada pieza con su liquid glass. Van agrupadas por app (las
+  del iPhone, aparte): una pila por app, con láminas detrás y "N notificaciones
+  más"; tocarla la despliega, con "Mostrar menos" y una × que borra las de esa
+  app. Tocar una la abre; su × la descarta; los mensajes del iPhone se
+  responden ahí mismo. Debajo, los widgets: No molestar y el calendario. Solo
+  lo que se ve recibe el ratón. No es un menú: se cierra con el reloj, no con
+  un clic afuera.
 - **Spotlight** sale del borde de abajo, al centro, y **el portapapeles** de la
   esquina de abajo a la derecha (junto al panel de notificaciones, si está
   abierto). Comparten ese borde: abrir uno cierra el otro. El portapapeles dice
@@ -195,6 +217,27 @@ Hyprland deja libre lo que ocupa el marco: `gaps_out` se cuenta desde su borde
 de adentro. Todas las medidas viven en `Theme.frame`; el trazo, en
 `core/utils/FramePath.qml`.
 
+## Shaders
+
+El liquid glass dibujado por la shell (sin hyprglass) usa shaders de
+`quickshell/core/shaders/`. Quickshell no lee el `.frag`: lee el `.qsb`
+compilado, y los dos van en el repo. Por eso **no hace falta nada para usarlos**,
+y el compilador no está en `install.sh`.
+
+Solo si cambias un `.frag` hay que volver a compilarlo (y subir el `.qsb`
+nuevo). El compilador viene en `qt6-shadertools`:
+
+```bash
+sudo pacman -S qt6-shadertools
+cd quickshell/core/shaders
+/usr/lib/qt6/bin/qsb --qt6 -o liquidglass.frag.qsb liquidglass.frag      # los cajones
+/usr/lib/qt6/bin/qsb --qt6 -o floatingglass.frag.qsb floatingglass.frag  # las notificaciones
+```
+
+Mover los números del vidrio (`Theme.glass`: cuánto negro, el ancho del canto,
+cuánto dobla) no necesita compilar: son uniformes que el shader recibe al
+correr.
+
 ## La shell por IPC
 
 Lo que hacen los atajos también se puede llamar a mano:
@@ -211,6 +254,8 @@ qs ipc call settings go wifi        # bluetooth, airpods, iphone, sound, about�
 qs ipc call capture region|screen|color
 qs ipc call brightness up|down      # un paso de 16, como macOS
 qs ipc call media playPause|next|previous
+qs ipc call shortcuts open|close|toggle   # la chuleta de atajos
+qs ipc call taildrop send "<rutas, una por línea>"|cancel|toggle
 ```
 
 Las preferencias de la shell (`preferences.json`, `usage.json`) se guardan en
@@ -341,14 +386,12 @@ su propia llave.
 
 - **Bloquear pantalla** (menú de Arch) usa `loginctl lock-session`, que necesita
   un bloqueador escuchando (hypridle + hyprlock). Aún no está configurado.
-- **No suspender** (Centro de control) inhibe la inactividad, pero sin un
-  demonio de inactividad todavía no hay nada que inhibir.
 - **Spotlight**: calculadora y secciones de Ajustes como resultados.
 - **Portapapeles**: cliphist no guarda cuándo se copió cada cosa, así que el
   panel no dice "hace 2 min" como el lienzo; solo el tipo.
-- **Liquid Glass**: Spotlight ya lo tiene (átomo `GlassSurface` + `hl.layer_rule`
-  con desenfoque). El marco (barra, menús, Centro de control) y la isla son
-  negros a propósito: son dos ventanas que se tocan, y con vidrio translúcido
-  se vería la unión. Para el marco de vidrio del lienzo habría que dibujar la
-  isla dentro del marco. La refracción de Apple (el vidrio que deforma lo de
-  atrás en los bordes) no está: necesita un shader.
+- **Liquid Glass**: el Centro de control, el portapapeles y las notificaciones
+  lo tienen. Con el plugin hyprglass lo dibuja el compositor en vivo
+  (`domain/desktop/Glass`); sin él, la shell lo pinta con un shader sobre una
+  foto de la pantalla tomada al abrir (átomos `LiquidGlass` y
+  `FloatingSurface`; ver [Shaders](#shaders)). Falta llevarlo a los demás
+  cajones.

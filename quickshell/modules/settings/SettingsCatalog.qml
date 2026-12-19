@@ -13,128 +13,173 @@ pragma Singleton
 // software van dentro de General, no salen en la barra lateral: viven en
 // `inside` con su `parent`. Mientras ves una, en la barra se marca su padre.
 //
-// AirPods es la única que va y viene, como en macOS: sale arriba de todo
-// mientras están conectados. Aun sin ellos, `find` y el buscador la
-// encuentran (su página explica cómo conectarlas).
+// AirPods va y viene, como en macOS: sale arriba de todo mientras están
+// conectados. Aun sin ellos, `find` y el buscador la encuentran (su página
+// explica cómo conectarlas).
+//
+// Batería solo existe en una computadora con batería: en el escritorio no
+// sale en ningún lado, ni en el buscador. Va después de Red, como en macOS.
 
 import QtQuick
 import Quickshell
 import qs.core.theme
 import qs.domain.airpods
+import qs.domain.power
 
 Singleton {
     id: root
 
     readonly property var airpods: ({
-        id: "airpods", title: AirPods.name, tint: "#636366",
-        icon: Theme.systemIcons.device.headphones,
+        id: "airpods", title: AirPods.name, tint: Theme.window.tiles.graphite,
+        icon: Theme.systemIcons.airpodsPro,
         keywords: "airpods beats audifonos cancelacion ruido transparencia adaptativo "
                   + "conversacion bateria estuche librepods"
     })
 
-    readonly property var groups: AirPods.connected ? [[root.airpods]].concat(root.fixed) : root.fixed
+    readonly property var battery: ({
+        id: "battery", title: "Batería", tint: Theme.window.tiles.battery,
+        icon: Theme.systemIcons.batteryLevel.full,
+        keywords: "bateria salud capacidad ciclos carga optimizada bajo consumo energia "
+                  + "ahorro uso pantalla laptop cargador"
+    })
 
+    // Las de la barra lateral: las fijas, más Batería (tras Red) si hay.
+    readonly property var withBattery: !BatteryHealth.present ? root.fixed : root.fixed.map((group, index) => {
+        if (index !== 0)
+            return group;
+        const after = group.findIndex(section => section.id === "network") + 1;
+        return group.slice(0, after).concat([root.battery], group.slice(after));
+    })
+
+    readonly property var groups: AirPods.connected ? [[root.airpods]].concat(root.withBattery) : root.withBattery
+
+    // El orden de macOS Tahoe: conexiones; lo de todo el sistema (General,
+    // Apariencia, Pantallas…); avisos y sonido; y al final los aparatos.
+    // Batería entra sola tras Red (withBattery) y AirPods arriba de todo.
     readonly property var fixed: [
         [
             {
-                id: "wifi", title: "Wi-Fi", tint: "#0a84ff",
+                id: "wifi", title: "Wi-Fi", tint: Theme.window.tiles.blue,
                 icon: Theme.systemIcons.wifi.high,
                 keywords: "red internet inalambrica conexion contraseña"
             },
             {
-                id: "bluetooth", title: "Bluetooth", tint: "#0a84ff",
+                id: "bluetooth", title: "Bluetooth", tint: Theme.window.tiles.blue,
                 icon: Theme.systemIcons.bluetooth.on,
                 keywords: "audifonos dispositivos emparejar codigo pin teclado mouse bocina"
             },
             {
-                id: "network", title: "Red", tint: "#0a84ff",
+                id: "network", title: "Red", tint: Theme.window.tiles.blue,
                 icon: Theme.systemIcons.globe,
                 keywords: "ethernet cable lan servicio ip dhcp router mascara subred dns "
                           + "tcp proxy mtu mac direccion conexion alambrica"
-            },
-            {
-                id: "iphone", title: "iPhone", tint: "#30b94d",
-                icon: Theme.systemIcons.device.phone,
-                keywords: "telefono celular blueferry mensajes llamadas"
-            },
-            {
-                id: "whatsapp", title: "WhatsApp", tint: "#25d366",
-                icon: Theme.systemIcons.send,
-                keywords: "whatsapp wa mensajes responder vincular qr dispositivo whatsmeow chat"
             }
         ],
         [
             {
-                id: "notifications", title: "Notificaciones", tint: "#ff3b30",
+                id: "general", title: "General", tint: Theme.window.tiles.gray,
+                icon: Theme.systemIcons.settings,
+                keywords: "general acerca equipo actualizacion actualizar software dotfiles git github "
+                          + "almacenamiento disco taildrop fecha hora idioma region"
+            },
+            {
+                id: "appearance", title: "Apariencia", tint: Theme.window.tiles.black,
+                icon: Theme.systemIcons.darkMode,
+                keywords: "oscuro claro modo acento color fondo pantalla wallpaper tamaño grande pequeño escala texto"
+            },
+            {
+                id: "displays", title: "Pantallas", tint: Theme.window.tiles.blue,
+                icon: Theme.systemIcons.sun,
+                keywords: "brillo luz nocturna monitor monitores resolucion escala tamaño frecuencia hz "
+                          + "rotacion girar vrr duplicar espejo organizar acomodar temperatura calida"
+            },
+            {
+                id: "menubar", title: "Barra de menús", tint: Theme.window.tiles.indigo,
+                icon: Theme.systemIcons.panelTop,
+                keywords: "barra ocultar reloj fecha hora escritorio app activa"
+            },
+            {
+                id: "island", title: "Isla dinámica", tint: Theme.window.tiles.black,
+                icon: Theme.systemIcons.island,
+                keywords: "isla notch musica volumen brillo reproductor airpods teclado iphone telefono"
+            },
+            {
+                id: "spotlight", title: "Spotlight", tint: Theme.window.tiles.gray,
+                icon: Theme.systemIcons.search,
+                keywords: "buscar launcher apps historial atajo archivos plocate portapapeles cliphist pegar web buscador google duckduckgo"
+            }
+        ],
+        [
+            {
+                id: "notifications", title: "Notificaciones", tint: Theme.window.tiles.red,
                 icon: Theme.systemIcons.bell,
                 keywords: "no molestar foco concentracion avisos apps historial repetidas duplicadas"
             },
             {
-                id: "sound", title: "Sonido", tint: "#ff2d55",
+                id: "sound", title: "Sonido", tint: Theme.window.tiles.pink,
                 icon: Theme.systemIcons.volume.high,
                 keywords: "volumen audio salida entrada microfono bocinas audifonos"
             }
         ],
         [
             {
-                id: "general", title: "General", tint: "#8e8e93",
-                icon: Theme.systemIcons.settings,
-                keywords: "general acerca equipo actualizacion actualizar software dotfiles git github"
-            },
-            {
-                id: "appearance", title: "Apariencia", tint: "#1c1c1e",
-                icon: Theme.systemIcons.darkMode,
-                keywords: "oscuro claro modo acento color fondo pantalla wallpaper tamaño grande pequeño escala texto"
-            },
-            {
-                id: "displays", title: "Pantallas", tint: "#0a84ff",
-                icon: Theme.systemIcons.sun,
-                keywords: "brillo luz nocturna monitor monitores resolucion escala tamaño frecuencia hz "
-                          + "rotacion girar vrr duplicar espejo organizar acomodar temperatura calida"
-            }
-        ],
-        [
-            {
-                id: "keyboard", title: "Teclado", tint: "#8e8e93",
+                id: "keyboard", title: "Teclado", tint: Theme.window.tiles.gray,
                 icon: Theme.systemIcons.device.keyboard,
                 keywords: "teclado teclados magic apple mac dell rog asus logitech fn funcion f1 f12 "
                           + "comando command opcion option cmd alt modificadoras distribucion idioma latam "
                           + "español ingles internacional altgr iso bateria brillo launchpad multimedia hid_apple"
-            }
-        ],
-        [
-            {
-                id: "menubar", title: "Barra de menús", tint: "#5e5ce6",
-                icon: Theme.systemIcons.panelTop,
-                keywords: "barra ocultar reloj fecha hora escritorio app activa"
             },
             {
-                id: "island", title: "Isla dinámica", tint: "#1c1c1e",
-                icon: Theme.systemIcons.island,
-                keywords: "isla notch musica volumen brillo reproductor airpods teclado iphone telefono"
+                id: "iphone", title: "iPhone", tint: Theme.window.tiles.green,
+                icon: Theme.systemIcons.device.phone,
+                keywords: "telefono celular blueferry mensajes llamadas"
             },
             {
-                id: "spotlight", title: "Spotlight", tint: "#8e8e93",
-                icon: Theme.systemIcons.search,
-                keywords: "buscar launcher apps historial atajo archivos plocate portapapeles cliphist pegar web buscador google duckduckgo"
+                id: "whatsapp", title: "WhatsApp", tint: Theme.window.tiles.green,
+                icon: Theme.systemIcons.send,
+                keywords: "whatsapp wa mensajes responder vincular qr dispositivo whatsmeow chat"
             }
         ]
     ]
 
+    // Las que viven dentro de General, en el orden de sus filas.
     readonly property var inside: [
         {
-            id: "about", title: "Acerca de", tint: "#8e8e93", parent: "general",
+            id: "about", title: "Acerca de", tint: Theme.window.tiles.gray, parent: "general",
             icon: Theme.systemIcons.laptop,
             keywords: "sistema equipo procesador memoria kernel version hyprland quickshell"
         },
         {
-            id: "update", title: "Actualización de software", tint: "#8e8e93", parent: "general",
+            id: "update", title: "Actualización de software", tint: Theme.window.tiles.gray, parent: "general",
             icon: Theme.systemIcons.softwareUpdate,
             keywords: "actualizar actualizaciones update dotfiles git github pull rama main reiniciar shell paquetes"
+        },
+        {
+            id: "storage", title: "Almacenamiento", tint: Theme.window.tiles.gray, parent: "general",
+            icon: Theme.systemIcons.internalDrive,
+            keywords: "disco espacio libre ocupado lleno gb particion ssd documentos fotos papelera "
+                      + "vaciar cache pacman paquetes limpiar steam juegos"
+        },
+        {
+            id: "taildrop", title: "Taildrop", tint: Theme.window.tiles.blue, parent: "general",
+            icon: Theme.systemIcons.taildrop.icon,
+            keywords: "airdrop continuidad tailscale enviar recibir mandar compartir archivos "
+                      + "descargas dispositivos tailnet"
+        },
+        {
+            id: "datetime", title: "Fecha y hora", tint: Theme.window.tiles.gray, parent: "general",
+            icon: Theme.systemIcons.clock,
+            keywords: "fecha hora reloj zona horaria automatica ntp sincronizar 24 horas am pm ubicacion ciudad"
+        },
+        {
+            id: "language", title: "Idioma y región", tint: Theme.window.tiles.blue, parent: "general",
+            icon: Theme.systemIcons.globe,
+            keywords: "idioma idiomas lenguaje español ingles region pais locale formato fecha numeros "
+                      + "moneda semana lunes domingo localectl"
         }
     ]
 
-    readonly property var all: root.fixed.reduce((list, group) => list.concat(group), [root.airpods])
+    readonly property var all: root.withBattery.reduce((list, group) => list.concat(group), [root.airpods])
                                    .concat(root.inside)
 
     function find(id) {

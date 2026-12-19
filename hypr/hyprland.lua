@@ -5,6 +5,7 @@
 --
 --   theme/config/programs.lua                 apps y comandos compartidos
 --   theme/config/look_feel.lua                bordes, sombras, animaciones
+--   theme/config/glass.lua                    liquid glass en vivo (plugin hyprglass)
 --   theme/config/keybindings.lua              atajos
 --   theme/config/workspace_windows_rules.lua  reglas de ventanas y workspaces
 --   theme/config/workspaces.lua               workspaces primarios + fullscreen automático
@@ -47,13 +48,20 @@ hl.on("hyprland.start", function ()
     -- Historial del portapapeles (texto e imágenes).
     hl.exec_cmd("wl-paste --watch cliphist store")
 
-    -- Agente de polkit: sin él, Nautilus no puede montar discos.
-    hl.exec_cmd("/usr/lib/mate-polkit/polkit-mate-authentication-agent-1")
+    -- El agente de polkit (la ventana que pide tu contraseña) ya no es
+    -- mate-polkit: es tu shell (quickshell/modules/polkit). Si qs no está
+    -- corriendo y algo necesita permisos, arráncalo a mano:
+    --   /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 &
 
     -- Brillo y luz nocturna de la shell (gamma). Va ANTES que qs: la shell
     -- le manda lo guardado al arrancar y reintenta a los 3 s.
     -- --identity: sin él arranca con 6000 K de golpe hasta que qs lo corrige.
     hl.exec_cmd("hyprsunset --identity")
+
+    -- Plugins de hyprpm (hyprglass). Se cargan después de leer la config,
+    -- así que luego se recarga para que glass.lua ya los vea. Sin plugins,
+    -- hyprpm falla y no recarga nada.
+    hl.exec_cmd("hyprpm reload -n && hyprctl reload")
 
     -- Tu shell: barra, isla, Spotlight, Ajustes y notificaciones.
     hl.exec_cmd("qs")
@@ -76,6 +84,9 @@ hl.env("HYPRCURSOR_SIZE", "24")
 
 -- general / decoration / animaciones / layouts / misc viven en su módulo.
 require("theme.config.look_feel")
+
+-- Liquid glass en vivo para la shell. Sin el plugin no hace nada.
+require("theme.config.glass")
 
 -- El fix del cursor se queda aquí a propósito: no es estética del tema, es un
 -- workaround de la máquina de casa (nouveau no pinta el cursor por hardware en

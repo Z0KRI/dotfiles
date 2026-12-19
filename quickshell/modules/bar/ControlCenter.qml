@@ -23,31 +23,38 @@ import qs.domain.session
 import qs.domain.notifications
 import qs.domain.phone
 import qs.domain.settings
+import qs.domain.taildrop
 
 FrameDrawer {
     id: root
 
-    padding: root.ui.px(14)
+    padding: root.ui.px(16)
     // Arriba ya está el aire de la pestaña: el contenido empieza justo debajo.
-    topPadding: root.ui.px(6)
-    panelWidth: root.ui.px(340)
+    topPadding: root.ui.px(8)
+    panelWidth: root.ui.px(372)
 
     // ── Medidas de la cuadrícula ────────────────────────────
-    readonly property int cellGap: root.ui.px(10)
-    readonly property int cellHeight: root.ui.px(60)
+    // Con las proporciones del de macOS Tahoe: una celda mide de alto casi la
+    // mitad de su ancho (72 contra 164), y los botones redondos de acceso
+    // rápido miden lo mismo que una fila. Las píldoras, tarjetas y botones
+    // sacan sus círculos e íconos de este alto, así que para afinar todo el
+    // panel basta con mover estos números.
+    readonly property int cellGap: root.ui.px(12)
+    readonly property int cellHeight: root.ui.px(72)
     readonly property int fullWidth: root.panelWidth - root.padding * 2
     readonly property int halfWidth: (root.fullWidth - root.cellGap) / 2
     readonly property int tallHeight: root.cellHeight * 2 + root.cellGap
 
-    // Página visible: "home", "wifi", "bluetooth", "sound" o "airpods".
+    // Página visible: "home", "wifi", "bluetooth", "taildrop", "sound" o
+    // "airpods".
     property string page: "home"
 
     // En qué página se abre. Casi siempre el inicio; el ícono de Wi-Fi de la
     // barra lo abre directo en la lista de redes.
     property string startPage: "home"
 
-    // A los AirPods se llega desde Bluetooth o desde Sonido: "‹" regresa a
-    // la que te trajo.
+    // A los AirPods se llega desde Bluetooth, desde Sonido o desde su ícono
+    // en la barra: "‹" regresa a la que te trajo (desde la barra, al inicio).
     property string airpodsFrom: "bluetooth"
 
     function openAirPods(from): void {
@@ -77,22 +84,9 @@ FrameDrawer {
 
     // La lista de redes, como la quiere un Repeater que no se reconstruya.
     //
-    // `WifiControl.networks` es un arreglo NUEVO en cada búsqueda. Puesto tal
-    // cual como modelo, el Repeater borra y vuelve a crear todas las filas: la
-    // lista se queda en cero un instante y el desplazamiento regresa al
-    // principio cada pocos segundos. Con los nombres como modelo (ScriptModel
-    // solo agrega o quita lo que cambió) las filas se quedan, y cada una busca
-    // su red en `wifiByName`. Es el mismo arreglo que en NotificationPanel.
-    readonly property var wifiNames: WifiControl.powered
-        ? WifiControl.networks.map(network => network.name)
-        : []
-
-    readonly property var wifiByName: {
-        const map = {};
-        for (const network of WifiControl.networks)
-            map[network.name] = network;
-        return map;
-    }
+    // Las redes van por nombre (ver WifiControl.byName): así la lista no se
+    // rehace entera en cada búsqueda.
+    readonly property var wifiNames: WifiControl.powered ? WifiControl.networkNames : []
 
     // El panel se crea al abrirse y se destruye al terminar de cerrarse
     // (BarFrame). Lo que enciende al abrirse lo apaga al cerrarse, y por si
@@ -101,9 +95,12 @@ FrameDrawer {
     property bool watching: false
 
     onOpened: {
+        if (root.startPage === "airpods")
+            root.airpodsFrom = "home";
         root.page = root.startPage;
         if (!root.watching) {
             PhoneService.watch();
+            Taildrop.watch();
             root.watching = true;
         }
     }
@@ -111,13 +108,16 @@ FrameDrawer {
     onClosed: {
         if (root.watching) {
             PhoneService.unwatch();
+            Taildrop.unwatch();
             root.watching = false;
         }
     }
 
     Component.onDestruction: {
-        if (root.watching)
+        if (root.watching) {
             PhoneService.unwatch();
+            Taildrop.unwatch();
+        }
         if (root.wantsScan)
             WifiControl.stopScan();
     }
@@ -143,7 +143,7 @@ FrameDrawer {
         readonly property Metrics ui: Theme.metrics(Screen.width)
 
         color: Theme.glass.content
-        font.pixelSize: ui.font.small + 1
+        font.pixelSize: ui.font.small + 2
         font.weight: Font.DemiBold
     }
 
@@ -232,7 +232,7 @@ FrameDrawer {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    height: root.ui.px(18)
+                    height: root.ui.px(22)
                     value: Microphone.shownVolume
                     leadingIcon: Microphone.silent ? Theme.systemIcons.micOff : Theme.systemIcons.mic
                     onMoved: value => Microphone.setVolume(value)
@@ -254,23 +254,38 @@ FrameDrawer {
                     spacing: root.cellGap
 
                     ControlButton {
+                        width: root.cellHeight
+                        height: root.cellHeight
                         icon: Theme.systemIcons.darkMode
                         active: Appearance.dark
                         onClicked: Appearance.toggle()
                     }
 
+                    // Tu AirDrop. Encendido (blanco) = estás recibiendo. El
+                    // clic abre su página, como el botón de AirDrop en macOS:
+                    // ahí está el interruptor de recibir y tus dispositivos.
+                    // Mandar no pasa por aquí: es arrastrar a la isla o el clic
+                    // derecho de Nautilus.
                     ControlButton {
-                        icon: Theme.systemIcons.stayAwake
-                        active: StayAwake.active
-                        onClicked: StayAwake.toggle()
+                        width: root.cellHeight
+                        height: root.cellHeight
+                        enabled: Taildrop.installed
+                        opacity: enabled ? 1 : 0.45
+                        icon: Theme.systemIcons.taildrop.icon
+                        active: Taildrop.receiving
+                        onClicked: root.page = "taildrop"
                     }
 
                     ControlButton {
+                        width: root.cellHeight
+                        height: root.cellHeight
                         icon: Theme.systemIcons.screenshot
                         onClicked: root.run(() => QuickActions.screenshot())
                     }
 
                     ControlButton {
+                        width: root.cellHeight
+                        height: root.cellHeight
                         icon: Theme.systemIcons.colorPicker
                         onClicked: root.run(() => QuickActions.pickColor())
                     }
@@ -291,7 +306,7 @@ FrameDrawer {
         // Pantalla
         ControlTile {
             width: root.fullWidth
-            height: root.ui.px(68)
+            height: root.ui.px(78)
 
             TileTitle {
                 anchors.top: parent.top
@@ -303,7 +318,7 @@ FrameDrawer {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: root.ui.px(22)
+                height: root.ui.px(26)
                 value: Brightness.value
                 leadingIcon: Theme.systemIcons.sunDim
                 trailingIcon: Theme.systemIcons.sun
@@ -314,7 +329,7 @@ FrameDrawer {
         // Sonido
         ControlTile {
             width: root.fullWidth
-            height: root.ui.px(72)
+            height: root.ui.px(82)
 
             TileTitle {
                 anchors.top: parent.top
@@ -326,7 +341,7 @@ FrameDrawer {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: root.ui.px(26)
+                height: root.ui.px(30)
                 value: Audio.muted ? 0 : Audio.volume
                 leadingIcon: Theme.systemIcons.volume.low
                 trailingIcon: Theme.systemIcons.volume.high
@@ -371,9 +386,9 @@ FrameDrawer {
                     id: networkRow
 
                     // Aquí `modelData` es solo el NOMBRE de la red (el modelo
-                    // son los nombres); el resto se busca en `wifiByName`.
+                    // son los nombres); el resto se busca en WifiControl.byName.
                     required property var modelData
-                    readonly property var network: root.wifiByName[networkRow.modelData] ?? null
+                    readonly property var network: WifiControl.byName[networkRow.modelData] ?? null
 
                     contentColor: Theme.glass.content
                     icon: networkRow.network ? Theme.systemIcons.wifi[networkRow.network.level] : ""
@@ -407,6 +422,81 @@ FrameDrawer {
         }
     }
 
+    // ── Taildrop ────────────────────────────────────────────
+    //
+    // Como el detalle de AirDrop: el interruptor de recibir y quién está a tu
+    // alcance. Desde aquí no se manda (no hay archivos que mandar): eso es
+    // arrastrar a la isla o el clic derecho de Nautilus, y lo dice abajo.
+    PanelPage {
+        visible: root.page === "taildrop"
+        title: "Taildrop"
+        showSwitch: Taildrop.installed
+        switchOn: Taildrop.receiving
+        onBack: root.page = "home"
+        onSwitchToggled: Taildrop.toggleReceiving()
+
+        SectionLabel {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: Taildrop.problem !== "" ? Taildrop.problem
+                : Taildrop.receiving ? "Recibes en " + Taildrop.downloadName
+                : "No recibes archivos"
+        }
+
+        SectionLabel {
+            visible: Taildrop.devices.length > 0
+            text: "Tus dispositivos"
+        }
+
+        ScrollList {
+            Repeater {
+                // Las IP como modelo, por lo mismo que las redes de Wi-Fi.
+                model: ScriptModel {
+                    values: Taildrop.devices.map(device => device.ip)
+                }
+
+                ChoiceRow {
+                    id: deviceRow
+
+                    required property var modelData
+                    readonly property var device: Taildrop.devices.find(device => device.ip === deviceRow.modelData) ?? null
+
+                    contentColor: Theme.glass.content
+                    icon: deviceRow.device
+                        ? (Theme.systemIcons.taildrop.device[deviceRow.device.kind] ?? Theme.systemIcons.taildrop.device.desktop)
+                        : ""
+                    text: deviceRow.device ? deviceRow.device.name : ""
+                    subtitle: deviceRow.device
+                        ? [deviceRow.device.system, deviceRow.device.state].filter(part => part !== "").join(" · ")
+                        : ""
+                    selected: deviceRow.device ? deviceRow.device.online : false
+                }
+            }
+        }
+
+        SectionLabel {
+            visible: Taildrop.installed && Taildrop.connected && Taildrop.devicesLoaded
+                     && Taildrop.devices.length === 0
+            text: "No hay otros dispositivos tuyos en Tailscale"
+        }
+
+        SectionLabel {
+            visible: Taildrop.installed
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: "Para enviar, arrastra archivos a la isla o usa clic derecho › "
+                  + "Enviar con Tailscale en Nautilus."
+        }
+
+        Item { width: 1; height: root.ui.px(6) }
+
+        PillButton {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: "Ajustes de Taildrop…"
+            onClicked: root.openSettings("taildrop")
+        }
+    }
+
     // ── Bluetooth ───────────────────────────────────────────
     PanelPage {
         visible: root.page === "bluetooth"
@@ -423,28 +513,36 @@ FrameDrawer {
 
         ScrollList {
             Repeater {
-                model: BluetoothControl.powered ? BluetoothControl.devices : []
+                // Por dirección, como el Wi-Fi (ver BluetoothControl.byAddress).
+                model: ScriptModel {
+                    values: BluetoothControl.powered ? BluetoothControl.deviceAddresses : []
+                }
 
                 ChoiceRow {
+                    id: deviceRow
+
                     required property var modelData
+                    readonly property var entry: BluetoothControl.device(deviceRow.modelData)
 
                     // Tus AirPods conectados (con LibrePods) abren su página, como
                     // en macOS; para desconectarlos hay un botón ahí dentro.
-                    readonly property bool airpods: AirPods.owns(modelData) && AirPods.controllable
+                    readonly property bool airpods: AirPods.owns(deviceRow.entry) && AirPods.controllable
 
                     contentColor: Theme.glass.content
-                    icon: Theme.systemIcons.device[modelData.kind]
-                    text: modelData.name
-                    subtitle: airpods && AirPods.modeLabel !== ""
-                        ? modelData.detail + " · " + AirPods.modeLabel
-                        : modelData.detail
-                    trailingIcon: airpods ? Theme.systemIcons.chevronRight : ""
-                    selected: modelData.connected
+                    icon: AirPods.looksLikeAirPods(deviceRow.entry)
+                        ? Theme.systemIcons.airpodsPro
+                        : Theme.systemIcons.device[deviceRow.entry.kind] ?? ""
+                    text: deviceRow.entry.name
+                    subtitle: deviceRow.airpods && AirPods.modeLabel !== ""
+                        ? deviceRow.entry.detail + " · " + AirPods.modeLabel
+                        : deviceRow.entry.detail
+                    trailingIcon: deviceRow.airpods ? Theme.systemIcons.chevronRight : ""
+                    selected: deviceRow.entry.connected
                     onTriggered: {
-                        if (airpods)
+                        if (deviceRow.airpods)
                             root.openAirPods("bluetooth");
                         else
-                            BluetoothControl.toggleDevice(modelData.address);
+                            BluetoothControl.toggleDevice(deviceRow.modelData);
                     }
                 }
             }
@@ -500,7 +598,7 @@ FrameDrawer {
         ChoiceRow {
             visible: AirPods.connected && AirPods.controllable
             contentColor: Theme.glass.content
-            icon: Theme.systemIcons.device.headphones
+            icon: Theme.systemIcons.airpodsPro
             text: AirPods.name
             subtitle: AirPods.modeLabel
             trailingIcon: Theme.systemIcons.chevronRight

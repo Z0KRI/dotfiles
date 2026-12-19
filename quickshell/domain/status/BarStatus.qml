@@ -25,6 +25,7 @@ import Quickshell
 import qs.data.system
 import qs.domain.power
 import qs.domain.network
+import qs.domain.airpods
 
 Singleton {
     id: root
@@ -58,7 +59,31 @@ Singleton {
     // ── Wi-Fi ─────────────────────────────────────────────────────
 
     readonly property bool showWifi: WifiControl.available
+                                     && PreferencesRepository.barShowWifi
                                      && (WifiControl.powered || !WifiControl.wired)
+
+    // Hay tarjeta de Wi-Fi (aunque el ícono esté apagado en Ajustes).
+    readonly property bool hasWifi: WifiControl.available
+    readonly property bool wifiEnabled: PreferencesRepository.barShowWifi
+
+    function setShowWifi(on): void {
+        PreferencesRepository.barShowWifi = on;
+    }
+
+    // AirPods: el ícono solo mientras están conectados (y si no lo apagaste
+    // en Ajustes › Barra de menús).
+    readonly property bool showAirPods: AirPods.connected && PreferencesRepository.barShowAirPods
+    readonly property bool airpodsEnabled: PreferencesRepository.barShowAirPods
+
+    // Adónde lleva tocarlo: su panel del Centro de control (ruido, batería,
+    // conversación). Ese panel es de LibrePods: sin él no existe, y se abre
+    // el inicio (si no, el panel se regresaría solo y el segundo clic ya no
+    // cerraría el Centro de control).
+    readonly property string airpodsPage: AirPods.controllable ? "airpods" : "home"
+
+    function setShowAirPods(on): void {
+        PreferencesRepository.barShowAirPods = on;
+    }
 
     // La llave del ícono: "high", "medium", "low", "none" u "off"
     // (Theme.systemIcons.wifi).

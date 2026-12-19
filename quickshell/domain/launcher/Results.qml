@@ -26,7 +26,7 @@ pragma Singleton
 //   }
 //
 // Es lo mismo que tus mappers de S.I.R.A (asset-entity.mapper.ts): la entidad
-// de afuera entra, el modelo que usa tu app sale. Los glifos de Lucide y los
+// de afuera entra, el modelo que usa tu app sale. Los glifos (SF Symbols) y los
 // textos de las teclas NO van aquí: son de la vista y los pone el panel.
 
 

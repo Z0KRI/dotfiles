@@ -38,18 +38,10 @@ SettingsPage {
         return SoftwareUpdate.available ? "available" : "current";
     }
 
-    // La ruedita de "trabajando", girando.
-    component Spinner: Icon {
-        icon: Theme.systemIcons.spinner
+    // La ruedita de "trabajando", del tamaño de una fila.
+    component RowSpinner: Spinner {
         size: root.ui.px(15)
         color: Theme.window.textMuted
-
-        RotationAnimation on rotation {
-            loops: Animation.Infinite
-            from: 0
-            to: 360
-            duration: 1100
-        }
     }
 
     // ── Cómo y de dónde ──────────────────────────────────────
@@ -77,7 +69,7 @@ SettingsPage {
         SettingsRow {
             title: "Buscando actualizaciones…"
 
-            Spinner {}
+            RowSpinner {}
         }
     }
 
@@ -100,10 +92,10 @@ SettingsPage {
 
         SettingsRow {
             icon: Theme.systemIcons.softwareUpdate
-            tint: "#8e8e93"
+            tint: Theme.window.tiles.gray
             title: SoftwareUpdate.busyText
 
-            Spinner {}
+            RowSpinner {}
         }
     }
 
@@ -114,7 +106,7 @@ SettingsPage {
 
         SettingsRow {
             icon: Theme.systemIcons.softwareUpdate
-            tint: "#0a84ff"
+            tint: Theme.window.tiles.blue
             title: "Dotfiles · " + SoftwareUpdate.plural(SoftwareUpdate.behind, "cambio nuevo", "cambios nuevos")
             subtitle: SoftwareUpdate.current + " → " + SoftwareUpdate.latest
                       + (SoftwareUpdate.commits.length > 0

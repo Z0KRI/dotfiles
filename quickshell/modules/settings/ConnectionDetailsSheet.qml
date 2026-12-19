@@ -258,7 +258,7 @@ Sheet {
                         size: root.ui.px(28)
                         icon: root.wired ? Theme.systemIcons.ethernet
                                          : (Theme.systemIcons.wifi[root.info.level] ?? Theme.systemIcons.wifi.high)
-                        tint: root.wired ? "#8e8e93" : "#0a84ff"
+                        tint: root.wired ? Theme.window.tiles.gray : Theme.window.tiles.blue
                     }
 
                     Column {

@@ -3,8 +3,7 @@
 //   arriba    el símbolo de la app en un círculo, "App · iPhone" y hace cuánto
 //             llegó (al pasar el mouse, una × para descartarla)
 //   en medio  quién escribe y el mensaje
-//   abajo     responder, en los mensajes del iPhone (SMS / iMessage) y en
-//             WhatsApp (por wa-bridge)
+//   abajo     responder, solo en los mensajes del iPhone (SMS / iMessage)
 //
 // Tocarla hace su acción "default" (abrir la conversación, la app) y avisa con
 // `opened`, para que el panel se cierre como en macOS. Las que no tienen esa
@@ -21,7 +20,7 @@ import qs.core.components.molecules
 import qs.domain.notifications
 import qs.domain.messaging
 
-Rectangle {
+FloatingSurface {
     id: root
 
     // Las medidas para la pantalla en la que está (ver Metrics.qml).
@@ -33,6 +32,12 @@ Rectangle {
     property string when: ""
 
     signal opened()
+
+    // Cuántas más hay DEBAJO de esta en su pila (la pila cerrada de una app).
+    // Con más de 0, la tarjeta dice "N notificaciones más" y tocarla
+    // despliega la pila en vez de abrir la notificación.
+    property int moreCount: 0
+    signal expandRequested()
 
     readonly property bool hasEntry: root.entry !== null
 
@@ -92,12 +97,11 @@ Rectangle {
     readonly property int lead: 34   // del borde al texto: el círculo y su aire
 
     implicitHeight: body.implicitHeight + root.ui.px(24)
-    radius: root.ui.px(20)
-    color: hover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.10)
+    radius: root.ui.glass.tileRadius
 
-    Behavior on color {
-        ColorAnimation { duration: 120 }
-    }
+    // Flota sola, sin el marco detrás: el material del marco, como los
+    // cajones (ver FloatingSurface).
+    lit: hover.hovered
 
     HoverHandler {
         id: hover
@@ -109,7 +113,9 @@ Rectangle {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-            if (Notifications.openEntry(root.entry))
+            if (root.moreCount > 0)
+                root.expandRequested();
+            else if (Notifications.openEntry(root.entry))
                 root.opened();
         }
     }
@@ -176,31 +182,19 @@ Rectangle {
                     font.pixelSize: root.ui.text(11)
                 }
 
-                Rectangle {
+                // Más marcada que una × suelta: va sobre la tarjeta, que ya es
+                // un tile.
+                GlassCircleButton {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     visible: hover.hovered
                     width: root.ui.px(22)
                     height: root.ui.px(22)
-                    radius: root.ui.px(11)
-                    color: closeHover.hovered ? Qt.rgba(1, 1, 1, 0.26) : Qt.rgba(1, 1, 1, 0.16)
-
-                    Icon {
-                        anchors.centerIn: parent
-                        icon: Theme.systemIcons.xMark
-                        size: root.ui.px(11)
-                        color: Theme.glass.content
-                    }
-
-                    HoverHandler {
-                        id: closeHover
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: Notifications.dismissEntry(root.entry)
-                    }
+                    icon: Theme.systemIcons.xMark
+                    iconSize: root.ui.px(11)
+                    idleColor: Qt.rgba(1, 1, 1, 0.16)
+                    hoverColor: Qt.rgba(1, 1, 1, 0.26)
+                    onClicked: Notifications.dismissEntry(root.entry)
                 }
             }
         }
@@ -229,6 +223,17 @@ Rectangle {
                 wrapMode: Text.Wrap
                 maximumLineCount: 4
                 elide: Text.ElideRight
+            }
+
+            // En la pila cerrada: cuántas más esconde.
+            Label {
+                width: parent.width
+                visible: root.moreCount > 0
+                topPadding: root.ui.px(2)
+                text: root.moreCount === 1 ? "1 notificación más"
+                                           : root.moreCount + " notificaciones más"
+                color: Theme.glass.contentMuted
+                font.pixelSize: root.ui.text(12)
             }
         }
 
@@ -300,7 +305,7 @@ Rectangle {
                 }
             }
 
-            Rectangle {
+            GlassCircleButton {
                 id: sendButton
 
                 readonly property bool ready: field.text.trim().length > 0 && !Messaging.sending
@@ -308,22 +313,12 @@ Rectangle {
                 anchors.right: parent.right
                 width: root.ui.px(30)
                 height: root.ui.px(30)
-                radius: root.ui.px(15)
-                color: sendButton.ready ? Theme.colors.accent : Qt.rgba(1, 1, 1, 0.12)
-
-                Icon {
-                    anchors.centerIn: parent
-                    icon: Messaging.sending && composer.asked ? Theme.systemIcons.sending : Theme.systemIcons.send
-                    size: root.ui.px(14)
-                    color: Theme.glass.content
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: sendButton.ready
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: composer.send()
-                }
+                enabled: sendButton.ready
+                icon: Messaging.sending && composer.asked ? Theme.systemIcons.sending : Theme.systemIcons.send
+                iconSize: root.ui.px(14)
+                idleColor: sendButton.ready ? Theme.colors.accent : Theme.glass.tile
+                hoverColor: sendButton.idleColor
+                onClicked: composer.send()
             }
 
             Connections {

@@ -37,6 +37,11 @@ IslandOccupant {
     // Una llamada no la desbanca nada.
     priority: root.isCall ? 120 : 80
 
+    // De acompañante, en la pastilla de la derecha: el símbolo de la app que
+    // notificó. Su fuente también, porque puede no ser la del tema.
+    compactGlyph: Notifications.glyph
+    compactGlyphFamily: Notifications.glyphFamily
+
     active: Notifications.hasCurrent
 
     readonly property bool isCall: Notifications.kind === "call"
@@ -128,9 +133,9 @@ IslandOccupant {
                 anchors.leftMargin: root.ui.px(11)
                 anchors.verticalCenter: parent.verticalCenter
 
-                text: "\uf095"
+                text: Theme.systemIcons.call.phone
                 color: Theme.island.callGreen
-                font.family: Theme.font.mono
+                font.family: Theme.font.icon
                 font.pixelSize: root.ui.text(15)
 
                 // Latido mientras suena, para que se note de reojo.
@@ -507,9 +512,8 @@ IslandOccupant {
 
             // ── responder ─────────────────────────────────────────
             //
-            // SMS e iMessage (BlueFerry) y WhatsApp (wa-bridge). Messaging manda
-            // por el canal que trae la notificación. Solo si ese canal está
-            // disponible (su puente vivo y, en WhatsApp, vinculado).
+            // Solo en mensajes: BlueFerry sabe mandar SMS e iMessage, no un
+            // WhatsApp. Y solo si el puente está vivo.
             Rectangle {
                 id: composer
 

@@ -61,6 +61,61 @@ Singleton {
         ? (root.item.tooltipTitle + " " + root.item.tooltipDescription)
         : ""
 
+    // ── lo que Quickshell olvida ──────────────────────────────────
+    //
+    // Al cambiar de modo, LibrePods avisa solo lo que cambió (qué opción
+    // quedó marcada: "toggle-state"), como manda el estándar DBusMenu. Pero
+    // Quickshell (0.3.2, y master igual) aplica ese aviso parcial
+    // reiniciando todo lo que no vino en él (DBusMenuItem::updateProperties
+    // en src/dbus/dbusmenu/dbusmenu.cpp: `removed.isEmpty() || ...`). En la
+    // práctica las opciones dejan de ser marcables ("toggle-type" vuelve a
+    // None), a veces todas a la vez; el texto sobrevive porque QML lee la
+    // etiqueta limpia, que ese camino no borra. AirPods.qml solo reconoce
+    // como modo una opción marcable, así que los botones desaparecen, y no
+    // regresan: LibrePods no vuelve a mandar el menú entero.
+    //
+    // Arreglo: se recuerda por posición el último texto y tipo vistos de cada
+    // opción; "marcable" se gana y no se pierde. Lo marcado ("toggle-state")
+    // sí llega bien en el aviso, así que eso no se toca. Cuando Quickshell lo
+    // corrija, esto deja de hacer falta (y no estorba mientras tanto).
+    //
+    // Límite: la memoria tiene que ver el menú sano una vez. Al arrancar la
+    // shell Quickshell lo pide entero, así que lo ve; pero si se recarga la
+    // configuración con el menú ya dañado (los objetos del menú sobreviven a
+    // la recarga, la memoria no), los botones faltan hasta reiniciar
+    // LibrePods o la shell.
+    //
+    // Es un objeto plano y se modifica sin reasignarlo, a propósito: así
+    // `entries` no se recalcula por escribir en él. Se vacía cuando el ícono
+    // de LibrePods cambia (lo reiniciaste): sus opciones pueden ser otras.
+    property var known: ({})
+    onItemChanged: root.known = ({})
+
+    // Una opción del menú tal como es, rellenando lo que Quickshell borró.
+    function describe(entry, index) {
+        const seen = root.known[index];
+
+        // Los separadores no tienen texto ni tipo: no hay nada que recordar.
+        if (entry.isSeparator)
+            return { text: "", separator: true, checkable: false };
+
+        // El texto: el de ahora, o el recordado si Quickshell lo dejó en
+        // blanco (en 0.3.2 el texto sobrevive, pero no cuesta cubrirlo).
+        const text = entry.text !== "" ? entry.text : (seen?.text ?? "");
+
+        // Marcable: solo se gana, nunca se pierde. Quickshell lo regresa a
+        // "no marcable" en cada aviso parcial (y a veces en todas las
+        // opciones a la vez), así que un "no" de su parte no vale si esta
+        // misma opción, con este mismo texto, ya fue marcable antes.
+        const sameEntry = seen !== undefined && seen.text === text;
+        const checkable = entry.buttonType !== QsMenuButtonType.None
+                          || (sameEntry && seen.checkable);
+
+        const info = { text: text, separator: false, checkable: checkable };
+        root.known[index] = info;
+        return info;
+    }
+
     // Las opciones del menú, en plano. `checked` es lo que LibrePods tiene
     // marcado ahora: el modo de ruido actual, si la detección está encendida.
     readonly property var entries: {
@@ -69,13 +124,17 @@ Singleton {
 
         for (let i = 0; i < list.length; ++i) {
             const entry = list[i];
-            if (!entry || entry.isSeparator)
+            if (!entry)
+                continue;
+
+            const info = root.describe(entry, i);
+            if (info.separator)
                 continue;
 
             out.push({
-                text: entry.text,
+                text: info.text,
                 enabled: entry.enabled,
-                checkable: entry.buttonType !== QsMenuButtonType.None,
+                checkable: info.checkable,
                 checked: entry.checkState === Qt.Checked
             });
         }
@@ -84,13 +143,17 @@ Singleton {
     }
 
     // "Pulsar" una opción, por su texto: lo mismo que hacer clic en ella en el
-    // menú de la bandeja.
+    // menú de la bandeja. Por el texto recordado, no el de Quickshell: el de
+    // una opción ya pulsada puede estar en blanco (ver arriba).
     function trigger(text): void {
         const list = opener.children ? opener.children.values : [];
-        const entry = list.find(item => item && item.text === text);
 
-        if (entry)
-            entry.triggered();
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i] && root.describe(list[i], i).text === text) {
+                list[i].triggered();
+                return;
+            }
+        }
     }
 
     function start(): void {

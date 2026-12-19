@@ -20,7 +20,7 @@ SettingsPage {
 
     SettingsHero {
         icon: Theme.systemIcons.search
-        tint: "#8e8e93"
+        tint: Theme.window.tiles.gray
         title: "Spotlight"
         description: "Busca apps, archivos y la web desde el teclado. El portapapeles tiene su propio panel, en la esquina."
     }

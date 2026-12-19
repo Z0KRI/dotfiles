@@ -54,15 +54,25 @@ hl.window_rule({
 -- las demás ventanas que deben flotar. Allí se declara una sola vez y sirve
 -- tanto para la window rule como para el respaldo por evento.
 
--- Gestor de archivos siempre flotante y centrado
+-- Gestor de archivos siempre flotante, centrado y al 60 % × 65 % del monitor.
+--
+-- Desde Hyprland 0.57, `size` son dos EXPRESIONES matemáticas (las calcula
+-- muParser, ver helpers/math/Expression.cpp), con variables como monitor_w y
+-- monitor_h. Los porcentajes ("60% 65%") ya no se entienden: la regla falla
+-- en silencio (solo queda "failed to parse" en el log) y Nautilus abre del
+-- tamaño que él guardó, que era la pantalla entera.
+--
+-- Sin persistent_size: con él, Hyprland guarda el tamaño con el que cierras
+-- la ventana y lo pone por encima de `size`. Lo guarda en memoria, así que
+-- un tamaño malo (cerrarla en pantalla completa, o los 1920×1080 de cuando
+-- esta regla fallaba) se queda hasta reiniciar Hyprland.
 hl.window_rule({
     name  = "nautilus-float",
     match = { class = [[^org\.gnome\.Nautilus$]] },
 
-    float           = true,
-    size            = "60% 65%",
-    center          = true,
-    persistent_size = true,
+    float  = true,
+    size   = { "monitor_w * 0.6", "monitor_h * 0.65" },
+    center = true,
 })
 
 -- Ajustes de tu shell (Quickshell): flotante y centrado, como los Ajustes
@@ -79,6 +89,22 @@ hl.window_rule({
 
     float  = true,
     size   = "860 620",
+    center = true,
+})
+
+-- La ventana que pide tu contraseña (agente de polkit): flotante y al
+-- centro. Sin esto abre en mosaico, y las ventanas flotantes (Ajustes) se
+-- dibujan ENCIMA de las de mosaico: la contraseña quedaba escondida detrás
+-- de Ajustes y parecía que "no hacía nada" (Idioma y región, Teclado,
+-- Batería, Fecha y hora, limpiar la caché de pacman…).
+-- Confírmalo con la ventana abierta: hyprctl clients | grep -i -A4 polkit
+hl.window_rule({
+    name  = "polkit-agent",
+    match = {
+        class = [[^(polkit-mate-authentication-agent-1|polkit-gnome-authentication-agent-1|org\.kde\.polkit-kde-authentication-agent-1|hyprpolkitagent)$]],
+    },
+
+    float  = true,
     center = true,
 })
 
@@ -115,11 +141,22 @@ hl.window_rule({
 -- Spotlight. Se reconocen por su namespace, el WlrLayershell.namespace de cada
 -- ventana de qs. Ref: https://wiki.hypr.land/Configuring/Basics/Window-Rules/
 
--- Hoy no hay reglas de capa: la barra, la isla, Spotlight y el portapapeles
--- son negros y opacos, así que no hay nada translúcido que desenfocar.
+-- El marco es negro y opaco salvo el cajón derecho (Centro de control), que
+-- se vuelve transparente hacia abajo, sin desenfoque: así se ve lo de atrás.
+-- Si un día lo quieres esmerilado, esto desenfoca lo semitransparente
+-- (ignore_alpha deja fuera el hueco del marco, que es transparente del todo):
+--
+-- hl.layer_rule({
+--     name = "z0-frame-glass",
+--     match = { namespace = "z0-frame" },
+--     blur = true,
+--     ignore_alpha = 0.01,
+-- })
+
 -- Los namespaces, por si un día agregas una:
 --   z0-frame      el marco (barra, menús, Centro de control, notificaciones)
 --   z0-reserve    lo que aparta las ventanas del marco (invisible)
 --   z0-island     la isla
 --   z0-launcher   Spotlight
 --   z0-clipboard  el portapapeles
+--   z0-polkit     la ventana de la contraseña

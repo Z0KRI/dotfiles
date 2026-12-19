@@ -5,7 +5,7 @@
 //                entera para dibujar 34 píxeles.
 //   2. iconName  un ícono del tema por nombre ("firefox", "folder",
 //                "application-pdf"), como el Icon= de un .desktop.
-//   3. glyph     si no hubo nada de lo anterior, un glifo de Lucide sobre un
+//   3. glyph     si no hubo nada de lo anterior, un SF Symbol sobre un
 //                cuadrito. Por defecto la ardilla de siempre.
 //
 // Mide 28 si nadie le dice otra cosa; quien lo usa le da width y height.

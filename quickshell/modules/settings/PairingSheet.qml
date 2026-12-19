@@ -54,7 +54,7 @@ Sheet {
         size: root.ui.px(44)
         icon: root.failed ? Theme.systemIcons.warning
                           : (Theme.systemIcons.device[BluetoothPairing.kind] ?? Theme.systemIcons.device.bluetooth)
-        tint: root.failed ? "#ff9f0a" : "#0a84ff"
+        tint: root.failed ? Theme.window.tiles.orange : Theme.window.tiles.blue
     }
 
     Label {

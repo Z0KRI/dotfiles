@@ -17,6 +17,7 @@ pragma ComponentBehavior: Bound
 // dice al dominio qué pidió la persona.
 
 import QtQuick
+import Quickshell
 import qs.core.theme
 import qs.core.components.atoms
 import qs.core.components.molecules
@@ -32,7 +33,7 @@ SettingsPage {
     // ── Wi-Fi y la red en uso ────────────────────────────────
     SettingsHero {
         icon: Theme.systemIcons.wifi.high
-        tint: "#0a84ff"
+        tint: Theme.window.tiles.blue
         title: "Wi-Fi"
         description: WifiControl.available
             ? "Conecta tu equipo a internet sin cables. Activa el Wi-Fi y elige una red para unirte."
@@ -74,23 +75,28 @@ SettingsPage {
         visible: WifiControl.powered && WifiControl.known.length > 0
         header: WifiControl.known.length === 1 ? "Red conocida" : "Redes conocidas"
 
+        // Por nombre, como en el Centro de control (ver WifiControl.byName).
         Repeater {
-            model: WifiControl.known
+            model: ScriptModel {
+                values: WifiControl.knownNames
+            }
 
             NetworkRow {
                 id: known
 
                 required property var modelData
+                readonly property var network: WifiControl.byName[known.modelData] ?? null
 
-                title: known.modelData.name
-                subtitle: known.modelData.busy ? known.modelData.detail : ""
-                checked: known.modelData.connected
-                locked: !known.modelData.open
-                signalIcon: Theme.systemIcons.wifi[known.modelData.level]
-                actionText: known.modelData.connected || known.modelData.busy ? "" : "Conectar"
+                visible: known.network !== null
+                title: known.modelData
+                subtitle: known.network?.busy ? known.network.detail : ""
+                checked: known.network?.connected ?? false
+                locked: !(known.network?.open ?? true)
+                signalIcon: known.network ? Theme.systemIcons.wifi[known.network.level] : ""
+                actionText: known.network?.connected || known.network?.busy ? "" : "Conectar"
                 showMore: true
-                onAction: WifiControl.choose(known.modelData.name)
-                onMore: WifiControl.openDetails(known.modelData.name)
+                onAction: WifiControl.choose(known.modelData)
+                onMore: WifiControl.openDetails(known.modelData)
             }
         }
     }
@@ -116,40 +122,35 @@ SettingsPage {
             }
 
             // La ruedita de macOS: gira mientras se buscan redes.
-            Icon {
+            Spinner {
                 anchors.right: parent.right
                 anchors.rightMargin: root.ui.px(12)
                 anchors.verticalCenter: parent.verticalCenter
                 visible: WifiControl.scanning
-                icon: Theme.systemIcons.spinner
                 size: root.ui.px(14)
                 color: Theme.window.textMuted
-
-                RotationAnimation on rotation {
-                    running: WifiControl.scanning
-                    loops: Animation.Infinite
-                    from: 0
-                    to: 360
-                    duration: 1100
-                }
             }
         }
 
         SettingsGroup {
             Repeater {
-                model: WifiControl.others
+                model: ScriptModel {
+                    values: WifiControl.otherNames
+                }
 
                 NetworkRow {
                     id: other
 
                     required property var modelData
+                    readonly property var network: WifiControl.byName[other.modelData] ?? null
 
-                    title: other.modelData.name
-                    subtitle: other.modelData.busy ? other.modelData.detail : ""
-                    locked: !other.modelData.open
-                    signalIcon: Theme.systemIcons.wifi[other.modelData.level]
-                    actionText: other.modelData.busy ? "" : "Conectar"
-                    onAction: WifiControl.choose(other.modelData.name)
+                    visible: other.network !== null
+                    title: other.modelData
+                    subtitle: other.network?.busy ? other.network.detail : ""
+                    locked: !(other.network?.open ?? true)
+                    signalIcon: other.network ? Theme.systemIcons.wifi[other.network.level] : ""
+                    actionText: other.network?.busy ? "" : "Conectar"
+                    onAction: WifiControl.choose(other.modelData)
                 }
             }
 

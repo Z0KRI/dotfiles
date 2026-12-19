@@ -37,10 +37,45 @@ QtObject {
     property int contentWidth: 201
     property int contentHeight: 32
 
+    // Cuánto se redondea abajo cuando está plegado. 0 = el del tema.
+    //
+    // Existe por el aviso de batería: es mucho más alto que los demás (dos
+    // líneas), y con el radio de un notch de una línea se vería cuadrado. El
+    // redondeo de una píldora depende de su altura, así que quien decide la
+    // altura tiene que poder decidir el radio.
+    property int contentBottomRadius: 0
+
     // La vista, instanciada por cada ventana. Al declararla DENTRO del archivo
     // del ocupante puede leer sus propiedades directamente: un Component se
     // lleva consigo el ámbito donde se escribió, no el del Loader que lo carga.
     property Component view: null
+
+    // ── de acompañante (la isla partida) ──────────────────────────
+    //
+    // Cuando otro manda y este también tiene algo que decir, este sale a la
+    // derecha en una pastilla chica. Ahí no cabe una vista: cabe un símbolo.
+    //
+    // Con poner `compactGlyph` basta, y por eso es una cadena y no un
+    // Component: el que acompaña casi nunca necesita dibujar nada propio, y
+    // pedirle un Component a cada ocupante para poner un ícono sería nueve
+    // archivos de ceremonia. `compactView` queda para quien sí (el
+    // reproductor pone su carátula).
+    //
+    // Sin ninguno de los dos, el ocupante no acompaña: manda o no sale.
+    property string compactGlyph: ""
+    property Component compactView: null
+
+    // De qué fuente sale el símbolo. Vacío = la de íconos del tema. Lo llena
+    // quien saque sus símbolos de otro lado: el de una notificación es el de
+    // la app que notificó, y puede venir de una Nerd Font.
+    property string compactGlyphFamily: ""
+
+    readonly property bool compactable: root.compactGlyph !== "" || root.compactView !== null
+
+    // El ancho de la pastilla, alas incluidas. El valor de Theme.island
+    // (64 = 36 de hueco + 14 de ala a cada lado); a mano, como los demás
+    // respaldos, porque este archivo no importa el tema.
+    property int compactWidth: 64
 
     // ── desplegado ────────────────────────────────────────────────
     property bool expandable: false
@@ -84,8 +119,9 @@ QtObject {
     property int hoverEnterDelay: 300
     property int hoverExitDelay: 380
 
-    readonly property bool pointerInside: IslandState.hovered
-                                          && IslandState.occupant === root.name
+    // Quién tiene el ratón se pregunta por NOMBRE: con la isla partida hay dos
+    // cuerpos, y cada uno despliega el suyo.
+    readonly property bool pointerInside: IslandState.hoveredOccupant === root.name
 
     onPointerInsideChanged: {
         // `IslandOccupants.expandOnHover` es el interruptor de Ajustes, para
