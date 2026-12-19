@@ -3,7 +3,8 @@
 //   arriba    el símbolo de la app en un círculo, "App · iPhone" y hace cuánto
 //             llegó (al pasar el mouse, una × para descartarla)
 //   en medio  quién escribe y el mensaje
-//   abajo     responder, solo en los mensajes del iPhone (SMS / iMessage)
+//   abajo     responder, en los mensajes del iPhone (SMS / iMessage) y en
+//             WhatsApp (por wa-bridge)
 //
 // Tocarla hace su acción "default" (abrir la conversación, la app) y avisa con
 // `opened`, para que el panel se cierre como en macOS. Las que no tienen esa
@@ -18,7 +19,7 @@ import qs.core.theme
 import qs.core.components.atoms
 import qs.core.components.molecules
 import qs.domain.notifications
-import qs.domain.phone
+import qs.domain.messaging
 
 Rectangle {
     id: root
@@ -86,7 +87,7 @@ Rectangle {
 
     readonly property string message: root.entry ? String(root.entry.message || "").trim() : ""
 
-    readonly property bool canReply: root.hasEntry && !!root.entry.replyable && Phone.available
+    readonly property bool canReply: root.hasEntry && !!root.entry.replyable && Messaging.available(root.entry.replyChannel)
 
     readonly property int lead: 34   // del borde al texto: el círculo y su aire
 
@@ -248,11 +249,11 @@ Rectangle {
 
             function send(): void {
                 const text = field.text.trim();
-                if (text.length === 0 || Phone.sending)
+                if (text.length === 0 || Messaging.sending)
                     return;
 
                 composer.asked = true;
-                Phone.reply(root.entry.title, text);
+                Messaging.reply(root.entry.replyChannel, root.entry.title, text);
             }
 
             Rectangle {
@@ -302,7 +303,7 @@ Rectangle {
             Rectangle {
                 id: sendButton
 
-                readonly property bool ready: field.text.trim().length > 0 && !Phone.sending
+                readonly property bool ready: field.text.trim().length > 0 && !Messaging.sending
 
                 anchors.right: parent.right
                 width: root.ui.px(30)
@@ -312,7 +313,7 @@ Rectangle {
 
                 Icon {
                     anchors.centerIn: parent
-                    icon: Phone.sending && composer.asked ? Theme.systemIcons.sending : Theme.systemIcons.send
+                    icon: Messaging.sending && composer.asked ? Theme.systemIcons.sending : Theme.systemIcons.send
                     size: root.ui.px(14)
                     color: Theme.glass.content
                 }
@@ -326,7 +327,7 @@ Rectangle {
             }
 
             Connections {
-                target: Phone
+                target: Messaging
                 enabled: composer.asked
 
                 // Ya respondiste: la tarjeta sobra, igual que en la isla.
@@ -342,8 +343,8 @@ Rectangle {
         Label {
             x: root.lead
             width: parent.width - root.lead
-            visible: composer.visible && composer.asked && !Phone.sending && Phone.lastError.length > 0
-            text: Phone.lastError
+            visible: composer.visible && composer.asked && !Messaging.sending && Messaging.lastError.length > 0
+            text: Messaging.lastError
             color: Theme.glass.destructive
             font.pixelSize: root.ui.text(11)
             wrapMode: Text.Wrap

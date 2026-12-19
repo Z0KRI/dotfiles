@@ -56,6 +56,11 @@ Singleton {
                 id: "iphone", title: "iPhone", tint: "#30b94d",
                 icon: Theme.systemIcons.device.phone,
                 keywords: "telefono celular blueferry mensajes llamadas"
+            },
+            {
+                id: "whatsapp", title: "WhatsApp", tint: "#25d366",
+                icon: Theme.systemIcons.send,
+                keywords: "whatsapp wa mensajes responder vincular qr dispositivo whatsmeow chat"
             }
         ],
         [

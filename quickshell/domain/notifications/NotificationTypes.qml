@@ -260,6 +260,7 @@ Singleton {
                 // Lo único a lo que se puede contestar desde aquí: BlueFerry
                 // sabe mandar SMS e iMessage, no un WhatsApp.
                 replyable: true,
+                replyChannel: "phone",
                 holds: false,
                 keep: true,
                 answerAction: "",
@@ -437,6 +438,14 @@ Singleton {
             || root.iconFor(entry)
             || root.iconFor(app.toLowerCase());
 
+        // wa-bridge manda sus mensajes con appName "WhatsApp": una notificación
+        // de escritorio normal, pero a la que SÍ se puede responder (desde la
+        // computadora, por el demonio whatsmeow). El canal "whatsapp" le dice a
+        // Messaging por dónde mandar la respuesta. Si el mismo mensaje llega
+        // también por el iPhone (ANCS), la regla de duplicados se queda con
+        // esta, que es la respondible.
+        const isWhatsApp = app.toLowerCase().indexOf("whatsapp") >= 0;
+
         return {
             kind: "desktop",
             appName: app,
@@ -447,7 +456,8 @@ Singleton {
             glyph: AppGlyphs.glyph(app.length > 0 ? app : entry, "desktop"),
             glyphFamily: AppGlyphs.family(app.length > 0 ? app : entry, "desktop"),
             fromPhone: false,
-            replyable: false,
+            replyable: isWhatsApp,
+            replyChannel: isWhatsApp ? "whatsapp" : "",
             holds: false,
 
             // Aquí sí se respeta: una app que pide no ser guardada sabe lo que

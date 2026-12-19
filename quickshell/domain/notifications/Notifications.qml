@@ -61,6 +61,11 @@ Singleton {
     }
 
     readonly property bool replyable: root.typed.replyable
+
+    // Por dónde se responde: "phone" (SMS/iMessage, BlueFerry) o "whatsapp"
+    // (wa-bridge). Messaging lo usa para mandar por el canal correcto.
+    readonly property string replyChannel: root.typed.replyChannel || ""
+
     readonly property bool holds: root.typed.holds
 
     readonly property string kind: root.typed.kind

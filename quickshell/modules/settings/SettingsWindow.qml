@@ -45,6 +45,7 @@ AppWindow {
         bluetooth: bluetoothPage,
         network: networkPage,
         iphone: phonePage,
+        whatsapp: whatsAppPage,
         notifications: notificationsPage,
         sound: soundPage,
         appearance: appearancePage,
@@ -204,6 +205,7 @@ AppWindow {
     Component { id: bluetoothPage; BluetoothPage {} }
     Component { id: networkPage; NetworkPage {} }
     Component { id: phonePage; PhonePage {} }
+    Component { id: whatsAppPage; WhatsAppPage {} }
     Component { id: notificationsPage; NotificationsPage {} }
     Component { id: soundPage; SoundPage {} }
     Component { id: appearancePage; AppearancePage {} }

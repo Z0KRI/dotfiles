@@ -1,0 +1,14 @@
+[Unit]
+Description=Puente de WhatsApp para la isla (whatsmeow)
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/wa-bridge
+Restart=on-failure
+RestartSec=3
+# La sesión de WhatsApp vive aquí; nada sensible va por la línea de comandos.
+
+[Install]
+WantedBy=graphical-session.target

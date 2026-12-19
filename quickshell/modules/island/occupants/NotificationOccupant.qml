@@ -21,7 +21,7 @@ import qs.core.theme
 import qs.core.components.atoms
 import qs.core.components.molecules
 import qs.domain.notifications
-import qs.domain.phone
+import qs.domain.messaging
 import qs.domain.settings
 
 IslandOccupant {
@@ -507,8 +507,9 @@ IslandOccupant {
 
             // ── responder ─────────────────────────────────────────
             //
-            // Solo en mensajes: BlueFerry sabe mandar SMS e iMessage, no un
-            // WhatsApp. Y solo si el puente está vivo.
+            // SMS e iMessage (BlueFerry) y WhatsApp (wa-bridge). Messaging manda
+            // por el canal que trae la notificación. Solo si ese canal está
+            // disponible (su puente vivo y, en WhatsApp, vinculado).
             Rectangle {
                 id: composer
 
@@ -516,7 +517,7 @@ IslandOccupant {
                 anchors.right: side.right
                 anchors.bottom: side.bottom
 
-                visible: Notifications.replyable && Phone.available
+                visible: Notifications.replyable && Messaging.available(Notifications.replyChannel)
                 height: root.ui.px(36)
                 radius: height / 2
                 color: Theme.island.track
@@ -567,9 +568,9 @@ IslandOccupant {
                     height: root.ui.px(28)
 
                     // Azul cuando hay algo que mandar, como en Mensajes.
-                    enabled: field.text.trim().length > 0 && !Phone.sending
+                    enabled: field.text.trim().length > 0 && !Messaging.sending
                     tint: sendButton.enabled ? "#0a84ff" : "transparent"
-                    icon: Phone.sending ? Theme.systemIcons.sending : Theme.systemIcons.send
+                    icon: Messaging.sending ? Theme.systemIcons.sending : Theme.systemIcons.send
                     iconSize: root.ui.px(14)
 
                     onTapped: card.send()
@@ -577,16 +578,16 @@ IslandOccupant {
             }
 
             function send(): void {
-                if (field.text.trim().length === 0 || Phone.sending)
+                if (field.text.trim().length === 0 || Messaging.sending)
                     return;
 
-                Phone.reply(Notifications.title, field.text);
+                Messaging.reply(Notifications.replyChannel, Notifications.title, field.text);
             }
 
             // Mandado: se limpia el campo y la isla se va. No se queda un
             // "enviado ✓" porque el mensaje ya aparece en la conversación.
             Connections {
-                target: Phone
+                target: Messaging
 
                 function onSent(recipient) {
                     field.text = "";
@@ -601,8 +602,8 @@ IslandOccupant {
                 anchors.bottom: composer.top
                 anchors.bottomMargin: root.ui.px(4)
 
-                visible: composer.visible && Phone.lastError.length > 0
-                text: Phone.lastError
+                visible: composer.visible && Messaging.lastError.length > 0
+                text: Messaging.lastError
                 color: "#ff453a"
                 font.pixelSize: root.ui.island.openCaption
                 maximumLineCount: 1
