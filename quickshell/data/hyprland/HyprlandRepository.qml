@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 
 Singleton {
     id: root
@@ -134,6 +135,49 @@ Singleton {
         const next = Object.assign({}, root.lastActiveByWorkspace);
         next[workspace.id] = toplevel.address;
         root.lastActiveByWorkspace = next;
+    }
+
+    // ── El PID de una ventana ──
+    //
+    // Para el menú de la app (tocar su nombre en la barra). Las ventanas de
+    // Quickshell no traen el PID (lastIpcObject llega vacío hasta un
+    // refresh), así que se le pregunta a hyprctl. La dirección se compara sin
+    // el "0x" y en minúsculas: Quickshell y hyprctl no la escriben igual.
+    // Responde con callback(pid); 0 si ya no está.
+    function windowPid(address, callback): void {
+        pidQuery.wanted = String(address ?? "").replace(/^0x/, "").toLowerCase();
+        pidQuery.callback = callback;
+        if (!pidQuery.running)
+            pidQuery.running = true;
+    }
+
+    Process {
+        id: pidQuery
+
+        property string wanted: ""
+        property var callback: null
+
+        command: ["hyprctl", "clients", "-j"]
+
+        stdout: StdioCollector {
+            id: clientsJson
+
+            onStreamFinished: {
+                let pid = 0;
+                try {
+                    const client = JSON.parse(clientsJson.text).find(c =>
+                        String(c.address).replace(/^0x/, "").toLowerCase() === pidQuery.wanted);
+                    pid = client ? Number(client.pid) || 0 : 0;
+                } catch (error) {
+                    pid = 0;
+                }
+
+                const done = pidQuery.callback;
+                pidQuery.callback = null;
+                if (done)
+                    done(pid);
+            }
+        }
     }
 
     Variants {

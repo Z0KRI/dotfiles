@@ -630,6 +630,11 @@ Singleton {
         readonly property string power: "\ue93e"          // SF: power
         readonly property string logout: "\ue93f"          // SF: rectangle.portrait.and.arrow.right
 
+        // Menú de la app (AppMenu): glifos que ya estaban, con su nombre.
+        readonly property string openFiles: "\ue920"      // SF: document.on.document
+        readonly property string pause: "\ue957"          // SF: pause.fill
+        readonly property string play: "\ue956"           // SF: play.fill
+
         // El transporte del reproductor: la isla y el tile "Ahora suena" del
         // Centro de control usan los mismos (◀◀ ▶ ▶▶), como en macOS.
         readonly property var transport: ({

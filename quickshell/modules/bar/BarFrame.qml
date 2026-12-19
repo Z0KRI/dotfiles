@@ -48,7 +48,7 @@ FrameWindow {
 
     // ── Los cajones ───────────────────────────────────────────────────
     //
-    // Uno a la vez: "", "system", "control", "clock" o "battery". Abrir otro cierra el
+    // Uno a la vez: "", "system", "app", "control", "clock" o "battery". Abrir otro cierra el
     // que estaba; si los dos son de la derecha, el cajón no se cierra: cambia
     // de forma hacia el nuevo.
     property string drawer: ""
@@ -56,6 +56,15 @@ FrameWindow {
     // El último de la derecha. Mientras el cajón se cierra, se sigue
     // dibujando el que estaba (igual que `drawn` en la isla).
     property string rightShown: ""
+
+    // Lo mismo para el cajón lateral: el menú de Arch ("system") o el de la
+    // app activa ("app"). Sin esto, al cerrarse el de la app se vería el de
+    // Arch mientras el cajón se esconde.
+    property string sideShown: "system"
+
+    function isSide(name): bool {
+        return name === "system" || name === "app";
+    }
 
     function toggle(name): void {
         root.drawer = root.drawer === name ? "" : name;
@@ -111,6 +120,9 @@ FrameWindow {
     // El Centro de control, el calendario y la batería salen del mismo lado
     // que las notificaciones, y la pestaña se disuelve en el panel: uno a la vez.
     onDrawerChanged: {
+        if (root.isSide(root.drawer))
+            root.sideShown = root.drawer;
+
         if (root.isRight(root.drawer)) {
             root.rightShown = root.drawer;
             if (NotificationCenter.isOpenOn(root.screen.name))
@@ -131,7 +143,7 @@ FrameWindow {
 
     // El vidrio del cajón: en vivo con hyprglass, o sobre una foto.
     liveGlass: Glass.live && !Theme.glass.glassPreferPhoto
-    sidePanelOpen: root.drawer === "system"
+    sidePanelOpen: root.isSide(root.drawer)
 
     // Lo que mide cada uno lo dice su contenido.
     rightPanelWidth: rightLoader.item ? rightLoader.item.implicitWidth : 0
@@ -167,10 +179,13 @@ FrameWindow {
 
         // App activa de ESTE monitor, con morphing al cambiar. La pestaña
         // se estira y se encoge con el nombre. Se puede ocultar en Ajustes ›
-        // Barra de menús.
+        // Barra de menús. Al tocarla, su menú (AppMenu): las opciones del
+        // Monitor del sistema sobre su proceso. Sin ventana no hay menú.
         BarItem {
             visible: BarVisibility.showActiveApp
-            interactive: false
+            interactive: !ActiveWindow.isEmpty(root.screen)
+            active: root.drawer === "app"
+            onClicked: root.toggle("app")
 
             MorphLabel {
                 text: ActiveWindow.nameFor(root.screen)
@@ -311,7 +326,7 @@ FrameWindow {
         id: sideLoader
 
         active: root.sidePanelPresent
-        sourceComponent: systemMenu
+        sourceComponent: root.sideShown === "app" ? appMenu : systemMenu
     }
 
     // El panel de notificaciones también existe solo mientras se ve.
@@ -386,6 +401,17 @@ FrameWindow {
 
         BatteryMenu {
             open: root.drawer === "battery"
+            onCloseRequested: root.drawer = ""
+        }
+    }
+
+    Component {
+        id: appMenu
+
+        AppMenu {
+            open: root.drawer === "app"
+            address: ActiveWindow.addressFor(root.screen)
+            appName: ActiveWindow.nameFor(root.screen)
             onCloseRequested: root.drawer = ""
         }
     }
