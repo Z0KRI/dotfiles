@@ -83,6 +83,13 @@ Singleton {
         return root.connected && !!device && device.address === root.address;
     }
 
+    // ¿Le toca el ícono de AirPods? Los tuyos conectados (aunque los hayas
+    // renombrado) y cualquiera que se llame AirPods, aunque no estén
+    // conectados. Los Beats no: no tienen esa forma.
+    function looksLikeAirPods(device): bool {
+        return root.owns(device) || (!!device && /airpods/i.test(device.name || ""));
+    }
+
     // ── modos de ruido ────────────────────────────────────────────
 
     // Cada modo que LibrePods ofrece, con el texto exacto de su menú.

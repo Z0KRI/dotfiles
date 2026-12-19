@@ -529,7 +529,9 @@ FrameDrawer {
                     readonly property bool airpods: AirPods.owns(deviceRow.entry) && AirPods.controllable
 
                     contentColor: Theme.glass.content
-                    icon: Theme.systemIcons.device[deviceRow.entry.kind] ?? ""
+                    icon: AirPods.looksLikeAirPods(deviceRow.entry)
+                        ? Theme.systemIcons.airpodsPro
+                        : Theme.systemIcons.device[deviceRow.entry.kind] ?? ""
                     text: deviceRow.entry.name
                     subtitle: deviceRow.airpods && AirPods.modeLabel !== ""
                         ? deviceRow.entry.detail + " · " + AirPods.modeLabel
@@ -596,7 +598,7 @@ FrameDrawer {
         ChoiceRow {
             visible: AirPods.connected && AirPods.controllable
             contentColor: Theme.glass.content
-            icon: Theme.systemIcons.device.headphones
+            icon: Theme.systemIcons.airpodsPro
             text: AirPods.name
             subtitle: AirPods.modeLabel
             trailingIcon: Theme.systemIcons.chevronRight

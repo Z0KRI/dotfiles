@@ -595,7 +595,7 @@ Singleton {
         // están en la fuente (sparkles y command).
         readonly property string siri: "\ue942"               // SF: sparkles
         readonly property string shortcuts: "\ue936"          // SF: command
-        // En la barra, mientras tus AirPods están conectados.
+        // Tus AirPods: en la barra, en Bluetooth y Sonido, en Ajustes y en la isla.
         readonly property string airpodsPro: "\uea8b"         // SF: airpodspro
 
         readonly property var airpods: ({

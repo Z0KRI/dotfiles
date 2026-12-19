@@ -35,7 +35,7 @@ SettingsPage {
     })
 
     SettingsHero {
-        icon: Theme.systemIcons.device.headphones
+        icon: Theme.systemIcons.airpodsPro
         tint: Theme.window.tiles.graphite
         title: AirPods.name
         description: {

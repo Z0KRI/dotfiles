@@ -61,7 +61,7 @@ SettingsPage {
         }
 
         ToggleRow {
-            glyph: Theme.systemIcons.device.headphones
+            glyph: Theme.systemIcons.airpodsPro
             title: "AirPods"
             subtitle: "Al conectarlas, con su batería, y al cambiar el control de ruido."
             checked: IslandOccupants.airpods
