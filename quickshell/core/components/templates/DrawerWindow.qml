@@ -210,7 +210,7 @@ PanelWindow {
                 source: backdropShot
                 blurEnabled: true
                 blur: Theme.glass.glassBlur
-                blurMax: 32
+                blurMax: Theme.glass.glassBlurMax
                 saturation: 0
             }
 
@@ -322,10 +322,6 @@ PanelWindow {
             // arriba.
             gradient: Gradient {
                 GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, glassBody.edge) }
-                GradientStop {
-                    position: (1 - glassBody.solid) / 2
-                    color: Qt.rgba(1, 1, 1, (1 + glassBody.edge) / 2 - 0.12)
-                }
                 GradientStop { position: 1 - glassBody.solid; color: "white" }
                 GradientStop { position: 1.0; color: "white" }
             }

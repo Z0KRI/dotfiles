@@ -450,15 +450,10 @@ PanelWindow {
         // Cuánto negro queda en la orilla (ver glassEdge).
         property real edge: Theme.glass.glassEdgeAlpha
 
+        // En línea recta, como la referencia (ver Theme.glass).
         gradient: Gradient {
             GradientStop { position: 0.0; color: "white" }
             GradientStop { position: body.solid; color: "white" }
-            // A medio camino un poco más abajo de la media: la caída se
-            // acelera hacia la orilla, como el bisel de la referencia.
-            GradientStop {
-                position: body.solid + (1 - body.solid) / 2
-                color: Qt.rgba(1, 1, 1, (1 + body.edge) / 2 - 0.12)
-            }
             GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, body.edge) }
         }
     }
@@ -506,7 +501,7 @@ PanelWindow {
             source: backdropShot
             blurEnabled: true
             blur: Theme.glass.glassBlur
-            blurMax: 32
+            blurMax: Theme.glass.glassBlurMax
             saturation: 0
         }
 

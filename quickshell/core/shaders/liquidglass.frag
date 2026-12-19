@@ -108,9 +108,10 @@ void main() {
     col = clamp(mix(vec3(gray), col, saturation), 0.0, 1.0);
 
     // El negro, desde el marco hacia la orilla libre: entero hasta
-    // solidUntil y de ahí baja hasta edgeAlpha con una curva suave.
+    // solidUntil y de ahí baja en línea recta hasta edgeAlpha (como la
+    // referencia de Apple; ver Theme.glass).
     float y = lp.y / boxSize.y;
-    float g = smoothstep(solidUntil, 1.0, y);
+    float g = clamp((y - solidUntil) / max(1.0 - solidUntil, 0.001), 0.0, 1.0);
     float dark = mix(1.0, edgeAlpha, g);
     col *= 1.0 - dark;
 

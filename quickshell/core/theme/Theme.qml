@@ -164,28 +164,40 @@ Singleton {
         readonly property int panelRadius: 28
         readonly property int tileRadius: 22
 
-        // ── Liquid glass (Centro de control y portapapeles) ──
+        // ── Liquid glass (cajones del marco y portapapeles) ──
         // Ver atoms/LiquidGlass.qml y shaders/liquidglass.frag.
-        // Negro pegado al marco hasta esta fracción de la altura; de ahí
-        // hacia la orilla libre se vuelve vidrio.
-        readonly property real glassSolidUntil: 0.3
+        //
+        // Como lo corrigió Apple (referencia: el panel de Siri de macOS):
+        // vidrio ESCARCHADO, oscuro y vivo, no transparente con lente. Lo de
+        // atrás se ve en manchas de color, nunca nítido, para que el texto se
+        // lea; el negro baja parejo de arriba abajo y nunca llega a cero; y
+        // la orilla no dobla ni separa colores.
+        //
+        // El negro baja en línea recta desde el lado pegado al marco (1)
+        // hasta la orilla libre (glassEdgeAlpha). Medido en la referencia:
+        // ~99 % arriba, ~60 % a la mitad, ~25 % abajo. `glassSolidUntil`
+        // deja un tramo negro entero antes de empezar a bajar (0 = ninguno).
+        readonly property real glassSolidUntil: 0.0
         // Cuánto negro queda en la orilla libre (0 = vidrio limpio).
-        readonly property real glassEdgeAlpha: 0.05
+        readonly property real glassEdgeAlpha: 0.22
         // El canto: qué tan ancho es (px) y cuánto dobla lo de atrás (px).
+        // En 0: la orilla ya no hace de lente.
         readonly property real glassBevel: 56
-        readonly property real glassRefraction: 48
-        // Separación de colores en el canto, como un prisma (px).
-        readonly property real glassAberration: 2.5
-        // Colores de atrás un poco más vivos (1 = igual).
-        readonly property real glassSaturation: 1.4
+        readonly property real glassRefraction: 0
+        // Separación de colores en el canto, como un prisma (px). 0 = no.
+        readonly property real glassAberration: 0
+        // Colores de atrás más vivos (1 = igual).
+        readonly property real glassSaturation: 1.5
         // Lupa: todo el vidrio agranda lo de atrás (1 = igual).
-        readonly property real glassMagnify: 1.06
-        // Desenfoque de lo de atrás (0–1 de MultiEffect, sobre blurMax 32).
-        readonly property real glassBlur: 0.2
-        // Con hyprglass (vidrio en vivo del compositor) el negro de la
-        // orilla no baja tanto: Hyprland solo pone vidrio donde la capa
-        // tiene algo visible (mask_threshold en hypr/theme/config/glass.lua).
-        readonly property real glassLiveEdgeAlpha: 0.12
+        readonly property real glassMagnify: 1.0
+        // Desenfoque de lo de atrás (0–1 de MultiEffect, sobre glassBlurMax).
+        readonly property real glassBlur: 0.5
+        readonly property int glassBlurMax: 64
+        // Con hyprglass (vidrio en vivo del compositor): el mismo negro en la
+        // orilla. Hyprland solo pone vidrio donde la capa tiene algo visible
+        // (mask_threshold en hypr/theme/config/glass.lua), así que no puede
+        // bajar a 0; con la referencia ya no hace falta que baje tanto.
+        readonly property real glassLiveEdgeAlpha: 0.22
         // Con hyprglass cargado, usar de todos modos la versión con foto
         // (lupa incluida, pero sin movimiento).
         readonly property bool glassPreferPhoto: false

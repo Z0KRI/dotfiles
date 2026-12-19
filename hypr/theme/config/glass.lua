@@ -40,23 +40,25 @@ hg.config({
     layers = { enabled = true },
 })
 
--- El vidrio de la shell. Afinado para verse como la versión con foto de la
--- shell (shaders/liquidglass.frag), pero en vivo:
---   - Canto de lente (edge_height): la orilla es una pared de vidrio convexa
---     de 30 px de alto y 28 de ancho que dobla lo de atrás, como el labio de
---     la píldora de iOS. Más limpio en la esquina que el canto suave.
---   - Poco desenfoque, para que lo de atrás se lea.
+-- El vidrio de la shell. Como lo corrigió Apple (referencia: el panel de
+-- Siri de macOS): ESCARCHADO, oscuro y vivo, no transparente con lente.
+--   - Mucho desenfoque (blur_strength 1.5 = 18 px, en 3 pasadas): lo de
+--     atrás queda en manchas de color y el texto del cajón se lee siempre.
+--   - Sin lente ni prisma en la orilla (refraction, aberration y edge_height
+--     en 0): era lo que hacía ruido al leer.
 --   - Colores vivos: el tema oscuro de hyprglass los apaga (brillo 0.82,
---     saturación 0.8, adaptive_dim 0.4); aquí van como la versión con foto.
+--     saturación 0.8, adaptive_dim 0.4); aquí van más saturados, con algo de
+--     viveza (vibrancy), como la referencia.
 --   - Sin brillos ni tinte (fresnel, specular, bevel, tint en 0): nada de
---     filos blancos; el oscuro lo pone la shell con su degradado de negro.
+--     filos blancos; el oscuro lo pone la shell con su degradado de negro
+--     (Theme.glass: baja parejo de arriba abajo y nunca llega a cero).
 hg.preset("z0", {
     inherits = "clear",
-    blur_strength = 0.5,
-    refraction_strength = 1.2,
-    chromatic_aberration = 0.5,
-    edge_height = 30,
-    edge_thickness_px = 28,
+    blur_strength = 1.5,
+    refraction_strength = 0.0,
+    chromatic_aberration = 0.0,
+    edge_height = 0,
+    edge_thickness_px = 0,
     fresnel_strength = 0.0,
     specular_strength = 0.0,
     bevel_strength = 0.0,
@@ -64,16 +66,16 @@ hg.preset("z0", {
     dark = {
         brightness = 1.0,
         contrast = 1.0,
-        saturation = 1.35,
-        vibrancy = 0.2,
+        saturation = 1.5,
+        vibrancy = 0.35,
         adaptive_dim = 0.0,
     },
 })
 
 -- El marco. Es una sola capa: la franja, las pestañas y los cajones. Todo
--- es negro opaco salvo el cajón derecho, que se aclara hacia abajo; el
--- vidrio queda debajo y solo se ve ahí. `contour` le da su canto a la
--- orilla del cajón; el umbral deja fuera el hueco transparente del marco.
+-- es negro opaco salvo los cajones de las pestañas, que se aclaran hacia
+-- abajo; el vidrio queda debajo y solo se ve ahí. `contour` sigue la forma
+-- del cajón; el umbral deja fuera el hueco transparente del marco.
 hg.layer("z0-frame", {
     preset = "z0",
     mask_mode = "contour",
