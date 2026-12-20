@@ -154,6 +154,45 @@ Singleton {
         return Quickshell.iconPath(String(name), true);
     }
 
+    // ── íconos por nombre ─────────────────────────────────────────
+    //
+    // Algunas apps no mandan una imagen sino el NOMBRE de un ícono del tema
+    // (freedesktop): Nautilus, al montar o desmontar una unidad, manda
+    // "drive-harddisk-usb-symbolic". Quickshell lo convierte en
+    // "image://icon/drive-harddisk-usb-symbolic", y como la shell no usa
+    // tema de íconos, salía el cuadro magenta y negro de "no encontrado".
+    //
+    // Los que conocemos se cambian por un SF Symbol (los de las unidades,
+    // Theme.systemIcons.drives). Los demás se buscan en el tema del
+    // sistema y, si no están, se quitan: mejor el glifo de la app que el
+    // cuadro de "no encontrado".
+
+    // "image://icon/drive-harddisk-usb-symbolic" → "drive-harddisk-usb-symbolic",
+    // o "" si no es un ícono por nombre.
+    function namedIcon(image) {
+        const prefix = "image://icon/";
+        const text = String(image || "");
+        return text.startsWith(prefix) ? text.slice(prefix.length) : "";
+    }
+
+    // De lo más específico a lo más genérico: el primero que encaje gana.
+    readonly property var namedGlyphs: [
+        { match: /^media-eject/, key: "eject" },
+        { match: /^(media-flash|media-memory|drive-removable-media-sd)/, key: "card" },
+        { match: /^(drive-optical|media-optical)/, key: "optical" },
+        { match: /^(drive-removable|drive-harddisk-usb|drive-harddisk-ieee1394|media-removable)/, key: "external" },
+        { match: /^(drive-harddisk|drive-multidisk|drive-harddisk-solidstate)/, key: "internal" }
+    ]
+
+    // El SF Symbol para un ícono por nombre, o "".
+    function glyphForIcon(name) {
+        for (let i = 0; i < root.namedGlyphs.length; ++i) {
+            if (root.namedGlyphs[i].match.test(name))
+                return Theme.systemIcons.drives[root.namedGlyphs[i].key];
+        }
+        return "";
+    }
+
     // "app.zen_browser.zen" → "Zen".
     function fromEntry(entry) {
         const parts = String(entry || "").split(".");
@@ -433,19 +472,39 @@ Singleton {
 
         // Tres intentos, de lo más preciso a lo más genérico. Zen manda
         // `appIcon` vacío pero sí manda desktop-entry, y de ahí sale.
-        const icon = root.iconFor(n.appIcon)
+        let icon = root.iconFor(n.appIcon)
             || root.iconFor(entry)
             || root.iconFor(app.toLowerCase());
+
+        let image = String(n.image || "");
+        let glyph = AppGlyphs.glyph(app.length > 0 ? app : entry, "desktop");
+        let glyphFamily = AppGlyphs.family(app.length > 0 ? app : entry, "desktop");
+
+        // La "imagen" es un ícono por nombre (ver arriba).
+        const named = root.namedIcon(image);
+        if (named !== "") {
+            const symbol = root.glyphForIcon(named);
+            if (symbol !== "") {
+                // Uno nuestro: va el glifo solo, sin el ícono de la app
+                // encima (las vistas prefieren el ícono al glifo).
+                image = "";
+                icon = "";
+                glyph = symbol;
+                glyphFamily = Theme.font.icon;
+            } else {
+                image = root.iconFor(named);
+            }
+        }
 
         return {
             kind: "desktop",
             appName: app,
             title: String(n.summary || ""),
             message: String(n.body || ""),
-            image: String(n.image || ""),
+            image: image,
             icon: icon,
-            glyph: AppGlyphs.glyph(app.length > 0 ? app : entry, "desktop"),
-            glyphFamily: AppGlyphs.family(app.length > 0 ? app : entry, "desktop"),
+            glyph: glyph,
+            glyphFamily: glyphFamily,
             fromPhone: false,
             replyable: false,
             holds: false,

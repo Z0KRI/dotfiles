@@ -617,6 +617,17 @@ Singleton {
         // Ajustes › General: Almacenamiento, Fecha y hora, Idioma y región.
         readonly property string internalDrive: "\ueed8"      // SF: internaldrive
         readonly property string externalDrive: "\uedb3"      // SF: externaldrive
+
+        // Las unidades en las notificaciones: Nautilus (y otras) mandan el
+        // ícono del disco por su nombre de freedesktop ("drive-harddisk-usb"),
+        // que la shell no tiene. NotificationTypes lo cambia por uno de estos.
+        readonly property var drives: ({
+            external: "\uedbe",  // SF: externaldrive.fill (USB, disco externo)
+            internal: "\ueed9",  // SF: internaldrive.fill (disco interno)
+            card: "\uf162",      // SF: sdcard.fill (tarjeta de memoria)
+            optical: "\uf015",   // SF: opticaldiscdrive.fill (CD, DVD)
+            eject: "\ued8d"      // SF: eject.fill
+        })
         readonly property string location: "\uef64"           // SF: location
         readonly property string arrowUp: "\ueb2f"            // SF: arrow.up
         readonly property var storage: ({
