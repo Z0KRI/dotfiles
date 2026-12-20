@@ -199,7 +199,8 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
   que es (o la miniatura), la insignia de la app de la que vino, y debajo
   "Tipo · Copiado 10:07". La hora y la app las apunta `store.sh`, el
   vigilante que arranca Hyprland en lugar de `wl-paste --watch cliphist
-  store`. Lo que coincide también sale en Spotlight, en su sección.
+  store` (lo pone `watch.sh`, que también corren `install.sh` y `update.sh`:
+  un vigilante nuevo entra sin cerrar sesión). Lo que coincide también sale en Spotlight, en su sección.
 - **Mission Control** (`F3` en el teclado Apple, `CTRL + ↑` en cualquiera) sale
   del mismo borde, con una tarjeta vertical por escritorio del monitor: el
   fondo de pantalla, sus ventanas (ícono y nombre de cada app) y abajo las

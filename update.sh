@@ -14,7 +14,9 @@
 #      que GitHub no tiene, o cambios sin guardar en un archivo que llega
 #      nuevo, se detiene y te dice por qué.
 #   2. ./install.sh --links: enlaces y fuente nuevos (no usa sudo).
-#   3. hyprctl reload, si cambió algo de hypr/.
+#   3. hyprctl reload, si cambió algo de hypr/. Y el vigilante del
+#      portapapeles: si corre uno viejo, se cambia por el de ahora
+#      (quickshell/data/clipboard/watch.sh; si ya era el bueno, no hace nada).
 #   4. pkill qs; qs -d: la shell nueva, desde cero. Quickshell se recarga
 #      sola al ver archivos nuevos, pero a medias (lo que ya estaba vivo se
 #      queda vivo) y de ahí salen errores raros. Reiniciarla es lo seguro.
@@ -278,6 +280,14 @@ apply() {
 
     if grep -qx hyprland <<<"$areas" && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
         hyprctl reload >/dev/null 2>&1 && ok "Hyprland recargado"
+    fi
+
+    # Lo que arranca el autostart de Hyprland no se vuelve a arrancar con
+    # `hyprctl reload`: el vigilante del portapapeles se pone al día aquí.
+    local watch="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/data/clipboard/watch.sh"
+    if [[ -n "${WAYLAND_DISPLAY:-}" && -f "$watch" ]]; then
+        local said
+        if said="$(sh "$watch" 2>&1)"; then ok "$said"; else warn "$said"; fi
     fi
 
     local lines=("state=done" "from=$from" "to=$to" "count=$behind" "at=$(date +%s)" "reopen=$REOPEN")

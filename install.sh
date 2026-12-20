@@ -529,6 +529,18 @@ install_hyprglass() {
     fi
 }
 
+# El vigilante del portapapeles (hyprland.lua lo arranca al entrar). Aquí
+# también, para que uno nuevo entre sin cerrar sesión: watch.sh cambia el
+# viejo por el bueno y no hace nada si el bueno ya corría.
+CLIPBOARD_WATCH="$CONFIG/quickshell/data/clipboard/watch.sh"
+
+start_clipboard_watcher() {
+    say "Portapapeles"
+    [[ -n "${WAYLAND_DISPLAY:-}" ]] || { ok "fuera de la sesión gráfica: lo arranca Hyprland al entrar"; return; }
+    local said
+    if said="$(sh "$CLIPBOARD_WATCH" 2>&1)"; then ok "$said"; else warn "$said"; fi
+}
+
 install_blueferry() {
     say "BlueFerry (iPhone)"
 
@@ -837,6 +849,19 @@ check() {
         fi
     fi
 
+    # El vigilante del portapapeles: el bueno (store.sh) y no el de antes.
+    if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+        if pgrep -f "wl-paste --watch sh .*/data/clipboard/store.sh" >/dev/null; then
+            ok "vigilante del portapapeles (store.sh)"
+        elif pgrep -f "wl-paste --watch cliphist store" >/dev/null; then
+            warn "el portapapeles usa el vigilante viejo, sin hora ni app: sh $CLIPBOARD_WATCH"
+            problems=$((problems + 1))
+        else
+            warn "el portapapeles no está guardando historial: sh $CLIPBOARD_WATCH"
+            problems=$((problems + 1))
+        fi
+    fi
+
     local target name
     for target in hypr quickshell pipewire; do
         if [[ "$(readlink -f "$CONFIG/$target" 2>/dev/null)" == "$(readlink -f "$DOTFILES/$target")" ]]; then
@@ -1004,6 +1029,7 @@ main() {
     install_packages
     install_links
     enable_services
+    start_clipboard_watcher
     install_hyprglass
     $with_blueferry && install_blueferry
     $with_calls && "$DOTFILES/blueferry/install.sh"
