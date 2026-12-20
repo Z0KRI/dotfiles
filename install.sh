@@ -52,7 +52,7 @@ PACKAGES=(
     grim                          # capturas (CaptureRepository)
     slurp                         # captura de zona (CaptureRepository)
     wl-clipboard                  # wl-copy (capturas) y wl-paste (cliphist)
-    cliphist                      # historial del portapapeles (autostart, Spotlight › Portapapeles)
+    cliphist                      # historial del portapapeles (autostart con quickshell/data/clipboard/store.sh)
     plocate                       # Spotlight › Archivos (FileRepository)
     xdg-utils                     # xdg-open: Spotlight abre páginas y archivos (OpenerRepository)
     hyprpicker                    # selector de color (Centro de control)

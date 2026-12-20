@@ -80,6 +80,8 @@ Singleton {
     property alias launcherSearchEngine: adapter.launcherSearchEngine
     property alias launcherFiles: adapter.launcherFiles
     property alias launcherPaste: adapter.launcherPaste
+    property alias launcherClipboard: adapter.launcherClipboard
+    property alias clipboardForgetHours: adapter.clipboardForgetHours
 
     // ── Actualización de software ───────────────────────────
     property alias updateAutoCheck: adapter.updateAutoCheck
@@ -165,6 +167,10 @@ Singleton {
             property string launcherSearchEngine: "google" // google | duckduckgo | bing
             property bool launcherFiles: true    // archivos en la búsqueda general
             property bool launcherPaste: true    // el portapapeles pega, no solo copia
+            property bool launcherClipboard: true  // el portapapeles en la búsqueda general
+            // Horas que se guarda lo copiado (8, 24, 168); 0 = para siempre.
+            // "Nunca" por defecto: borrar historial sin que lo pidas no.
+            property int clipboardForgetHours: 0
 
             property bool updateAutoCheck: true  // buscar actualizaciones de los dotfiles solo
             // El `at` (hora unix) del último resultado de update.sh que ya te
