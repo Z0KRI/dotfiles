@@ -1,12 +1,21 @@
 // Lo que va dentro del panel del portapapeles (la esquina de abajo a la
-// derecha):
+// derecha). La forma de mostrar las cosas es la del portapapeles de macOS
+// Tahoe; el cajón de vidrio es el de siempre.
 //
-//   arriba     "Portapapeles", Borrar y la ×
-//   debajo     el buscador
-//   el resto   el historial, lo más nuevo arriba
+//   ┌────────────────────────────────────────────┐
+//   │ (📋 Portapapeles                  )  (⋯)   │  buscador + menú
+//   │────────────────────────────────────────────│
+//   │ [📄] git push -u origin main         (⧉)   │
+//   │  ⌨  Comando · Copiado 10:07                │  una fila por entrada,
+//   │ [🖼] Imagen PNG                             │  lo más nuevo arriba
+//   │  🦊 1280 × 720 · 84 KiB · Copiado 9:58      │
+//   └────────────────────────────────────────────┘
 //
-// Cada fila dice qué es (Código, Ruta, Imagen PNG…) y las imágenes llevan su
-// miniatura. El texto de código, rutas y comandos va en monoespaciada.
+// Cada fila: qué es (o la miniatura) con la insignia de la app de la que
+// vino, el texto, "Tipo · Copiado hh:mm" y el botón de copiar. El clic
+// derecho abre el menú de esa fila (Pegar, Copiar, Abrir en el navegador,
+// Mostrar en la carpeta, Enviar con Taildrop, Eliminar: según qué sea).
+// El ⋯ tiene lo de todo el historial: pausar, borrar y Ajustes.
 //
 // Teclas:
 //   ↑ ↓            moverse
@@ -14,14 +23,17 @@
 //                  Ajustes › Spotlight › Portapapeles)
 //   Ctrl + Enter   solo copiar
 //   Shift + Supr   borrar esa entrada
-//   Esc            borra lo escrito; con el campo vacío, cierra
+//   Esc            cierra el menú; si no hay, borra lo escrito; con el
+//                  campo vacío, cierra el panel
+//
+// Ratón: un clic elige, doble clic pega, clic derecho abre el menú.
 
 import QtQuick
-import Quickshell.Widgets
 import qs.core.theme
 import qs.core.components.atoms
 import qs.core.components.molecules
 import qs.domain.clipboard
+import qs.domain.settings
 
 Item {
     id: root
@@ -32,19 +44,18 @@ Item {
     property string query: ""
 
     readonly property var entries: SearchClipboard.find(root.query, 200)
+    readonly property var current: root.entries[list.currentIndex] ?? null
+
+    // La fila del menú del clic derecho. Se guarda al abrirlo: si la lista
+    // cambia mientras el menú está abierto, el menú sigue hablando de ella.
+    property var menuItem: null
+
+    // "¿Borrar todo el historial?" a la vista.
+    property bool askingClear: false
 
     signal dismissed()
 
     readonly property int inset: root.ui.frame.inset
-
-    readonly property var glyphs: ({
-        image: Theme.systemIcons.launcher.image,
-        link: Theme.systemIcons.launcher.link,
-        path: Theme.systemIcons.launcher.files,
-        command: Theme.systemIcons.launcher.command,
-        code: Theme.systemIcons.launcher.code,
-        text: Theme.systemIcons.launcher.text
-    })
 
     // Lo que dice el panel cuando no hay filas.
     readonly property string notice: {
@@ -53,119 +64,180 @@ Item {
         if (!SearchClipboard.loaded)
             return "";
         if (SearchClipboard.empty)
-            return "El portapapeles está vacío.\nLo que copies aparece aquí.";
+            return SearchClipboard.recording
+                ? "El portapapeles está vacío.\nLo que copies aparece aquí."
+                : "El historial está en pausa.";
         return root.entries.length === 0 ? "Nada coincide." : "";
     }
 
-    function choose(entry, copyOnly): void {
-        if (!entry)
+    // Primero se cierra (el teclado vuelve a tu ventana) y después se pega:
+    // ClipboardRepository espera un momento antes de mandar Ctrl + V.
+    function choose(item, copyOnly): void {
+        if (!item)
             return;
 
-        // Primero se cierra (el teclado vuelve a tu ventana) y después se
-        // pega: ClipboardRepository espera un momento antes de mandar Ctrl + V.
         root.dismissed();
-        SearchClipboard.choose(entry.target, copyOnly);
+        SearchClipboard.choose(item, copyOnly);
     }
 
     function move(delta): void {
+        menu.close();
         if (list.count === 0)
             return;
         list.currentIndex = Math.max(0, Math.min(list.count - 1, list.currentIndex + delta));
         list.positionViewAtIndex(list.currentIndex, ListView.Contain);
     }
 
-    // ── Arriba ──
+    // ── menús ──
+
+    function showRowMenu(item, x, y): void {
+        root.menuItem = item;
+        menu.popup(x, y, SearchClipboard.actionsFor(item));
+    }
+
+    function showMoreMenu(): void {
+        root.menuItem = null;
+        const corner = more.mapToItem(root, more.width, more.height + root.ui.px(4));
+        menu.popup(corner.x - root.ui.px(212), corner.y, [
+            SearchClipboard.recording
+                ? { id: "pause", text: "Pausar historial", icon: "pause" }
+                : { id: "resume", text: "Reanudar historial", icon: "pause" },
+            { id: "clear", text: "Borrar historial…", icon: "remove" },
+            "-",
+            { id: "settings", text: "Ajustes del portapapeles…", icon: "settings" }
+        ]);
+    }
+
+    function runOption(option): void {
+        switch (option.id) {
+        case "pause":
+            SearchClipboard.setRecording(false);
+            return;
+        case "resume":
+            SearchClipboard.setRecording(true);
+            return;
+        case "clear":
+            root.askingClear = true;
+            return;
+        case "settings":
+            root.dismissed();
+            SettingsControl.open("spotlight");
+            return;
+        }
+
+        // Lo demás es de una fila.
+        if (option.closes)
+            root.dismissed();
+        SearchClipboard.run(root.menuItem, option.id);
+        search.focusInput();
+    }
+
+    // ── Arriba: el buscador y el ⋯ ──
     Item {
         id: header
 
         x: root.inset
         y: root.inset
         width: parent.width - root.inset * 2
-        height: root.ui.px(26)
+        height: root.ui.px(34)
 
-        Label {
+        SearchField {
+            id: search
+
             anchors.left: parent.left
-            anchors.leftMargin: root.ui.px(2)
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Portapapeles"
-            color: Theme.glass.content
-            font.pixelSize: root.ui.font.large
-            font.weight: Font.Bold
+            anchors.right: more.left
+            anchors.rightMargin: root.ui.px(8)
+            height: parent.height
+            implicitHeight: parent.height
+
+            radius: height / 2
+            color: Qt.rgba(1, 1, 1, 0.08)
+            padding: root.ui.px(12)
+            fontSize: root.ui.text(13)
+            contentColor: Theme.glass.content
+            // El portapapeles en vez de la lupa: así se ve que este buscador
+            // es del historial, como el modo Portapapeles de Spotlight.
+            glyph: Theme.systemIcons.clipboard.panel
+            placeholder: "Portapapeles"
+
+            onSearched: value => root.query = value
+            onNavigated: delta => root.move(delta)
+            onAccepted: {
+                menu.close();
+                root.choose(root.current, false);
+            }
+            onAlternateAccepted: {
+                menu.close();
+                root.choose(root.current, true);
+            }
+            onRemoveRequested: SearchClipboard.remove(root.current)
+
+            onDismissed: {
+                if (menu.open)
+                    menu.close();
+                else if (root.askingClear)
+                    root.askingClear = false;
+                else if (search.text !== "")
+                    search.clear();
+                else
+                    root.dismissed();
+            }
         }
 
-        Row {
+        GlassCircleButton {
+            id: more
+
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            spacing: root.ui.px(6)
-
-            // Borrar todo el historial no tiene vuelta atrás: el primer clic
-            // pregunta y el segundo (dentro de 3 s) borra.
-            ChipButton {
-                id: wipe
-
-                property bool asking: false
-
-                visible: SearchClipboard.available && !SearchClipboard.empty
-                text: wipe.asking ? "¿Borrar todo?" : "Borrar"
-                warning: wipe.asking
-
-                onClicked: {
-                    if (wipe.asking) {
-                        wipe.asking = false;
-                        SearchClipboard.clear();
-                    } else {
-                        wipe.asking = true;
-                        cancelWipe.restart();
-                    }
-                }
-
-                Timer {
-                    id: cancelWipe
-                    interval: 3000
-                    onTriggered: wipe.asking = false
-                }
-            }
-
-            GlassCircleButton {
-                width: root.ui.px(26)
-                height: root.ui.px(26)
-                icon: Theme.systemIcons.xMark
-                iconSize: root.ui.px(12)
-                onClicked: root.dismissed()
-            }
+            width: root.ui.px(30)
+            height: root.ui.px(30)
+            icon: Theme.systemIcons.more
+            iconSize: root.ui.px(14)
+            onClicked: root.showMoreMenu()
         }
     }
 
-    // ── El buscador ──
-    SearchField {
-        id: search
+    // La raya debajo del buscador, de orilla a orilla como en macOS.
+    Rectangle {
+        id: rule
 
-        x: root.inset
         anchors.top: header.bottom
         anchors.topMargin: root.ui.px(10)
+        width: parent.width
+        height: 1
+        color: Theme.glass.border
+    }
+
+    // ── Avisos: borrar todo y la pausa ──
+    Column {
+        id: banners
+
+        x: root.inset
+        anchors.top: rule.bottom
+        anchors.topMargin: banners.visibleChildren.length > 0 ? root.ui.px(8) : 0
         width: parent.width - root.inset * 2
-        height: root.ui.px(34)
-        implicitHeight: root.ui.px(34)
+        spacing: root.ui.px(6)
 
-        radius: root.ui.px(17)
-        color: Qt.rgba(1, 1, 1, 0.08)
-        padding: root.ui.px(12)
-        fontSize: root.ui.text(13)
-        contentColor: Theme.glass.content
-        glyph: Theme.systemIcons.search
-        placeholder: "Buscar en el portapapeles"
+        // Borrar todo no tiene vuelta atrás: se pregunta aquí mismo.
+        ClipboardBanner {
+            visible: root.askingClear
+            text: "¿Borrar todo el historial?"
+            actionText: "Borrar"
+            warning: true
+            onCancelled: root.askingClear = false
+            onConfirmed: {
+                root.askingClear = false;
+                SearchClipboard.clear();
+            }
+        }
 
-        onSearched: value => root.query = value
-        onNavigated: delta => root.move(delta)
-        onAccepted: root.choose(root.entries[list.currentIndex], false)
-        onAlternateAccepted: root.choose(root.entries[list.currentIndex], true)
-        onRemoveRequested: SearchClipboard.remove(root.entries[list.currentIndex]?.target)
-
-        onDismissed: {
-            if (search.text !== "")
-                search.clear();
-            else
-                root.dismissed();
+        ClipboardBanner {
+            visible: !SearchClipboard.recording && !root.askingClear
+            glyph: Theme.systemIcons.clipboard.pause
+            text: "Historial en pausa"
+            actionText: "Reanudar"
+            cancellable: false
+            onConfirmed: SearchClipboard.setRecording(true)
         }
     }
 
@@ -173,123 +245,43 @@ Item {
     ListView {
         id: list
 
-        x: root.inset
-        anchors.top: search.bottom
-        anchors.topMargin: root.ui.px(10)
+        x: root.ui.px(8)
+        anchors.top: banners.bottom
+        anchors.topMargin: root.ui.px(8)
         anchors.bottom: parent.bottom
         anchors.bottomMargin: root.inset
-        width: parent.width - root.inset * 2
+        width: parent.width - root.ui.px(16)
 
         clip: true
-        spacing: root.ui.px(6)
+        spacing: root.ui.px(2)
         boundsBehavior: Flickable.StopAtBounds
         keyNavigationEnabled: false
 
         model: root.entries
 
-        // Lista nueva (escribiste, se borró una): la selección vuelve arriba.
+        // Lista nueva (escribiste, se borró una, copiaste algo): la selección
+        // vuelve arriba, donde está lo más nuevo.
         onModelChanged: list.currentIndex = 0
 
-        delegate: Rectangle {
+        delegate: ClipboardRow {
             id: row
 
             required property var modelData
             required property int index
 
-            readonly property bool selected: row.ListView.isCurrentItem
-            readonly property bool isImage: row.modelData.kind === "image"
-            readonly property bool hasThumb: row.isImage && row.modelData.thumb !== ""
-
+            item: row.modelData
             width: ListView.view.width
-            height: Math.max(row.hasThumb ? root.ui.px(40) : root.ui.px(28), texts.implicitHeight) + root.ui.px(16)
-            radius: root.ui.px(14)
-            color: row.selected ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
+            selected: row.ListView.isCurrentItem
 
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-
-                // positionChanged y no entered: entered también llega cuando
-                // la fila se mueve debajo de un mouse quieto.
-                onPositionChanged: list.currentIndex = row.index
-                onClicked: root.choose(row.modelData, false)
+            onPicked: {
+                list.currentIndex = row.index;
+                search.focusInput();
             }
-
-            // La miniatura, o el tipo en un cuadrito.
-            Item {
-                id: lead
-
-                x: root.ui.px(10)
-                anchors.verticalCenter: parent.verticalCenter
-                width: row.hasThumb ? root.ui.px(64) : root.ui.px(28)
-                height: row.hasThumb ? root.ui.px(40) : root.ui.px(28)
-
-                Rectangle {
-                    anchors.fill: parent
-                    visible: !row.hasThumb
-                    radius: root.ui.px(8)
-                    color: Qt.rgba(1, 1, 1, 0.14)
-
-                    Icon {
-                        anchors.centerIn: parent
-                        icon: root.glyphs[row.modelData.kind] ?? Theme.systemIcons.launcher.text
-                        size: root.ui.px(14)
-                        color: Theme.glass.content
-                    }
-                }
-
-                // Con las esquinas redondas: ClippingRectangle recorta lo
-                // que lleva dentro a su radio (un Rectangle no recorta).
-                ClippingRectangle {
-                    anchors.fill: parent
-                    visible: row.hasThumb
-                    radius: root.ui.px(8)
-                    color: Qt.rgba(1, 1, 1, 0.14)
-
-                    Image {
-                        anchors.fill: parent
-                        source: row.hasThumb ? row.modelData.thumb : ""
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        smooth: true
-
-                        // Solo lo que se ve: 64 × 40 al doble de densidad,
-                        // no la captura entera de 4 MB en memoria.
-                        sourceSize.width: 128
-                        sourceSize.height: 80
-                    }
-                }
-            }
-
-            Column {
-                id: texts
-
-                anchors.left: lead.right
-                anchors.leftMargin: root.ui.px(10)
-                anchors.right: parent.right
-                anchors.rightMargin: root.ui.px(10)
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: root.ui.px(2)
-
-                Label {
-                    width: parent.width
-                    text: row.modelData.text
-                    color: Theme.glass.content
-                    font.family: row.modelData.mono ? Theme.font.mono : Theme.font.ui
-                    font.pixelSize: root.ui.text(12)
-                    font.weight: row.isImage ? Font.Medium : Font.Normal
-                    wrapMode: Text.WrapAnywhere
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
-                }
-
-                Label {
-                    width: parent.width
-                    text: row.modelData.label
-                    color: Theme.glass.contentMuted
-                    font.pixelSize: root.ui.text(11)
-                }
+            onActivated: root.choose(row.modelData, false)
+            onCopyRequested: SearchClipboard.choose(row.modelData, true)
+            onMenuRequested: (x, y) => {
+                const point = row.mapToItem(root, x, y);
+                root.showRowMenu(row.modelData, point.x, point.y);
             }
         }
     }
@@ -303,6 +295,15 @@ Item {
         wrapMode: Text.Wrap
         color: Theme.glass.contentMuted
         font.pixelSize: root.ui.text(13)
+    }
+
+    // Encima de todo.
+    ClipboardMenu {
+        id: menu
+
+        anchors.fill: parent
+        z: 10
+        onTriggered: option => root.runOption(option)
     }
 
     Component.onCompleted: search.focusInput()

@@ -1,8 +1,8 @@
 // Ajustes › Spotlight: qué busca la búsqueda general, con qué buscador va a
-// la web, qué hace el portapapeles al elegir (su panel es aparte, pero se
-// configura aquí, junto a Spotlight), el historial con el que se ordenan las
-// apps, y los atajos (solo informativos: viven en tu config de Hyprland y en
-// el propio panel).
+// la web, el portapapeles (su panel es aparte, pero se configura aquí, junto
+// a Spotlight: si guarda historial, qué hace al elegir y cuánto recuerda),
+// el historial con el que se ordenan las apps, y los atajos (solo
+// informativos: viven en tu config de Hyprland y en el propio panel).
 
 import QtQuick
 import qs.core.theme
@@ -39,6 +39,14 @@ SettingsPage {
             onToggled: SearchFiles.setInGeneral(!SearchFiles.inGeneral)
         }
 
+        ToggleRow {
+            title: "Incluir el portapapeles"
+            subtitle: "Lo que copiaste y coincide, en su propia sección."
+            enabled: SearchClipboard.available
+            checked: SearchClipboard.inSpotlight
+            onToggled: SearchClipboard.setInSpotlight(!SearchClipboard.inSpotlight)
+        }
+
         SettingsRow {
             title: "Buscar en la web con"
 
@@ -52,8 +60,19 @@ SettingsPage {
 
     SettingsGroup {
         header: "Portapapeles"
-        footer: "Se abre con Super + Shift + V (o Super + 3 desde Spotlight). Con Ctrl + Enter "
-                + "solo se copia, aunque esto esté activado. Shift + Supr borra una entrada."
+        footer: "Se abre con Super + Shift + V (o Super + 3 desde Spotlight). Doble clic o Enter "
+                + "pega; Ctrl + Enter y el botón de cada fila solo copian; el clic derecho tiene "
+                + "lo demás. Las contraseñas de tu gestor no se guardan nunca."
+
+        ToggleRow {
+            title: "Historial del portapapeles"
+            subtitle: SearchClipboard.recording
+                ? "Guarda lo que copias para volver a usarlo."
+                : "En pausa: lo que copies no se guarda. Lo que ya estaba se queda."
+            enabled: SearchClipboard.available
+            checked: SearchClipboard.recording
+            onToggled: SearchClipboard.setRecording(!SearchClipboard.recording)
+        }
 
         ToggleRow {
             title: "Pegar al elegir"
@@ -61,6 +80,18 @@ SettingsPage {
             enabled: SearchClipboard.available
             checked: SearchClipboard.pastes
             onToggled: SearchClipboard.setPastes(!SearchClipboard.pastes)
+        }
+
+        SettingsRow {
+            title: "Olvidar después de"
+            subtitle: "Solo lo copiado con la hora apuntada; lo de antes se queda hasta que lo borres."
+
+            PopupButton {
+                enabled: SearchClipboard.available
+                options: SearchClipboard.forgetOptions
+                current: SearchClipboard.forgetAfter
+                onSelected: value => SearchClipboard.setForgetAfter(value)
+            }
         }
     }
 

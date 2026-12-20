@@ -162,10 +162,12 @@ Con el portapapeles abierto:
 
 | Atajo | Qué hace |
 |---|---|
-| `Enter` | pegar en la ventana donde estabas (o solo copiar, según Ajustes) |
-| `CTRL + Enter` | solo copiar |
+| `Enter` · doble clic | pegar en la ventana donde estabas (o solo copiar, según Ajustes) |
+| `CTRL + Enter` · botón ⧉ de la fila | solo copiar |
+| clic derecho | Pegar, Copiar, Abrir en el navegador, Abrir, Mostrar en la carpeta, Enviar con Taildrop, Eliminar (según qué sea) |
+| `⋯` | pausar el historial, borrarlo, Ajustes |
 | `SHIFT + Supr` | borrar esa entrada |
-| `Esc` | borrar lo escrito; con el campo vacío, cerrar |
+| `Esc` | cerrar el menú; si no hay, borrar lo escrito; con el campo vacío, cerrar |
 
 ## El marco
 
@@ -192,9 +194,13 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
   un clic afuera.
 - **Spotlight** sale del borde de abajo, al centro, y **el portapapeles** de la
   esquina de abajo a la derecha (junto al panel de notificaciones, si está
-  abierto). Comparten ese borde: abrir uno cierra el otro. El portapapeles dice
-  qué es cada entrada (código, ruta, comando, enlace, imagen) y enseña la
-  miniatura de las imágenes.
+  abierto). Comparten ese borde: abrir uno cierra el otro. El portapapeles
+  enseña la información como el de macOS Tahoe: cada fila con el ícono de lo
+  que es (o la miniatura), la insignia de la app de la que vino, y debajo
+  "Tipo · Copiado 10:07". La hora y la app las apunta `store.sh`, el
+  vigilante que arranca Hyprland en lugar de `wl-paste --watch cliphist
+  store` (lo pone `watch.sh`, que también corren `install.sh` y `update.sh`:
+  un vigilante nuevo entra sin cerrar sesión). Lo que coincide también sale en Spotlight, en su sección.
 - **Mission Control** (`F3` en el teclado Apple, `CTRL + ↑` en cualquiera) sale
   del mismo borde, con una tarjeta vertical por escritorio del monitor: el
   fondo de pantalla, sus ventanas (ícono y nombre de cada app) y abajo las
@@ -387,8 +393,9 @@ su propia llave.
 - **Bloquear pantalla** (menú de Arch) usa `loginctl lock-session`, que necesita
   un bloqueador escuchando (hypridle + hyprlock). Aún no está configurado.
 - **Spotlight**: calculadora y secciones de Ajustes como resultados.
-- **Portapapeles**: cliphist no guarda cuándo se copió cada cosa, así que el
-  panel no dice "hace 2 min" como el lienzo; solo el tipo.
+- **Portapapeles**: arrastrar una entrada del panel a otra app (macOS deja).
+  Los archivos copiados en Nautilus vuelven a pegarse como texto (su ruta),
+  no como archivos.
 - **Liquid Glass**: el Centro de control, el portapapeles y las notificaciones
   lo tienen. Con el plugin hyprglass lo dibuja el compositor en vivo
   (`domain/desktop/Glass`); sin él, la shell lo pinta con un shader sobre una

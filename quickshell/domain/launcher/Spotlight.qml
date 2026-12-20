@@ -17,28 +17,34 @@
 //
 // Qué sale en cada modo:
 //   all        nada sin texto. Con texto: dirección o comando arriba, luego
-//              Aplicaciones, Archivos y al final "Buscar en la web".
+//              Aplicaciones, Archivos, Portapapeles y al final "Buscar en
+//              la web".
 //   apps       todas las apps (las más usadas primero) o las que coinciden.
 //   files      los recientes, o lo que encuentra plocate.
 //
-// El portapapeles ya no es un modo de Spotlight: es su propio panel, en la
-// esquina (domain/clipboard).
+// El portapapeles no es un modo de Spotlight: es su propio panel, en la
+// esquina (domain/clipboard). Pero lo que coincide sale en la búsqueda
+// general, en su sección, como en macOS.
 
 pragma Singleton
 
 import Quickshell
 import qs.data.system
+import qs.domain.clipboard
 
 Singleton {
     id: root
 
     readonly property int generalApps: 6
     readonly property int generalFiles: 5
+    readonly property int generalClips: 3
     readonly property int filesLimit: 40
 
     function begin(mode): void {
         if (mode === "files")
             SearchFiles.loadRecent();
+        if (mode === "all" && SearchClipboard.inSpotlight)
+            SearchClipboard.refresh();
     }
 
     function prepare(query, mode): void {
@@ -96,6 +102,14 @@ Singleton {
                 out.push(Results.header("Archivos"), ...files);
         }
 
+        // Desde dos letras: con una sola, casi todo lo copiado coincide.
+        if (SearchClipboard.inSpotlight && text.length >= 2) {
+            const clips = SearchClipboard.find(text, root.generalClips)
+                .map(item => Results.clip(item, SearchClipboard.pastes));
+            if (clips.length > 0)
+                out.push(Results.header("Portapapeles"), ...clips);
+        }
+
         if (!command)
             out.push(Results.header("Web"),
                      Results.web(text, WebSearch.engine, WebSearch.searchUrl(text)));
@@ -136,6 +150,7 @@ Singleton {
     // `alternate` es Ctrl + Enter:
     //   app        abre otra ventana aunque ya haya una
     //   archivo    lo muestra en su carpeta en vez de abrirlo
+    //   portapapeles  solo lo copia, aunque Enter pegue
     //
     // Devuelve true si Spotlight debe cerrarse.
     function activate(result, alternate) {
@@ -164,6 +179,9 @@ Singleton {
             break;
         case "command":
             OpenerRepository.run(result.target);
+            break;
+        case "clip":
+            SearchClipboard.choose(result.target, alternate);
             break;
         }
         return true;

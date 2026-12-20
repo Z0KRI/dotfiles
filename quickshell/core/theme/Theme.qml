@@ -268,9 +268,10 @@ Singleton {
         readonly property int shortcutsWidth: 760
         readonly property int shortcutsMaxList: 440
 
-        // El portapapeles, en la esquina.
-        readonly property int clipboardWidth: 360
-        readonly property int clipboardHeight: 352
+        // El portapapeles, en la esquina. Alto para unas siete filas de 50,
+        // como el de macOS.
+        readonly property int clipboardWidth: 380
+        readonly property int clipboardHeight: 420
 
         // Mission Control y los fondos: el mismo cajón de tarjetas verticales.
         // Crece desde un tope de 300 de ancho; su ancho final depende de
@@ -682,6 +683,23 @@ Singleton {
             command: "\ue951",  // SF: apple.terminal
             code: "\ue952",  // SF: chevron.left.forwardslash.chevron.right
             enter: "\ue953"   // SF: return.left
+        })
+
+        // El panel del portapapeles: el botón de copiar de cada fila y el
+        // menú del clic derecho (los nombres son los `icon` de
+        // SearchClipboard.actionsFor).
+        readonly property var clipboard: ({
+            panel: "\ue94c",  // SF: clipboard
+            copy: "\ued69",  // SF: doc.on.doc
+            copied: "\ue917",  // SF: checkmark
+            paste: "\ueb25",  // SF: arrow.turn.down.left
+            browser: "\ueb66",  // SF: arrow.up.right.square
+            open: "\ueb50",  // SF: arrow.up.forward.app
+            reveal: "\ue94b",  // SF: folder
+            share: "\uf029",  // SF: paperplane
+            remove: "\ue926",  // SF: trash
+            settings: "\ue911",  // SF: gearshape
+            pause: "\uf02e"   // SF: pause.circle
         })
 
         readonly property string send: "\ue93b"          // SF: paperplane.fill

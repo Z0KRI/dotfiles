@@ -13,7 +13,7 @@ pragma Singleton
 // funciones de abajo) y sale con la misma forma:
 //
 //   {
-//     kind:     "app" | "file" | "folder" | "url" | "web" | "command"
+//     kind:     "app" | "file" | "folder" | "url" | "web" | "command" | "clip"
 //               | "header" | "notice"
 //     key:      único en la lista (para no confundir dos filas)
 //     title:    el texto principal
@@ -21,6 +21,7 @@ pragma Singleton
 //     icon:     nombre de ícono del tema ("" si no hay), como Icon= de un .desktop
 //     image:    ruta de una imagen para usar de miniatura ("" si no es imagen)
 //     action:   qué pasa con Enter: "open" | "switch" | "search" | "run"
+//               | "paste" | "copy"
 //     modified: fecha en segundos (archivos), 0 en lo demás
 //     target:   el objeto original de la fuente, para cuando lo elijas
 //   }
@@ -128,6 +129,24 @@ Singleton {
         if (root.isImage(name))
             return "image-x-generic";
         return root.fileIcons[root.extension(name)] ?? "text-x-generic";
+    }
+
+    // ── Portapapeles ─────────────────────────────────────────────
+    //
+    // `item` ya viene descrito por SearchClipboard ("Texto · Copiado 10:07").
+    // Con Enter se pega o solo se copia, según Ajustes (`pastes`).
+    function clip(item, pastes) {
+        return {
+            kind: "clip",
+            key: "clip:" + item.key,
+            title: item.title,
+            subtitle: item.subtitle,
+            icon: item.icon,
+            image: item.image,
+            action: pastes ? "paste" : "copy",
+            modified: 0,
+            target: item
+        };
     }
 
     // ── Web y comandos ───────────────────────────────────────────

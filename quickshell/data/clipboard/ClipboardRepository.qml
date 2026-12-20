@@ -1,21 +1,32 @@
-// REPOSITORIO: el historial del portapapeles, que guarda cliphist. El que lo
-// llena es el vigilante que arranca con Hyprland (hyprland.lua):
-//     wl-paste --watch cliphist store
+pragma Singleton
+
+// pragma Singleton va en la PRIMERA línea a propósito: el escáner de
+// Quickshell solo lo busca en la cabecera, y la cabecera termina en la
+// primera línea que tenga una llave, aunque sea un comentario.
 //
-// `cliphist list` devuelve una línea por entrada, "ID<TAB>vista previa", de la
-// más nueva a la más vieja. Esa línea completa es justo lo que esperan
-// `cliphist decode` y `cliphist delete`, así que se guarda tal cual en `line`
-// y nunca hay que reconstruirla.
+// REPOSITORIO: el historial del portapapeles. Junta dos fuentes:
 //
-// Qué se muestra y cómo se filtra lo decide domain/clipboard/SearchClipboard;
-// con qué atajo se pega (Ctrl+V o Ctrl+Shift+V), también.
+//   1. cliphist, que guarda LO QUE copiaste. `cliphist list` devuelve una
+//      línea por entrada, "ID<TAB>vista previa", de la más nueva a la más
+//      vieja. Esa línea completa es justo lo que esperan `cliphist decode` y
+//      `cliphist delete`, así que se guarda tal cual en `line` y nunca hay
+//      que reconstruirla.
+//
+//   2. meta.tsv, que escribe nuestro vigilante (store.sh, en esta misma
+//      carpeta) cada vez que copias: CUÁNDO y DESDE QUÉ APP. cliphist 0.7 no
+//      lo guarda (la versión que viene en camino sí, pero aún no sale). Las
+//      dos se cruzan por el id de cliphist.
+//
+// El vigilante lo arranca Hyprland (hyprland.lua):
+//     wl-paste --watch sh ~/.config/quickshell/data/clipboard/store.sh
+//
+// Qué se muestra, cómo se filtra y con qué atajo se pega lo decide
+// domain/clipboard/SearchClipboard. Aquí solo se lee y se ejecuta.
 //
 // Las imágenes: cliphist solo da su descripción ("[[ binary data … png ]]").
-// Para la miniatura del panel se decodifican a archivos en
-// $XDG_RUNTIME_DIR/z0-clipboard/ (un tmpfs que se borra al cerrar sesión),
-// una vez cada una, y `thumbs` dice dónde quedó cada una.
-
-pragma Singleton
+// Para la miniatura se decodifican a archivos en $XDG_RUNTIME_DIR/z0-clipboard/
+// (un tmpfs que se borra al cerrar sesión), una vez cada una, y `thumbs` dice
+// dónde quedó cada una. Esos mismos archivos sirven para abrir o compartir.
 
 import QtQuick
 import Quickshell
@@ -27,6 +38,10 @@ Singleton {
     // [{ id: "42", preview: "texto…", line: "42\ttexto…" }]
     property var entries: []
 
+    // id → { time: segundos unix, app: "zen", type: "text/plain" }. Solo de
+    // lo que se copió con el vigilante nuevo: lo de antes no tiene.
+    property var meta: ({})
+
     // id → "file:///…/42.png", solo de las imágenes ya decodificadas.
     property var thumbs: ({})
 
@@ -37,6 +52,21 @@ Singleton {
     // false si cliphist no está instalado.
     property bool available: true
 
+    // Historial en pausa (Ajustes): el vigilante sigue, pero no guarda.
+    property bool paused: false
+
+    // El navegador predeterminado, por su id de .desktop sin ".desktop"
+    // ("zen", "firefox"). Para la insignia de los enlaces.
+    property string browserId: ""
+
+    // Donde viven meta.tsv, `paused` y `carry`. La misma que usa store.sh.
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state"))
+                                       + "/z0-clipboard"
+
+    // Copiaste algo (el vigilante escribió en meta.tsv). Quien tenga el
+    // panel abierto puede volver a leer para que aparezca arriba al momento.
+    signal stored()
+
     function refresh(): void {
         if (lister.running)
             lister.rerun = true;
@@ -44,57 +74,113 @@ Singleton {
             lister.running = true;
     }
 
+    // ── copiar y pegar ────────────────────────────────────────────
+    //
+    // Las dos dejan en `carry` la app de la que vino la entrada ANTES de
+    // copiar. Copiar dispara al vigilante, y sin esto apuntaría como origen
+    // la ventana activa (a donde vas a pegar), no la app original.
+
     // Lo deja en el portapapeles, nada más.
-    function copy(line): void {
+    function copy(line, app): void {
         if (!line)
             return;
 
         Quickshell.execDetached(["sh", "-c",
-            'printf "%s\\n" "$1" | cliphist decode | wl-copy',
-            "sh", line]);
+            'mkdir -p "$3" && printf "%s" "$2" > "$3/carry"\n'
+            + 'printf "%s\\n" "$1" | cliphist decode | wl-copy',
+            "sh", line, app || "", root.stateDir]);
     }
 
     // Lo copia y lo pega en la ventana activa con `mods` + V.
     //
-    // El pegado tiene que esperar a que Spotlight se cierre: mientras está
-    // abierto, el teclado es suyo. Quien llama cierra Spotlight y esto espera
-    // un poco antes de mandar la tecla. Además va con window = 'activewindow',
+    // El pegado tiene que esperar a que el panel se cierre: mientras está
+    // abierto, el teclado es suyo. Quien llama lo cierra y esto espera un
+    // poco antes de mandar la tecla. Además va con window = 'activewindow',
     // así Hyprland manda el atajo a esa ventana aunque el foco aún no haya
     // vuelto del todo.
     //
     // Con la config en Lua, `hyprctl dispatch` recibe la llamada de Lua
     // entera (así lo prueban los tests del propio Hyprland).
-    function paste(line, mods): void {
+    function paste(line, mods, app): void {
         if (!line)
             return;
 
         Quickshell.execDetached(["sh", "-c",
-            'printf "%s\\n" "$1" | cliphist decode | wl-copy >/dev/null 2>&1\n'
+            'mkdir -p "$4" && printf "%s" "$3" > "$4/carry"\n'
+            + 'printf "%s\\n" "$1" | cliphist decode | wl-copy >/dev/null 2>&1\n'
             + 'sleep 0.15\n'
             + "hyprctl dispatch \"hl.dsp.send_shortcut({ mods = '$2', key = 'V', window = 'activewindow' })\" >/dev/null",
-            "sh", line, mods || "CTRL"]);
+            "sh", line, mods || "CTRL", app || "", root.stateDir]);
     }
 
-    // Todo el historial, y las miniaturas con él.
+    // ── borrar ────────────────────────────────────────────────────
+
+    // Todo el historial, sus miniaturas y sus datos.
     function wipe(): void {
         root.entries = [];
         root.thumbs = ({});
+        root.meta = ({});
 
         Quickshell.execDetached(["sh", "-c",
-            'cliphist wipe; rm -rf "${XDG_RUNTIME_DIR:-/tmp}/z0-clipboard"']);
+            'cliphist wipe; rm -rf "${XDG_RUNTIME_DIR:-/tmp}/z0-clipboard"; : > "$1/meta.tsv"',
+            "sh", root.stateDir]);
     }
 
     function remove(line): void {
-        if (!line)
+        root.removeMany([line]);
+    }
+
+    // Varias de una vez (las que ya caducaron): un solo `cliphist delete`,
+    // que acepta una línea por entrada.
+    function removeMany(lines): void {
+        const gone = lines.filter(line => !!line);
+        if (gone.length === 0)
             return;
 
-        // Se quita de la lista ya, sin esperar a cliphist: si no, la fila
+        // Se quitan de la lista ya, sin esperar a cliphist: si no, la fila
         // tardaría un instante en desaparecer.
-        root.entries = root.entries.filter(entry => entry.line !== line);
+        root.entries = root.entries.filter(entry => gone.indexOf(entry.line) < 0);
 
         Quickshell.execDetached(["sh", "-c",
-            'printf "%s\\n" "$1" | cliphist delete', "sh", line]);
+            'printf "%s\\n" "$@" | cliphist delete', "sh"].concat(gone));
     }
+
+    // ── pausa ─────────────────────────────────────────────────────
+    //
+    // Un archivo vacío que store.sh revisa en cada copia. Es un archivo y no
+    // una preferencia de la shell porque el vigilante es un script de sh: no
+    // puede preguntarle a Quickshell, pero sí ver si algo existe.
+    function setPaused(on): void {
+        root.paused = on;
+        Quickshell.execDetached(["sh", "-c",
+            on ? 'mkdir -p "$1" && : > "$1/paused"' : 'rm -f "$1/paused"',
+            "sh", root.stateDir]);
+    }
+
+    // ── imágenes como archivo ─────────────────────────────────────
+    //
+    // Para abrirla o compartirla hace falta un archivo de verdad. Si ya tiene
+    // miniatura, ese es; si no, se decodifica ahora y `done(ruta)` llega
+    // cuando esté (o nunca, si falló).
+    function imageFile(entry, extension, done): void {
+        const known = root.thumbs[entry.id];
+        if (known) {
+            done(known.slice("file://".length));
+            return;
+        }
+
+        exporter.done = done;
+        exporter.command = ["sh", "-c",
+            'dir="${XDG_RUNTIME_DIR:-/tmp}/z0-clipboard"\n'
+            + 'mkdir -p "$dir" || exit 1\n'
+            + 'file="$dir/$2.$3"\n'
+            + '[ -s "$file" ] || printf "%s\\n" "$1" | cliphist decode > "$file" || exit 1\n'
+            + 'printf "%s" "$file"',
+            "sh", entry.line, entry.id, extension];
+        exporter.running = true;
+    }
+
+    // ── lectura ───────────────────────────────────────────────────
 
     function parse(text) {
         return String(text || "").split("\n")
@@ -107,6 +193,23 @@ Singleton {
                     line: line
                 };
             });
+    }
+
+    // "812<TAB>1766246820<TAB>zen<TAB>text/plain" por línea → { "812": {…} }.
+    // Si un id sale dos veces, gana la última línea.
+    function parseMeta(text) {
+        const next = {};
+        String(text || "").split("\n").forEach(row => {
+            const cells = row.split("\t");
+            if (cells.length < 2 || cells[0] === "")
+                return;
+            next[cells[0]] = {
+                time: Number(cells[1]) || 0,
+                app: cells[2] ?? "",
+                type: cells[3] ?? ""
+            };
+        });
+        return next;
     }
 
     Process {
@@ -132,6 +235,67 @@ Singleton {
             }
 
             root.makeThumbs();
+        }
+    }
+
+    // Al arrancar: la carpeta tiene que existir ANTES de vigilar meta.tsv
+    // (FileView vigila el archivo y su carpeta, pero no una carpeta que aún
+    // no existe). De paso se pregunta si está en pausa y cuál es el
+    // navegador.
+    Process {
+        id: setup
+
+        running: true
+        command: ["sh", "-c",
+            'mkdir -p "$1" && touch "$1/meta.tsv"\n'
+            + '[ -e "$1/paused" ] && echo paused\n'
+            + 'echo "browser=$(xdg-mime query default x-scheme-handler/https 2>/dev/null)"',
+            "sh", root.stateDir]
+
+        stdout: StdioCollector {
+            id: setupOut
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            const text = String(setupOut.text || "");
+            root.paused = /^paused$/m.test(text);
+            const browser = /^browser=(.*)$/m.exec(text);
+            root.browserId = browser ? browser[1].trim().replace(/\.desktop$/, "") : "";
+            metaFile.path = root.stateDir + "/meta.tsv";
+        }
+    }
+
+    FileView {
+        id: metaFile
+
+        // Vacío hasta que `setup` crea la carpeta.
+        path: ""
+        watchChanges: true
+        printErrors: false
+
+        onLoaded: root.meta = root.parseMeta(metaFile.text())
+
+        // El vigilante agregó una línea: copiaste algo.
+        onFileChanged: {
+            metaFile.reload();
+            root.stored();
+        }
+    }
+
+    Process {
+        id: exporter
+
+        property var done: null
+
+        stdout: StdioCollector {
+            id: exported
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            const path = String(exported.text || "").trim();
+            if (exitCode === 0 && path !== "" && exporter.done)
+                exporter.done(path);
+            exporter.done = null;
         }
     }
 
