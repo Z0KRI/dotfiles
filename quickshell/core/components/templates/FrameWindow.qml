@@ -76,6 +76,11 @@ PanelWindow {
     // y los clics pasan a la ventana de abajo.
     property real notificationsHeight: 0
 
+    // Lo que hay que dejar libre abajo (el portapapeles, que sale de la
+    // esquina de abajo a la derecha): las notificaciones no bajan de ahí y
+    // se desplazan.
+    property real notificationsBottomInset: 0
+
     // La foto de lo de atrás, ya desenfocada, para el vidrio de lo que flota
     // (FloatingSurface). Nula mientras no hay foto, o con hyprglass.
     readonly property var glassBackdrop: !root.liveGlass && backdropShot.hasContent ? backdropTexture : null
@@ -808,8 +813,18 @@ PanelWindow {
             x: root.width - root.thickness - root.notificationsWidth - notificationArea.overshootRoom
             y: root.tabDepth
             width: root.notificationsWidth + notificationArea.overshootRoom
-            height: Math.max(0, root.height - root.tabDepth - root.thickness)
+            height: Math.max(0, root.height - root.tabDepth - root.thickness - notificationArea.bottomRoom)
             clip: true
+
+            // Hacerse a un lado con la misma curva que el portapapeles sube.
+            property real bottomRoom: root.notificationsBottomInset
+
+            Behavior on bottomRoom {
+                NumberAnimation {
+                    duration: Theme.frame.openDuration
+                    easing.type: Easing.OutCubic
+                }
+            }
 
             visible: root.notificationsPresent
 

@@ -17,7 +17,6 @@ import qs.core.theme
 import qs.core.components.templates
 import qs.domain.clipboard
 import qs.domain.desktop
-import qs.domain.notifications
 
 Scope {
     id: root
@@ -51,9 +50,11 @@ Scope {
 
         readonly property real frame: BarVisibility.focusedFramed ? drawer.ui.frame.thickness : 0
 
+        // Siempre en la esquina, pegado al marco. (Antes se corría a la
+        // izquierda cuando el borde derecho engordaba con las notificaciones;
+        // ahora ellas flotan y le dejan sitio a él: ver BarFrame.)
         bottomInset: drawer.frame
         rightInset: drawer.frame
-                    + (NotificationCenter.openOnFocused ? drawer.ui.frame.notificationsWidth : 0)
 
         onDismissed: ClipboardControl.close()
 
