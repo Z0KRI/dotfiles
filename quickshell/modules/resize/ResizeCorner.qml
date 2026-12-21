@@ -25,6 +25,8 @@ Item {
     // Esta esquina se está arrastrando (el arco se queda, más grueso).
     property bool dragging: false
 
+    // El cursor acaba de entrar a la zona.
+    signal entered()
     signal dragStarted(point at)
     signal dragMoved(point at)
     signal dragEnded()
@@ -75,6 +77,11 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton
+
+        onContainsMouseChanged: {
+            if (grab.containsMouse)
+                root.entered();
+        }
         preventStealing: true
 
         // ↖↘ o ↗↙, según la esquina.

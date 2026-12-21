@@ -48,15 +48,20 @@ Singleton {
     // ventanas.
     readonly property var refreshOn: [
         "openwindow", "closewindow", "movewindowv2", "changefloatingmode",
-        "activewindowv2", "workspacev2", "focusedmonv2", "fullscreen", "pin"
+        "activewindowv2", "workspacev2", "focusedmonv2", "fullscreen", "pin",
+        "windowtitlev2"
     ]
 
     Connections {
         target: Hyprland
 
         function onRawEvent(event) {
-            if (root.refreshOn.indexOf(event.name) >= 0)
+            if (root.refreshOn.indexOf(event.name) >= 0) {
                 soon.restart();
+                // Las reglas de float_rules.lua acomodan la ventana justo
+                // DESPUÉS de estos eventos: otra lectura cuando terminan.
+                later.restart();
+            }
         }
     }
 
@@ -65,6 +70,13 @@ Singleton {
         id: soon
 
         interval: 60
+        onTriggered: root.refresh()
+    }
+
+    Timer {
+        id: later
+
+        interval: 450
         onTriggered: root.refresh()
     }
 

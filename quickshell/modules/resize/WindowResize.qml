@@ -20,11 +20,29 @@
 import QtQuick
 import QtQml
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import qs.core.theme
 import qs.domain.desktop
 
 Scope {
+    // Para depurar: lo que la shell cree que hay, por monitor, para
+    // compararlo con `hyprctl clients -j` en el mismo momento.
+    //   qs ipc call resize dump
+    IpcHandler {
+        target: "resize"
+
+        function dump(): string {
+            FloatingWindows.refresh();
+            return JSON.stringify(Quickshell.screens.map(screen => ({
+                screen: screen.name,
+                at: [screen.x, screen.y],
+                size: [screen.width, screen.height],
+                windows: FloatingWindows.windowsOn(screen)
+            })), null, 2);
+        }
+    }
+
     Variants {
         model: Quickshell.screens
 
@@ -232,6 +250,13 @@ Scope {
                               && overlay.drag.right === cornerItem.atRight
                               && overlay.drag.bottom === cornerItem.atBottom
 
+                    // Al acercarte, se relee dónde está: si la ventana se
+                    // movió desde la última lectura, la esquina salta a su
+                    // sitio en vez de quedarse donde estaba.
+                    onEntered: {
+                        if (!overlay.dragging)
+                            FloatingWindows.refresh();
+                    }
                     onDragStarted: at => overlay.begin(cornerItem.address, cornerItem.which, at)
                     onDragMoved: at => overlay.move(at)
                     onDragEnded: overlay.end()
