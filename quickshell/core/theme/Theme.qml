@@ -309,6 +309,35 @@ Singleton {
         readonly property int slideDuration: 250   // esconderse y destaparse
     }
 
+    // Redimensionar ventanas flotantes desde las esquinas (modules/resize),
+    // como en macOS Tahoe: al acercar el cursor a una esquina sale un arco
+    // blanco que la abraza, y arrastrarlo cambia el tamaño.
+    //
+    // Va en píxeles de Hyprland, sin escalar con la pantalla: el arco sigue
+    // la curva que dibuja Hyprland, no una de la shell.
+    readonly property QtObject resize: QtObject {
+        // El redondeo de las ventanas. El MISMO que decoration.rounding en
+        // hypr/theme/config/look_feel.lua: si cambias uno, cambia el otro.
+        readonly property int windowRounding: 10
+
+        readonly property int gap: 4          // del arco a la orilla de la ventana
+        readonly property int reach: 18       // cuánto sigue el arco por cada orilla
+        readonly property real stroke: 4      // su grosor
+        readonly property real strokeDragging: 5
+
+        // La zona que agarra el cursor, centrada en la esquina: un poco por
+        // fuera de la ventana y un poco por dentro.
+        readonly property int grabOutside: 12
+        readonly property int grabInside: 16
+
+        // Lo más chica que la dejas (las apps pueden pedir más).
+        readonly property int minWidth: 220
+        readonly property int minHeight: 140
+
+        readonly property color color: "white"
+        readonly property int fadeDuration: 160
+    }
+
     // Ventanas de aplicación (Ajustes), estilo macOS Golden Gate: claras u
     // oscuras según isDark, con la barra lateral de vidrio de borde a borde.
     // El contenido es opaco a propósito: Golden Gate devolvió la legibilidad

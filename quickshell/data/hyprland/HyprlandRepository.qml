@@ -127,6 +127,67 @@ Singleton {
                           + ", follow = false, window = 'address:0x" + address + "' })");
     }
 
+    // ── Ventanas flotantes (redimensionar desde las esquinas) ─────
+
+    // Quickshell guarda la posición y el tamaño de cada ventana en
+    // `lastIpcObject`, pero solo los relee cuando se lo pides: Hyprland no
+    // avisa cuando una ventana se mueve o cambia de tamaño.
+    function refreshWindows(): void {
+        Hyprland.refreshToplevels();
+    }
+
+    // Las ventanas flotantes que se ven en un monitor (las de su escritorio
+    // activo, más las fijadas), con su caja en coordenadas de ESA pantalla:
+    // { address, x, y, width, height }. Sin las de pantalla completa.
+    function floatingWindowsOn(screen) {
+        const monitor = root.monitorFor(screen);
+        const workspace = monitor?.activeWorkspace;
+        if (!monitor || !workspace || workspace.hasFullscreen)
+            return [];
+
+        const out = [];
+        for (const toplevel of Hyprland.toplevels.values) {
+            const ipc = toplevel?.lastIpcObject;
+            if (!ipc || !ipc.floating || ipc.fullscreen || ipc.hidden || ipc.mapped === false)
+                continue;
+            if (!ipc.at || !ipc.size)
+                continue;
+
+            const here = ipc.pinned ? ipc.monitor === monitor.id
+                                    : ipc.workspace && ipc.workspace.id === workspace.id;
+            if (!here)
+                continue;
+
+            out.push({
+                address: String(toplevel.address).replace(/^0x/, ""),
+                x: ipc.at[0] - screen.x,
+                y: ipc.at[1] - screen.y,
+                width: ipc.size[0],
+                height: ipc.size[1]
+            });
+        }
+        return out;
+    }
+
+    // Mover una ventana (dx, dy: cuánto, en píxeles) y darle un tamaño
+    // exacto. Al agarrar la esquina de la izquierda o de arriba hay que hacer
+    // las dos cosas, porque Hyprland agranda siempre hacia abajo a la derecha.
+    //
+    // El movimiento es RELATIVO a propósito: así no importa si Hyprland
+    // cuenta las coordenadas desde el monitor o desde el escritorio entero.
+    // Con la sintaxis de la config Lua, igual que keybindings.lua.
+    function resizeWindow(address, dx, dy, width, height): void {
+        if (!address)
+            return;
+        const window = "'address:0x" + address + "'";
+
+        if (dx !== 0 || dy !== 0)
+            Hyprland.dispatch("hl.dsp.window.move({ x = " + Math.round(dx) + ", y = " + Math.round(dy)
+                              + ", relative = true, window = " + window + " })");
+        Hyprland.dispatch("hl.dsp.window.resize({ x = " + Math.round(width) + ", y = " + Math.round(height)
+                          + ", relative = false, window = " + window + " })");
+    }
+
     function remember(toplevel) {
         const workspace = toplevel.workspace;
         if (!workspace || toplevel.address === "")

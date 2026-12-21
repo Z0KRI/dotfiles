@@ -38,10 +38,14 @@ import qs.modules.keys
 import qs.modules.shortcuts
 import qs.modules.polkit
 import qs.modules.lock
+import qs.modules.resize
 
 ShellRoot {
     // El fondo primero: es lo de más abajo.
     Wallpaper {}
+    // Las esquinas de las ventanas flotantes, para redimensionarlas. Antes
+    // que la barra: así el marco y sus pestañas quedan encima.
+    WindowResize {}
     Bar {}
     Island {}
     Launcher {}

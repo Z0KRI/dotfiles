@@ -221,6 +221,15 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
   el marco; al acercar el mouse al borde salen como una barra sólida de lado a
   lado. En **pantalla completa** el marco se va.
 
+- **Ventanas flotantes**: acerca el cursor a cualquiera de sus cuatro
+  esquinas y sale un arco blanco que la abraza, como en macOS; arrástralo para
+  cambiar el tamaño (la esquina contraria se queda quieta). Lo hace la shell
+  (`modules/resize`): Hyprland no avisa cuándo se mueve una flotante, así que
+  mientras haya alguna se relee su posición cada 400 ms. El arco sigue el
+  redondeo de `look_feel.lua` (`Theme.resize.windowRounding`: si cambias uno,
+  cambia el otro). Las tiled se siguen redimensionando con `SUPER` + clic
+  derecho.
+
 Hyprland deja libre lo que ocupa el marco: `gaps_out` se cuenta desde su borde
 de adentro. Todas las medidas viven en `Theme.frame`; el trazo, en
 `core/utils/FramePath.qml`.
