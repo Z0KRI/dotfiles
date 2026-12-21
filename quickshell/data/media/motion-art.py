@@ -13,9 +13,11 @@ de music.apple.com en el navegador):
   1. Un permiso ("token") de la página web de Apple Music. Viene dentro de
      su JavaScript; es el mismo para todo el mundo y dura meses. Se guarda
      en la caché y solo se vuelve a sacar cuando deja de servir.
-  2. Busca el disco en el catálogo con ese permiso y se queda con los que
-     se llaman igual y son del mismo artista ("evermore" y "evermore
-     (deluxe version)" cuentan como el mismo).
+  2. Busca el disco en el catálogo con ese permiso y se queda con los del
+     mismo artista que se llaman EXACTAMENTE igual. Solo si no hay ninguno
+     acepta los que cambian en lo de los paréntesis ("evermore" por
+     "evermore (deluxe version)"). Uno que solo empieza igual no cuenta:
+     mejor la carátula del reproductor que el video de otro disco.
   3. Pide el disco con su "editorialVideo": ahí viene, si existe, el video
      cuadrado (motionDetailSquare). Es una lista de reproducción .m3u8 con
      varias calidades.
@@ -182,26 +184,26 @@ def candidates(artist, album, token):
     want_album = norm(album)
     want_artist = norm(first_artist(artist))
 
-    # Primero el que se llama EXACTAMENTE igual ("1989 (Taylor's Version)"
-    # antes que "1989", que tiene otra portada), luego los de la misma
-    # familia ("evermore" para "evermore (deluxe version)") y al final los
-    # que solo empiezan igual.
-    same, exact, loose = [], [], []
+    # Si hay uno que se llama EXACTAMENTE igual, solo ese: "1989 (Taylor's
+    # Version)" y "1989" son discos distintos, con otra portada y otro video,
+    # aunque sin paréntesis se lean igual. Solo si no hay ninguno se acepta la
+    # misma familia ("evermore" para "evermore (deluxe version)", cuando Apple
+    # no tiene la deluxe). Los que solo empiezan igual ("OK Computer
+    # OKNOTOK" para "OK Computer") no cuentan: sin video, la isla enseña la
+    # carátula del reproductor, que siempre es la correcta.
+    same, family = [], []
     for item in albums:
         attrs = item.get("attributes", {})
         raw = attrs.get("name", "").strip().lower()
-        name = norm(raw)
         who = norm(attrs.get("artistName", ""))
         if not want_artist or (want_artist not in who and who not in want_artist):
             continue
         if raw == album.strip().lower():
             same.append(item["id"])
-        elif name == want_album:
-            exact.append(item["id"])
-        elif name.startswith(want_album) or want_album.startswith(name):
-            loose.append(item["id"])
-    log("candidatos:", same, exact, loose)
-    return (same + exact + loose)[:4]
+        elif norm(raw) == want_album:
+            family.append(item["id"])
+    log("candidatos:", same or family, "(nombre exacto)" if same else "(misma familia)")
+    return (same or family)[:4]
 
 
 # ── 3. el video ───────────────────────────────────────────────────
@@ -262,7 +264,10 @@ def main():
     artist, album = args[0], args[1]
 
     cache = cache_dir()
-    key = hashlib.sha1(("%s|%s" % (norm(first_artist(artist)), norm(album))).encode()).hexdigest()
+    # Con el nombre completo del disco, no con norm(): "1989" y "1989
+    # (Taylor's Version)" son discos distintos y no deben compartir video
+    # ni marca de "no tiene".
+    key = hashlib.sha1(("%s|%s" % (norm(first_artist(artist)), album.strip().lower())).encode()).hexdigest()
     video = os.path.join(cache, key + ".mp4")
     none = os.path.join(cache, key + ".none")
 
