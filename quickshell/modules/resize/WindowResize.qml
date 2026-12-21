@@ -12,8 +12,9 @@
 //     el ratón si vas rápido) y la shell le dice a Hyprland el tamaño nuevo,
 //     una vez por fotograma como mucho, junto con dónde debe quedarse la
 //     esquina contraria: Hyprland coloca la ventana real contra ella en un
-//     solo paso (ver HyprlandRepository.resizeWindow). Hyprland lo anima con
-//     su curva de ventanas: la ventana sigue al cursor con suavidad.
+//     solo paso (ver HyprlandRepository.resizeWindow). Mientras arrastras,
+//     esa ventana va SIN animación, como con SUPER + clic derecho: con la
+//     curva de `windows` (700 ms) la ventana se quedaba atrás del arco.
 //   - Las tiled no: su tamaño lo decide el layout. Para esas sigue SUPER +
 //     clic derecho.
 //

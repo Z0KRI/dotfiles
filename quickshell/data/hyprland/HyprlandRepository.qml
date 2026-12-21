@@ -202,6 +202,12 @@ Singleton {
     // otro. `first` la empieza de cero en cada arrastre, y keepCorner la
     // borra al soltar.
     //
+    // Y SIN ANIMACIÓN mientras dura el arrastre (la propiedad `no_anim` de
+    // esa ventana): cada cambio de tamaño se anima con la curva de `windows`
+    // de look_feel.lua (700 ms), así que con un paso por fotograma la ventana
+    // iba siempre persiguiendo al arco, despegada de él. Es lo que hace
+    // Hyprland con SUPER + clic derecho. keepCorner la devuelve al soltar.
+    //
     // El movimiento es RELATIVO (cuánto falta para llegar a la esquina, en
     // las mismas coordenadas que w.at): así no importa si el `move` absoluto
     // de Hyprland cuenta desde el monitor o desde el escritorio entero.
@@ -211,7 +217,8 @@ Singleton {
 
         const key = "qs_resize['" + address + "']";
         root.placeWindow(screen, address, box, growsRight, growsDown,
-            " qs_resize = qs_resize or {}"
+            (first ? " hl.dispatch(hl.dsp.window.set_prop({ prop = 'no_anim', value = '1', window = w }))" : "")
+            + " qs_resize = qs_resize or {}"
             + " local s = " + (first ? "{}" : key + " or {}")
             // ¿La app no aceptó lo de la vez pasada? Ese es su mínimo.
             + " if s.w and w.size.x > s.w then s.minw = w.size.x end"
@@ -221,27 +228,32 @@ Singleton {
             + " y = math.max(" + Math.round(box.height) + ", s.minh or 0),"
             + " relative = false, window = w }))"
             // Lo que quedó pedido, para compararlo en el siguiente paso.
-            + " s.w, s.h = w.size.x, w.size.y " + key + " = s");
+            + " s.w, s.h = w.size.x, w.size.y " + key + " = s",
+            "");
     }
 
     // Solo volver a poner la esquina contraria en su sitio, sin pedir tamaño.
     // Para después de soltar: el mínimo de la app puede llegar cuando ya no
-    // viene otro paso del arrastre que lo corrija. Y se olvida lo aprendido.
+    // viene otro paso del arrastre que lo corrija. Se olvida lo aprendido y
+    // vuelve la animación: `unset` quita solo lo que puso la shell (si una
+    // regla tuya ya le quitaba la animación a esa app, se respeta). Va
+    // DESPUÉS de colocarla, para que esta última corrección tampoco se anime.
     function keepCorner(screen, address, box, growsRight, growsDown): void {
         if (!address || !screen || !box)
             return;
         root.placeWindow(screen, address, box, growsRight, growsDown,
-            " if qs_resize then qs_resize['" + address + "'] = nil end");
+            " if qs_resize then qs_resize['" + address + "'] = nil end",
+            " hl.dispatch(hl.dsp.window.set_prop({ prop = 'no_anim', value = 'unset', window = w }))");
     }
 
-    // `before`: el Lua que corre antes de colocar la ventana (pedir el
-    // tamaño, o nada), con la ventana ya en `w`.
+    // `before` / `after`: el Lua que corre antes y después de colocar la
+    // ventana, con ella ya en `w`.
     //
     // Ojo, dos cosas que Hyprland.dispatch (igual que hyprctl) no perdona:
     //   - todo en UNA línea: el mensaje se corta en el primer salto;
     //   - sin `return` dentro de la función: con él, Hyprland responde "ok"
     //     pero no hace nada. Por eso la guarda es un `if … then … end`.
-    function placeWindow(screen, address, box, growsRight, growsDown, before): void {
+    function placeWindow(screen, address, box, growsRight, growsDown, before, after): void {
         // La esquina que se queda, en coordenadas de todo el escritorio (las
         // de w.at), y cuánto le falta a la ventana real para llegar a ella.
         const cornerX = Math.round(screen.x + (growsRight ? box.x : box.x + box.width));
@@ -254,7 +266,7 @@ Singleton {
             + " local dx, dy = " + dx + ", " + dy
             + " if dx ~= 0 or dy ~= 0 then"
             + " hl.dispatch(hl.dsp.window.move({ x = dx, y = dy, relative = true, window = w }))"
-            + " end end end");
+            + " end" + after + " end end");
     }
 
     function remember(toplevel) {
