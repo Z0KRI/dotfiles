@@ -148,6 +148,16 @@ IslandOccupant {
                     Lyrics.unwatch();
             }
 
+            // La isla ya terminó de estirarse: la letra puede entrar (ver
+            // LyricsView, `ready`). Antes, el ancho cambia en cada cuadro.
+            property bool opened: false
+
+            Timer {
+                running: true
+                interval: Theme.island.openDuration
+                onTriggered: open.opened = true
+            }
+
             // La letra necesita el segundo exacto, pero solo mientras se ve.
             property bool watchingLyrics: false
             readonly property bool wantsLyrics: root.lyricsMode
@@ -433,6 +443,9 @@ IslandOccupant {
                         easing.type: Easing.OutCubic
                     }
                 }
+
+                // Entra cuando la isla ya se abrió y la letra está elegida.
+                ready: open.opened && root.lyricsMode
 
                 lines: Lyrics.lines
                 current: Lyrics.current

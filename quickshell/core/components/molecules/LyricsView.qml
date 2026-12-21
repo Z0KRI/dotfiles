@@ -13,6 +13,18 @@
 //   - Arriba y abajo se desvanece (una máscara), para que la letra entre y
 //     salga sin cortarse en seco.
 //   - Tocar un verso avisa (`lineTapped`): quien la usa decide (saltar ahí).
+//
+// La entrada, como Apple Music (`ready`):
+//   - Mientras quien la usa no está listo (la isla todavía se estira), la
+//     letra no se ve. Si se viera, cada cuadro del estirón cambiaría el
+//     ancho, los versos se volverían a partir en renglones distintos y la
+//     lista brincaría: eso era lo "trabado".
+//   - Ya lista, la lista se coloca DE GOLPE en el verso que suena (sin
+//     recorrer la canción desde el principio) y los versos suben y
+//     aparecen escalonados: primero el actual, luego los de abajo.
+//   - El difuminado llega después de la entrada: encender una capa por
+//     verso justo cuando aparecen todos es lo que más cuesta.
+//   - Al cambiar de canción, la letra vieja se va y la nueva entra igual.
 
 import QtQuick
 import QtQuick.Effects
@@ -32,6 +44,49 @@ Item {
     property int fontSize: root.ui.text(17)
     // Dónde se queda el verso que suena, como fracción del alto.
     property real anchor: 0.12
+
+    // Quien la usa ya tiene su tamaño final y quiere la letra a la vista.
+    property bool ready: true
+
+    // ── la entrada (ver arriba) ───────────────────────────────────
+    // Los versos ya entraron: a partir de aquí la lista se desliza.
+    property bool entered: false
+    // Ya se puede difuminar.
+    property bool blurred: false
+
+    onReadyChanged: root.restage()
+    onLinesChanged: root.restage()
+    Component.onCompleted: root.restage()
+
+    function restage(): void {
+        root.entered = false;
+        root.blurred = false;
+        if (root.ready)
+            stage.restart();
+        else
+            stage.stop();
+    }
+
+    // Un momento para que se vaya lo de antes y la lista se acomode al
+    // ancho final; luego, de golpe al verso que suena, y a entrar.
+    Timer {
+        id: stage
+
+        interval: 80
+        onTriggered: {
+            list.forceLayout();
+            list.positionViewAtIndex(Math.max(0, root.current), ListView.Beginning);
+            root.entered = true;
+            blurLater.restart();
+        }
+    }
+
+    Timer {
+        id: blurLater
+
+        interval: 700
+        onTriggered: root.blurred = true
+    }
 
     signal lineTapped(int index)
 
@@ -83,7 +138,8 @@ Item {
             highlightRangeMode: ListView.StrictlyEnforceRange
             preferredHighlightBegin: Math.round(list.height * root.anchor)
             preferredHighlightEnd: Math.round(list.height * root.anchor) + 1
-            highlightMoveDuration: 520
+            // Antes de entrar, sin animación: se coloca de golpe.
+            highlightMoveDuration: root.entered ? 560 : 0
             highlightMoveVelocity: -1
             highlightFollowsCurrentItem: true
 
@@ -107,6 +163,22 @@ Item {
                 width: list.width
                 height: verse.pause ? root.ui.px(22) : words.implicitHeight
 
+                // La entrada: sube un poco y aparece. Los de más abajo, un
+                // pelo después (más lejos, más tarde): el escalonado de Apple.
+                readonly property int order: Math.max(0, verse.index - Math.max(0, root.current))
+                property real enter: root.entered ? 1 : 0
+
+                Behavior on enter {
+                    NumberAnimation {
+                        duration: 420 + Math.min(verse.order, 5) * 90
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                transform: Translate {
+                    y: (1 - verse.enter) * root.ui.px(14 + Math.min(verse.order, 5) * 4)
+                }
+
                 Text {
                     id: words
 
@@ -120,7 +192,19 @@ Item {
                     font.weight: Font.Bold
                     lineHeight: 1.05
 
-                    opacity: verse.isCurrent ? 1 : verse.past ? 0.26 : 0.36
+                    // El verso que suena, un pelo más grande: crece al
+                    // llegarle su turno, como en Apple Music.
+                    scale: verse.isCurrent ? 1 : 0.97
+                    transformOrigin: Item.Left
+
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: 420
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+
+                    opacity: (verse.isCurrent ? 1 : verse.past ? 0.26 : 0.36) * verse.enter
 
                     Behavior on opacity {
                         NumberAnimation {
@@ -147,7 +231,7 @@ Item {
                             radius: width / 2
                             color: root.color
                             // Se van encendiendo con el silencio, como Apple.
-                            opacity: verse.isCurrent ? (root.progress * 3 > index ? 1 : 0.35) : 0.3
+                            opacity: (verse.isCurrent ? (root.progress * 3 > index ? 1 : 0.35) : 0.3) * verse.enter
 
                             Behavior on opacity {
                                 NumberAnimation {
@@ -159,7 +243,9 @@ Item {
                 }
 
                 // Lejos del actual, difuminado; nada al pasar el ratón.
-                layer.enabled: !verse.isCurrent && !hover.hovered
+                // Solo los cercanos (los lejanos ya están fuera de la vista),
+                // y hasta después de la entrada.
+                layer.enabled: root.blurred && !verse.isCurrent && !hover.hovered && verse.distance <= 6
                 layer.effect: MultiEffect {
                     blurEnabled: true
                     blur: Math.min(1, verse.distance * 0.35)
