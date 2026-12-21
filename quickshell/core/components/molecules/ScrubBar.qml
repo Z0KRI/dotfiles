@@ -42,6 +42,21 @@ Item {
         return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
     }
 
+    // Lo que se dibuja de verdad: `shown`, pero suavizado. Se anima la
+    // FRACCIÓN y no la posición en píxeles: si se animara la `x` de la
+    // perilla, también se animaría cuando cambia el ANCHO de la barra, y
+    // al desplegar la isla (que nace angosta y se estira) la perilla
+    // arrancaba desde atrás y tardaba un segundo en llegar a su sitio. Así,
+    // el estirón la mueve al instante y solo el paso del tiempo se suaviza.
+    property real smooth: root.shown
+
+    Behavior on smooth {
+        // El reloj late una vez por segundo; la animación rellena el hueco
+        // para que no avance a saltos. Arrastrando, va directo.
+        enabled: !root.scrubbing && root.held < 0
+        NumberAnimation { duration: 1000; easing.type: Easing.Linear }
+    }
+
     onValueChanged: root.held = -1
 
     implicitHeight: root.ui.px(12)
@@ -58,17 +73,10 @@ Item {
         color: root.trackColor
 
         Rectangle {
-            width: track.width * root.shown
+            width: track.width * root.smooth
             height: parent.height
             radius: parent.radius
             color: root.fillColor
-
-            // El reloj late una vez por segundo; la animación rellena el
-            // hueco para que no avance a saltos. Arrastrando, va directo.
-            Behavior on width {
-                enabled: !root.scrubbing && root.held < 0
-                NumberAnimation { duration: 1000; easing.type: Easing.Linear }
-            }
         }
     }
 
@@ -78,17 +86,12 @@ Item {
         readonly property int size: root.scrubbing ? root.ui.px(12) : root.ui.px(9)
 
         anchors.verticalCenter: parent.verticalCenter
-        x: Math.round(track.width * root.shown - width / 2)
+        x: Math.round(track.width * root.smooth - width / 2)
 
         width: knob.size
         height: knob.size
         radius: width / 2
         color: root.fillColor
-
-        Behavior on x {
-            enabled: !root.scrubbing && root.held < 0
-            NumberAnimation { duration: 1000; easing.type: Easing.Linear }
-        }
 
         Behavior on width {
             NumberAnimation { duration: 120 }
