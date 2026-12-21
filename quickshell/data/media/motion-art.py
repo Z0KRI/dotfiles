@@ -81,16 +81,51 @@ def jwt_kid(token):
         return ""
 
 
+JWT = re.compile(r"eyJh[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")
+
+
+def find_token(text):
+    """El permiso de la web: un JWT cuyo encabezado dice kid "WebPlayKid"."""
+    for token in JWT.findall(urllib.parse.unquote(text)):
+        if jwt_kid(token) == "WebPlayKid":
+            return token
+    return ""
+
+
 def scrape_token():
-    page = fetch("https://music.apple.com/%s/browse" % STOREFRONT)
-    scripts = re.findall(r'src="(/assets/index[^"]*\.js)"', page)
-    log("scripts:", scripts)
-    for script in scripts:
-        code = fetch("https://music.apple.com" + script)
-        for token in re.findall(r"eyJh[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+", code):
-            if jwt_kid(token) == "WebPlayKid":
-                return token
-    raise RuntimeError("no encontré el permiso en la página de Apple Music")
+    """El permiso vive en el JavaScript de music.apple.com, pero no siempre en
+    el archivo principal: la página está partida en pedazos ("chunks") que el
+    principal importa. Se busca en la página, en el principal y luego en los
+    pedazos que nombra, hasta encontrarlo."""
+    base = "https://music.apple.com"
+    page = fetch("%s/%s/browse" % (base, STOREFRONT))
+    token = find_token(page)
+    if token:
+        return token
+
+    queue = re.findall(r'src="(/assets/[^"]+\.js)"', page)
+    seen = set()
+    log("scripts:", queue)
+    while queue and len(seen) < 80:
+        script = queue.pop(0)
+        if script in seen:
+            continue
+        seen.add(script)
+        try:
+            code = fetch(base + script)
+        except Exception as error:
+            log("no pude leer", script, error)
+            continue
+        token = find_token(code)
+        if token:
+            log("permiso en", script, "(revisé %d archivos)" % len(seen))
+            return token
+        # Los pedazos que importa: "./foo~abc.js" o "/assets/foo~abc.js".
+        for name in re.findall(r'["\'`](?:\./|/assets/)([\w.~-]+\.js)["\'`]', code):
+            path = "/assets/" + name
+            if path not in seen:
+                queue.append(path)
+    raise RuntimeError("no encontré el permiso en la página de Apple Music (revisé %d archivos)" % len(seen))
 
 
 def api(path, token, params=None):
