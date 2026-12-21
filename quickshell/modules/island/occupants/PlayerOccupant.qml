@@ -152,6 +152,12 @@ IslandOccupant {
                 glyph: Theme.systemIcons.cover[Player.kind]
                 glyphSize: root.ui.px(48)
                 glow: true
+
+                // La carátula en movimiento de Apple Music, si el disco la
+                // tiene (solo Spotify y Apple Music; ver domain/media/MotionArt).
+                // Vive en esta vista, la desplegada: plegada no se carga.
+                motionSource: MotionArt.source
+                motionPlaying: MotionArt.playing
             }
 
             // Todo lo de la derecha vive dentro de la altura de la carátula.

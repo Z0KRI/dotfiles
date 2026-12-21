@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""La carátula en movimiento (Album Motion) de un disco, desde Apple Music.
+
+Uso:  motion-art.py "Artista" "Disco" [--debug]
+
+Escribe en la salida la ruta de un .mp4 chico, sin audio, listo para
+repetirse en bucle; o nada si el disco no tiene (la isla deja entonces la
+carátula fija). Lo usa data/media/MotionArtRepository.qml.
+
+Cómo lo encuentra (no es una API pública: es lo mismo que hace la página
+de music.apple.com en el navegador):
+
+  1. Un permiso ("token") de la página web de Apple Music. Viene dentro de
+     su JavaScript; es el mismo para todo el mundo y dura meses. Se guarda
+     en la caché y solo se vuelve a sacar cuando deja de servir.
+  2. Busca el disco en el catálogo con ese permiso y se queda con los que
+     se llaman igual y son del mismo artista ("evermore" y "evermore
+     (deluxe version)" cuentan como el mismo).
+  3. Pide el disco con su "editorialVideo": ahí viene, si existe, el video
+     cuadrado (motionDetailSquare). Es una lista de reproducción .m3u8 con
+     varias calidades.
+  4. Escoge la calidad H.264 más chica que todavía se ve bien (≥ 480 px) y
+     ffmpeg la convierte a un mp4 de 480 px. La isla la enseña a 136.
+
+Todo queda en ~/.cache/dotfiles/motion-art: el video por disco, y una marca
+".none" para los que no tienen, así no se pregunta en cada canción. La
+marca vence a los 30 días, por si Apple le agrega video después.
+
+Si algo falla (sin internet, Apple cambió la página, falta ffmpeg) no
+escribe nada y sale con un código distinto de 0: la isla sigue con la
+carátula fija. Con --debug cuenta en stderr qué pasó.
+"""
+
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+STOREFRONT = "us"
+TARGET = 480          # ancho final del video, en px
+NONE_DAYS = 30        # cuánto vale la marca de "no tiene"
+UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/131.0 Safari/537.36")
+
+DEBUG = "--debug" in sys.argv
+
+
+def log(*parts):
+    if DEBUG:
+        print("motion-art:", *parts, file=sys.stderr)
+
+
+def cache_dir():
+    base = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.environ["HOME"], ".cache")
+    path = os.path.join(base, "dotfiles", "motion-art")
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
+def fetch(url, headers=None, timeout=15):
+    request = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return response.read().decode("utf-8", "replace")
+
+
+# ── 1. el permiso ─────────────────────────────────────────────────
+
+def jwt_kid(token):
+    try:
+        head = token.split(".")[0]
+        head += "=" * (-len(head) % 4)
+        return json.loads(base64.urlsafe_b64decode(head)).get("kid", "")
+    except Exception:
+        return ""
+
+
+def scrape_token():
+    page = fetch("https://music.apple.com/%s/browse" % STOREFRONT)
+    scripts = re.findall(r'src="(/assets/index[^"]*\.js)"', page)
+    log("scripts:", scripts)
+    for script in scripts:
+        code = fetch("https://music.apple.com" + script)
+        for token in re.findall(r"eyJh[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+", code):
+            if jwt_kid(token) == "WebPlayKid":
+                return token
+    raise RuntimeError("no encontré el permiso en la página de Apple Music")
+
+
+def api(path, token, params=None):
+    url = "https://amp-api.music.apple.com/v1/catalog/%s/%s" % (STOREFRONT, path)
+    if params:
+        url += "?" + urllib.parse.urlencode(params)
+    return json.loads(fetch(url, {
+        "Authorization": "Bearer " + token,
+        "Origin": "https://music.apple.com",
+    }))
+
+
+def token_for(cache):
+    path = os.path.join(cache, "token")
+    if os.path.exists(path):
+        token = open(path).read().strip()
+        try:
+            api("search", token, {"term": "a", "types": "albums", "limit": 1})
+            return token
+        except Exception as error:
+            log("el permiso guardado ya no sirve:", error)
+    token = scrape_token()
+    with open(path, "w") as out:
+        out.write(token)
+    return token
+
+
+# ── 2. el disco ───────────────────────────────────────────────────
+
+def norm(text):
+    """"evermore (deluxe version)" → "evermore"; "Wreck - Single" → "wreck"."""
+    text = text.lower()
+    text = re.sub(r"[\(\[][^\)\]]*[\)\]]", " ", text)
+    text = re.sub(r"\s+-\s+(single|ep)\s*$", " ", text)
+    text = re.sub(r"[^\w]+", " ", text)
+    return text.strip()
+
+
+def first_artist(text):
+    return re.split(r",|&| feat\.? | ft\.? | x ", text.lower())[0].strip()
+
+
+def candidates(artist, album, token):
+    found = api("search", token, {
+        "term": "%s %s" % (first_artist(artist), norm(album)),
+        "types": "albums",
+        "limit": 15,
+    })
+    albums = found.get("results", {}).get("albums", {}).get("data", [])
+    want_album = norm(album)
+    want_artist = norm(first_artist(artist))
+
+    # Primero el que se llama EXACTAMENTE igual ("1989 (Taylor's Version)"
+    # antes que "1989", que tiene otra portada), luego los de la misma
+    # familia ("evermore" para "evermore (deluxe version)") y al final los
+    # que solo empiezan igual.
+    same, exact, loose = [], [], []
+    for item in albums:
+        attrs = item.get("attributes", {})
+        raw = attrs.get("name", "").strip().lower()
+        name = norm(raw)
+        who = norm(attrs.get("artistName", ""))
+        if not want_artist or (want_artist not in who and who not in want_artist):
+            continue
+        if raw == album.strip().lower():
+            same.append(item["id"])
+        elif name == want_album:
+            exact.append(item["id"])
+        elif name.startswith(want_album) or want_album.startswith(name):
+            loose.append(item["id"])
+    log("candidatos:", same, exact, loose)
+    return (same + exact + loose)[:4]
+
+
+# ── 3. el video ───────────────────────────────────────────────────
+
+def square_m3u8(album_id, token):
+    data = api("albums/" + album_id, token, {"extend": "editorialVideo"})
+    video = data["data"][0].get("attributes", {}).get("editorialVideo", {})
+    for key in ("motionDetailSquare", "motionSquareVideo1x1"):
+        url = video.get(key, {}).get("video")
+        if url:
+            return url
+    return ""
+
+
+def pick_variant(master_url):
+    """La calidad H.264 más chica con al menos TARGET px; si no hay, la más chica."""
+    text = fetch(master_url)
+    variants = []
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if not line.startswith("#EXT-X-STREAM-INF"):
+            continue
+        uri = next((l for l in lines[i + 1:] if l and not l.startswith("#")), "")
+        size = re.search(r"RESOLUTION=(\d+)x(\d+)", line)
+        width = int(size.group(1)) if size else 0
+        avc = "avc1" in line
+        variants.append((width, avc, urllib.parse.urljoin(master_url, uri)))
+    if not variants:
+        return master_url   # ya era una sola calidad
+
+    good = sorted(v for v in variants if v[1] and v[0] >= TARGET)
+    if good:
+        return good[0][2]
+    any_avc = sorted(v for v in variants if v[1])
+    return (any_avc or sorted(variants))[0][2]
+
+
+def convert(source, target):
+    partial = target + ".part.mp4"
+    subprocess.run([
+        "ffmpeg", "-nostdin", "-y", "-loglevel", "error",
+        "-i", source,
+        "-an",
+        "-vf", "scale=%d:-2" % TARGET,
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
+        "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+        partial,
+    ], check=True, timeout=180)
+    os.replace(partial, target)
+
+
+# ── todo junto ────────────────────────────────────────────────────
+
+def main():
+    args = [a for a in sys.argv[1:] if a != "--debug"]
+    if len(args) < 2 or not args[1].strip():
+        return 2
+    artist, album = args[0], args[1]
+
+    cache = cache_dir()
+    key = hashlib.sha1(("%s|%s" % (norm(first_artist(artist)), norm(album))).encode()).hexdigest()
+    video = os.path.join(cache, key + ".mp4")
+    none = os.path.join(cache, key + ".none")
+
+    if os.path.exists(video):
+        print(video)
+        return 0
+    if os.path.exists(none) and time.time() - os.path.getmtime(none) < NONE_DAYS * 86400:
+        log("ya se sabe que no tiene")
+        return 0
+    if shutil.which("ffmpeg") is None:
+        log("falta ffmpeg")
+        return 3
+
+    token = token_for(cache)
+    for album_id in candidates(artist, album, token):
+        m3u8 = square_m3u8(album_id, token)
+        log(album_id, "→", m3u8 or "sin video")
+        if m3u8:
+            convert(pick_variant(m3u8), video)
+            print(video)
+            return 0
+
+    open(none, "w").close()
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as error:
+        log("falló:", repr(error))
+        sys.exit(1)
