@@ -93,6 +93,13 @@ Singleton {
             root.player.position = Math.max(0, Math.min(root.length, seconds));
     }
 
+    // El segundo exacto de AHORA, leído en el momento. `position` solo
+    // avisa cuando se le empuja (cada segundo, abajo); la letra necesita
+    // más finura y lo pregunta ella misma unas diez veces por segundo.
+    function livePosition(): real {
+        return root.hasPlayer && root.player.positionSupported ? root.player.position : 0;
+    }
+
     // Empujar a `position` a que se entere de que el tiempo pasa.
     Timer {
         interval: 1000

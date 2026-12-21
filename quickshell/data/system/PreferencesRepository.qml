@@ -71,6 +71,8 @@ Singleton {
     property alias islandBrightness: adapter.islandBrightness
     property alias islandBattery: adapter.islandBattery
     property alias islandExpandOnHover: adapter.islandExpandOnHover
+    // El reproductor desplegado enseña la letra (en vez de los controles).
+    property alias islandLyrics: adapter.islandLyrics
 
     // ── Teclado ─────────────────────────────────────────────
     property alias keyboardSwapCommand: adapter.keyboardSwapCommand
@@ -159,6 +161,7 @@ Singleton {
             property bool islandBrightness: true
             property bool islandBattery: true
             property bool islandExpandOnHover: true
+            property bool islandLyrics: false
 
             // ⌘ y ⌥ cambiadas en los teclados Apple (domain/keyboard/AppleKeyboard).
             property bool keyboardSwapCommand: false

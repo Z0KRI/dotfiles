@@ -1,0 +1,179 @@
+// MOLÉCULA: la letra sincronizada, con el estilo de Apple Music.
+//
+// Recibe los versos (`lines`: [{ time, text }]), cuál suena (`current`) y
+// cuánto de él ya pasó (`progress`); no sabe de reproductores. Lo que hace:
+//
+//   - El verso que suena va en blanco, en negritas, y la lista se desliza
+//     para dejarlo arriba (a `anchor` del alto), con la animación suave de
+//     Apple: no salta de una línea a otra.
+//   - Los demás van tenues. Los que ya pasaron, un poco más; y entre más
+//     lejos del actual, más difuminados. Al pasar el ratón se quita el
+//     difuminado, para poder leer adelante (Apple hace lo mismo).
+//   - Un verso vacío es un silencio: tres puntos que respiran.
+//   - Arriba y abajo se desvanece (una máscara), para que la letra entre y
+//     salga sin cortarse en seco.
+//   - Tocar un verso avisa (`lineTapped`): quien la usa decide (saltar ahí).
+
+import QtQuick
+import QtQuick.Effects
+import qs.core.theme
+import qs.core.components.atoms
+
+Item {
+    id: root
+
+    readonly property Metrics ui: Theme.metrics(Screen.width)
+
+    property var lines: []
+    property int current: -1
+    property real progress: 0
+
+    property color color: Theme.island.fg
+    property int fontSize: root.ui.text(17)
+    // Dónde se queda el verso que suena, como fracción del alto.
+    property real anchor: 0.12
+
+    signal lineTapped(int index)
+
+    HoverHandler {
+        id: hover
+    }
+
+    // La máscara de arriba y abajo.
+    Item {
+        id: fade
+
+        anchors.fill: parent
+        visible: false
+        layer.enabled: true
+
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.1; color: "white" }
+                GradientStop { position: 0.78; color: "white" }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+        }
+    }
+
+    Item {
+        id: content
+
+        anchors.fill: parent
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: fade
+            // Pasa en proporción al alfa de la máscara: un desvanecido suave.
+            maskThresholdMin: 0.0
+            maskSpreadAtMin: 1.0
+        }
+
+        ListView {
+            id: list
+
+            anchors.fill: parent
+            model: root.lines
+            interactive: false
+            spacing: root.ui.px(10)
+
+            currentIndex: Math.max(0, root.current)
+            highlightRangeMode: ListView.StrictlyEnforceRange
+            preferredHighlightBegin: Math.round(list.height * root.anchor)
+            preferredHighlightEnd: Math.round(list.height * root.anchor) + 1
+            highlightMoveDuration: 520
+            highlightMoveVelocity: -1
+            highlightFollowsCurrentItem: true
+
+            // Aire abajo: el último verso también puede subir hasta su sitio.
+            footer: Item {
+                width: list.width
+                height: list.height
+            }
+
+            delegate: Item {
+                id: verse
+
+                required property int index
+                required property var modelData
+
+                readonly property bool isCurrent: verse.index === root.current
+                readonly property bool past: verse.index < root.current
+                readonly property int distance: Math.abs(verse.index - Math.max(0, root.current))
+                readonly property bool pause: String(verse.modelData.text).length === 0
+
+                width: list.width
+                height: verse.pause ? root.ui.px(22) : words.implicitHeight
+
+                Text {
+                    id: words
+
+                    visible: !verse.pause
+                    width: parent.width
+                    text: verse.modelData.text
+                    wrapMode: Text.WordWrap
+                    color: root.color
+                    font.family: Theme.font.ui
+                    font.pixelSize: root.fontSize
+                    font.weight: Font.Bold
+                    lineHeight: 1.05
+
+                    opacity: verse.isCurrent ? 1 : verse.past ? 0.26 : 0.36
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: 380
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+                }
+
+                // Un silencio: tres puntos que respiran mientras dura.
+                Row {
+                    visible: verse.pause
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: root.ui.px(6)
+
+                    Repeater {
+                        model: 3
+
+                        Rectangle {
+                            required property int index
+
+                            width: root.ui.px(7)
+                            height: width
+                            radius: width / 2
+                            color: root.color
+                            // Se van encendiendo con el silencio, como Apple.
+                            opacity: verse.isCurrent ? (root.progress * 3 > index ? 1 : 0.35) : 0.3
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: 300
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Lejos del actual, difuminado; nada al pasar el ratón.
+                layer.enabled: !verse.isCurrent && !hover.hovered
+                layer.effect: MultiEffect {
+                    blurEnabled: true
+                    blur: Math.min(1, verse.distance * 0.35)
+                    blurMax: root.ui.px(6)
+                }
+
+                TapHandler {
+                    onTapped: root.lineTapped(verse.index)
+                }
+
+                HoverHandler {
+                    cursorShape: Qt.PointingHandCursor
+                }
+            }
+        }
+    }
+}

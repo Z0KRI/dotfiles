@@ -732,6 +732,11 @@ Singleton {
             next: "\ue959"   // SF: forward.fill
         })
 
+        // La letra en la isla: el botón de Apple Music (bocadillo con
+        // comillas), relleno cuando la letra está a la vista.
+        readonly property string lyrics: "\uf0f3"      // SF: quote.bubble
+        readonly property string lyricsOn: "\uf0f4"    // SF: quote.bubble.fill
+
         readonly property var cover: ({
             music: "\ue910",  // SF: music.note
             video: "\ue95a"   // SF: play.tv
