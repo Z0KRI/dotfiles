@@ -81,7 +81,11 @@ def jwt_kid(token):
         return ""
 
 
-JWT = re.compile(r"eyJh[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")
+# Cualquier JWT: "eyJ" es '{"' en base64. No se fija la letra siguiente
+# porque depende del orden de las claves del encabezado, y Apple lo cambió
+# ({"typ":… da "eyJ0", {"alg":… daba "eyJh"). Quién es el bueno lo decide
+# jwt_kid(), no el patrón.
+JWT = re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")
 
 
 def find_token(text):
