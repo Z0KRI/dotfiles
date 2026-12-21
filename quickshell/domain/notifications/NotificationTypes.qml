@@ -81,6 +81,20 @@ Singleton {
 
     // ── utilidades ────────────────────────────────────────────────
 
+    // Caracteres invisibles que no deben llegar a la pantalla. iOS envuelve los
+    // nombres que mete en una frase ("on Firefox", "to WhatsApp") en marcas de
+    // dirección (U+2066-2069), y a veces mete otras de ancho cero; en el
+    // iPhone no se ven, pero aquí la fuente las pintaba como "�". También va
+    // el propio "�" (U+FFFD) y el de objeto (U+FFFC), que nunca son texto.
+    //
+    // Se queda el U+200D a propósito: es el pegamento de los emojis
+    // compuestos (familias, banderas); sin él se parten en varios.
+    readonly property var invisible: /[\u00AD\u061C\u200B\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF\uFFFC\uFFFD]/g
+
+    function clean(text): string {
+        return String(text || "").replace(root.invisible, "");
+    }
+
     // Quita del principio los emojis, los selectores de variación y el espacio
     // que viene detrás. No busca el emoji concreto: tira todo lo que esté por
     // encima del texto normal, así sigue funcionando si BlueFerry cambia de
@@ -177,8 +191,8 @@ Singleton {
     }
 
     function fromBridge(n) {
-        const summary = String(n.summary || "");
-        const body = String(n.body || "");
+        const summary = root.clean(n.summary);
+        const body = root.clean(n.body);
         const kind = root.mark(summary);
 
         // ── llamada perdida ──
@@ -449,8 +463,8 @@ Singleton {
         return {
             kind: "desktop",
             appName: app,
-            title: String(n.summary || ""),
-            message: String(n.body || ""),
+            title: root.clean(n.summary),
+            message: root.clean(n.body),
             image: String(n.image || ""),
             icon: icon,
             glyph: AppGlyphs.glyph(app.length > 0 ? app : entry, "desktop"),
