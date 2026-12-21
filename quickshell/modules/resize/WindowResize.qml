@@ -10,8 +10,10 @@
 //     Todo lo demás pasa de largo a tus apps.
 //   - Al arrastrar, la máscara se vuelve la pantalla entera (para no perder
 //     el ratón si vas rápido) y la shell le dice a Hyprland el tamaño nuevo,
-//     una vez por fotograma como mucho. Hyprland lo anima con su curva de
-//     ventanas: la ventana sigue al cursor con suavidad, como en el video.
+//     una vez por fotograma como mucho, junto con dónde debe quedarse la
+//     esquina contraria: Hyprland coloca la ventana real contra ella en un
+//     solo paso (ver HyprlandRepository.resizeWindow). Hyprland lo anima con
+//     su curva de ventanas: la ventana sigue al cursor con suavidad.
 //   - Las tiled no: su tamaño lo decide el layout. Para esas sigue SUPER +
 //     clic derecho.
 //
@@ -32,8 +34,10 @@ Scope {
     IpcHandler {
         target: "resize"
 
+        // Enseña lo que las esquinas usan AHORA. No relee antes: la lectura
+        // llega después (es asíncrona), y releer aquí solo enseñaba la
+        // anterior como si fuera nueva.
         function dump(): string {
-            FloatingWindows.refresh();
             return JSON.stringify(Quickshell.screens.map(screen => ({
                 screen: screen.name,
                 at: [screen.x, screen.y],
@@ -113,12 +117,14 @@ Scope {
                     right: corner[1] === "r",
                     bottom: corner[0] === "b",
                     from: at,
-                    box: Object.assign({}, g)
+                    box: Object.assign({}, g),
+                    sentOnce: false     // ¿ya se le pidió algún tamaño a Hyprland?
                 };
                 overlay.live = Object.assign({}, g);
                 overlay.sent = Object.assign({}, g);
                 settle.stop();
-                FloatingWindows.dragging = true;
+                again.stop();
+                forget.stop();
             }
 
             function move(at) {
@@ -141,14 +147,19 @@ Scope {
                 };
             }
 
+            // La caja entera, no un "mueve tanto": `live` ya trae la esquina
+            // contraria donde estaba al empezar, y Hyprland coloca la ventana
+            // real contra ella (ver HyprlandRepository.resizeWindow).
             function flush() {
                 const l = overlay.live;
                 const s = overlay.sent;
-                if (!l || !s)
+                const d = overlay.drag;
+                if (!l || !s || !d)
                     return;
-                if (l.x === s.x && l.y === s.y && l.width === s.width && l.height === s.height)
+                if (l.width === s.width && l.height === s.height)
                     return;
-                FloatingWindows.resize(l.address, l.x - s.x, l.y - s.y, l.width, l.height);
+                FloatingWindows.resize(overlay.modelData, l.address, l, d.right, d.bottom, !d.sentOnce);
+                d.sentOnce = true;
                 overlay.sent = Object.assign({}, l);
             }
 
@@ -156,8 +167,15 @@ Scope {
                 if (!overlay.drag)
                     return;
                 overlay.flush();
+                // Lo que hace falta para la última corrección (ver `again`).
+                again.last = {
+                    address: overlay.drag.address,
+                    box: Object.assign({}, overlay.live),
+                    right: overlay.drag.right,
+                    bottom: overlay.drag.bottom
+                };
                 overlay.drag = null;
-                FloatingWindows.dragging = false;
+                again.restart();
                 // Dejar que Hyprland termine de animar antes de volver a
                 // creerle a él.
                 settle.restart();
@@ -171,12 +189,44 @@ Scope {
                 onTriggered: overlay.flush()
             }
 
+            // Un poco después de soltar, la esquina contraria otra vez a su
+            // sitio: si la app no acepta el último tamaño (su mínimo), lo
+            // corrige un instante después y desde el centro, y ya no viene
+            // otro paso del arrastre que la regrese.
+            Timer {
+                id: again
+
+                property var last: null
+
+                interval: 150
+                onTriggered: {
+                    const l = again.last;
+                    if (l)
+                        FloatingWindows.keepCorner(overlay.modelData, l.address, l.box, l.right, l.bottom);
+                    again.last = null;
+                }
+            }
+
+            // Volver a creerle a Hyprland, en dos tiempos: primero se relee
+            // (ya pasó la corrección de `again`), y la caja de la shell se
+            // suelta hasta que la lectura llegó (es asíncrona). Si se soltara
+            // al mismo tiempo, el arco saltaría un momento a la lectura de
+            // antes de soltar.
             Timer {
                 id: settle
 
-                interval: 350
+                interval: 300
                 onTriggered: {
                     FloatingWindows.refresh();
+                    forget.restart();
+                }
+            }
+
+            Timer {
+                id: forget
+
+                interval: 120
+                onTriggered: {
                     overlay.live = null;
                     overlay.sent = null;
                 }

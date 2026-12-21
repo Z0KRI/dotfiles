@@ -169,23 +169,92 @@ Singleton {
         return out;
     }
 
-    // Mover una ventana (dx, dy: cuánto, en píxeles) y darle un tamaño
-    // exacto. Al agarrar la esquina de la izquierda o de arriba hay que hacer
-    // las dos cosas, porque Hyprland agranda siempre hacia abajo a la derecha.
+    // Darle a una flotante el tamaño de `box` SIN que se mueva la esquina
+    // contraria a la que agarraste. `box` va en coordenadas de `screen`, como
+    // las da floatingWindowsOn, y su esquina contraria es la que se queda
+    // (growsRight / growsDown: hacia dónde crece, o sea, qué esquina
+    // agarraste).
     //
-    // El movimiento es RELATIVO a propósito: así no importa si Hyprland
-    // cuenta las coordenadas desde el monitor o desde el escritorio entero.
-    // Con la sintaxis de la config Lua, igual que keybindings.lua.
-    function resizeWindow(address, dx, dy, width, height): void {
-        if (!address)
+    // Por qué no basta con "mover + redimensionar":
+    //   - Hyprland (0.57) agranda una flotante desde su CENTRO, no hacia
+    //     abajo a la derecha.
+    //   - La app puede negarse a un tamaño (su mínimo), y Hyprland se lo
+    //     aplica un instante DESPUÉS, también desde el centro.
+    // Así que no se adivina dónde va a quedar. Una función Lua, en UN solo
+    // dispatch, pide el tamaño y luego lee el que de verdad quedó (w.size ya
+    // viene actualizado en la misma llamada) para mover la ventana lo justo y
+    // dejar la esquina contraria en su sitio. Todo pasa antes de que Hyprland
+    // pinte el siguiente cuadro: con dos dispatch separados se colaba un
+    // cuadro en medio y la ventana temblaba.
+    //
+    // Su sitio es el de `box`, que no cambia en todo el arrastre: NO se lee de
+    // la ventana en cada paso. Si se leyera, el mínimo de la app (que llega
+    // tarde y desde el centro) la correría un poco cada vez, y esos poquitos
+    // se sumaban hasta sacarla de la pantalla.
+    //
+    // El mínimo de la app no lo dice Hyprland, así que se APRENDE: antes de
+    // pedir el tamaño nuevo, se compara la ventana con lo que se pidió en el
+    // paso anterior. Si mide más, la app no aceptó y ese es su mínimo: desde
+    // ahí no se le pide nada más chico. Sin esto, cada paso por debajo del
+    // mínimo rebotaba (Hyprland la achicaba y la app la volvía a agrandar
+    // desde el centro). Lo pedido se guarda en una tabla global de Lua,
+    // `qs_resize`, por dirección: la de Hyprland dura entre un dispatch y
+    // otro. `first` la empieza de cero en cada arrastre, y keepCorner la
+    // borra al soltar.
+    //
+    // El movimiento es RELATIVO (cuánto falta para llegar a la esquina, en
+    // las mismas coordenadas que w.at): así no importa si el `move` absoluto
+    // de Hyprland cuenta desde el monitor o desde el escritorio entero.
+    function resizeWindow(screen, address, box, growsRight, growsDown, first): void {
+        if (!address || !screen || !box)
             return;
-        const window = "'address:0x" + address + "'";
 
-        if (dx !== 0 || dy !== 0)
-            Hyprland.dispatch("hl.dsp.window.move({ x = " + Math.round(dx) + ", y = " + Math.round(dy)
-                              + ", relative = true, window = " + window + " })");
-        Hyprland.dispatch("hl.dsp.window.resize({ x = " + Math.round(width) + ", y = " + Math.round(height)
-                          + ", relative = false, window = " + window + " })");
+        const key = "qs_resize['" + address + "']";
+        root.placeWindow(screen, address, box, growsRight, growsDown,
+            " qs_resize = qs_resize or {}"
+            + " local s = " + (first ? "{}" : key + " or {}")
+            // ¿La app no aceptó lo de la vez pasada? Ese es su mínimo.
+            + " if s.w and w.size.x > s.w then s.minw = w.size.x end"
+            + " if s.h and w.size.y > s.h then s.minh = w.size.y end"
+            + " hl.dispatch(hl.dsp.window.resize({"
+            + " x = math.max(" + Math.round(box.width) + ", s.minw or 0),"
+            + " y = math.max(" + Math.round(box.height) + ", s.minh or 0),"
+            + " relative = false, window = w }))"
+            // Lo que quedó pedido, para compararlo en el siguiente paso.
+            + " s.w, s.h = w.size.x, w.size.y " + key + " = s");
+    }
+
+    // Solo volver a poner la esquina contraria en su sitio, sin pedir tamaño.
+    // Para después de soltar: el mínimo de la app puede llegar cuando ya no
+    // viene otro paso del arrastre que lo corrija. Y se olvida lo aprendido.
+    function keepCorner(screen, address, box, growsRight, growsDown): void {
+        if (!address || !screen || !box)
+            return;
+        root.placeWindow(screen, address, box, growsRight, growsDown,
+            " if qs_resize then qs_resize['" + address + "'] = nil end");
+    }
+
+    // `before`: el Lua que corre antes de colocar la ventana (pedir el
+    // tamaño, o nada), con la ventana ya en `w`.
+    //
+    // Ojo, dos cosas que Hyprland.dispatch (igual que hyprctl) no perdona:
+    //   - todo en UNA línea: el mensaje se corta en el primer salto;
+    //   - sin `return` dentro de la función: con él, Hyprland responde "ok"
+    //     pero no hace nada. Por eso la guarda es un `if … then … end`.
+    function placeWindow(screen, address, box, growsRight, growsDown, before): void {
+        // La esquina que se queda, en coordenadas de todo el escritorio (las
+        // de w.at), y cuánto le falta a la ventana real para llegar a ella.
+        const cornerX = Math.round(screen.x + (growsRight ? box.x : box.x + box.width));
+        const cornerY = Math.round(screen.y + (growsDown ? box.y : box.y + box.height));
+        const dx = growsRight ? cornerX + " - w.at.x" : cornerX + " - w.size.x - w.at.x";
+        const dy = growsDown ? cornerY + " - w.at.y" : cornerY + " - w.size.y - w.at.y";
+
+        Hyprland.dispatch("function() local w = hl.get_window('address:0x" + address + "')"
+            + " if w and w.floating then" + before
+            + " local dx, dy = " + dx + ", " + dy
+            + " if dx ~= 0 or dy ~= 0 then"
+            + " hl.dispatch(hl.dsp.window.move({ x = dx, y = dy, relative = true, window = w }))"
+            + " end end end");
     }
 
     function remember(toplevel) {

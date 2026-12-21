@@ -223,7 +223,8 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
 
 - **Ventanas flotantes**: acerca el cursor a cualquiera de sus cuatro
   esquinas y sale un arco blanco que la abraza, como en macOS; arrástralo para
-  cambiar el tamaño (la esquina contraria se queda quieta). Lo hace la shell
+  cambiar el tamaño (la esquina contraria se queda quieta, y si la app tiene
+  un tamaño mínimo, la ventana se detiene ahí). Lo hace la shell
   (`modules/resize`): Hyprland no avisa cuándo se mueve una flotante, así que
   mientras haya alguna se relee su posición cada 400 ms. El arco sigue el
   redondeo de `look_feel.lua` (`Theme.resize.windowRounding`: si cambias uno,

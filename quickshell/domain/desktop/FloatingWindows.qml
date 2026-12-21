@@ -10,8 +10,16 @@
 //   - y mientras haya alguna flotante, se relee cada `pollInterval` ms por si
 //     se movió. Sin flotantes, nada de sondeo.
 //
-// Mientras arrastras una esquina, la shell ya sabe dónde está la ventana
-// (es ella quien la mueve): el sondeo se pausa para no pisarla.
+// Lo comprobado (Hyprland 0.57): no hay evento de "se movió" ni por el
+// socket2 ni en la config Lua (hl.on), y refreshToplevels() sí actualiza
+// lastIpcObject de todas. Con el sondeo, una esquina tarda como mucho
+// `pollInterval` en alcanzar a la ventana.
+//
+// El sondeo NO se pausa mientras arrastras una esquina: la ventana que
+// mueves se dibuja con la caja que lleva la shell (WindowResize.geometryOf),
+// así que releer no la pisa. Antes se pausaba con una bandera, y si un
+// arrastre no terminaba bien (sin `released`), la bandera se quedaba puesta
+// y las esquinas dejaban de seguir a las ventanas.
 
 pragma Singleton
 
@@ -23,9 +31,6 @@ import qs.data.hyprland
 Singleton {
     id: root
 
-    // Lo pone modules/resize mientras arrastras una esquina.
-    property bool dragging: false
-
     readonly property int pollInterval: 400
 
     // ¿Hay alguna flotante, en cualquier monitor?
@@ -36,8 +41,18 @@ Singleton {
         return HyprlandRepository.floatingWindowsOn(screen);
     }
 
-    function resize(address, dx, dy, width, height): void {
-        HyprlandRepository.resizeWindow(address, dx, dy, width, height);
+    // Darle a la ventana el tamaño de `box` (en coordenadas de `screen`); la
+    // esquina contraria a la que agarraste se queda donde dice `box`
+    // (growsRight / growsDown: qué esquina es). `first`: el primer paso de un
+    // arrastre (se olvida el mínimo de la app que se aprendió antes).
+    function resize(screen, address, box, growsRight, growsDown, first): void {
+        HyprlandRepository.resizeWindow(screen, address, box, growsRight, growsDown, first);
+    }
+
+    // Al soltar: la esquina contraria otra vez a su sitio, por si la app
+    // ajustó el tamaño después del último paso (su mínimo).
+    function keepCorner(screen, address, box, growsRight, growsDown): void {
+        HyprlandRepository.keepCorner(screen, address, box, growsRight, growsDown);
     }
 
     function refresh(): void {
@@ -83,7 +98,7 @@ Singleton {
     Timer {
         interval: root.pollInterval
         repeat: true
-        running: root.any && !root.dragging
+        running: root.any
         onTriggered: root.refresh()
     }
 
