@@ -31,8 +31,16 @@ Item {
     // que el reproductor lo confirme; si no, el valor de verdad.
     property real held: -1
     readonly property bool scrubbing: area.pressed
-    readonly property real shown: Math.max(0, Math.min(1,
-        root.scrubbing ? area.at : (root.held >= 0 ? root.held : root.value)))
+    readonly property real shown: root.clamp(root.scrubbing ? area.at : (root.held >= 0 ? root.held : root.value))
+
+    // De 0 a 1, y nunca NaN. Un NaN (un reproductor que un instante no
+    // sabe su posición o su duración, al cambiar de canción) envenena las
+    // animaciones de abajo: animar DESDE NaN da NaN en cada paso, y como el
+    // valor cambia cada segundo y la animación dura un segundo, nunca
+    // termina. La perilla y lo reproducido desaparecían hasta reiniciar.
+    function clamp(v: real): real {
+        return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
+    }
 
     onValueChanged: root.held = -1
 

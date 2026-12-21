@@ -69,9 +69,14 @@ Singleton {
 
     readonly property bool hasTimeline: MediaRepository.hasLength
 
-    readonly property real progress: root.hasTimeline
-        ? Math.max(0, Math.min(1, MediaRepository.position / MediaRepository.length))
-        : 0
+    // Nunca NaN: al cambiar de canción, el reproductor puede no saber un
+    // instante su posición (ver ScrubBar).
+    readonly property real progress: {
+        if (!root.hasTimeline)
+            return 0;
+        const value = MediaRepository.position / MediaRepository.length;
+        return isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+    }
 
     readonly property string elapsed: root.formatTime(MediaRepository.position)
 
