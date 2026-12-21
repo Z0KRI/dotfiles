@@ -13,6 +13,12 @@
 // sus propios colores, como en Apple Music. Solo cuando de verdad hay imagen;
 // el cuadro gris no brilla.
 //
+// `motionSource`: un video en bucle (la carátula en movimiento) que se funde
+// encima de la imagen cuando está listo, y se desvanece antes de cambiar o
+// irse. `motionPlaying` lo mueve o lo deja en su cuadro. Lo dibuja
+// MotionVideo, que se carga por su ruta: sin QtMultimedia instalado, solo
+// no aparece.
+//
 // `decodeSize`: a cuántos píxeles se decodifica. Al doble de lo que se ve
 // (pantallas HiDPI), no al original: una carátula de 640×640 son 1.6 MB en
 // memoria para pintar 20 px. Dos carátulas con la misma imagen y el mismo
@@ -50,6 +56,20 @@ Item {
     property color glyphColor: Theme.island.muted
 
     property bool glow: false
+
+    // La carátula en movimiento (ver arriba). "" = solo la imagen.
+    property string motionSource: ""
+    property bool motionPlaying: true
+
+    // El video sigue cargado mientras se desvanece: se enciende al llegar
+    // uno y se apaga cuando MotionVideo avisa que ya no se ve (`cleared`).
+    property bool motionAlive: false
+
+    onMotionSourceChanged: {
+        if (root.motionSource !== "")
+            root.motionAlive = true;
+    }
+    Component.onCompleted: root.motionAlive = root.motionSource !== ""
     property int glowRadius: root.ui.px(28)       // cuánto se difumina, en px
     property real glowOpacity: 1
 
@@ -159,6 +179,26 @@ Item {
                     duration: 220
                     easing.type: Easing.OutCubic
                 }
+            }
+        }
+
+        // Encima de la imagen y dentro del recorte redondeado. Se queda
+        // cargado mientras el video se desvanece (`motionAlive`): si se
+        // quitara con el `motionSource` vacío, se iría de golpe.
+        Loader {
+            id: motion
+
+            anchors.fill: parent
+            active: root.motionAlive
+            source: Qt.resolvedUrl("../atoms/MotionVideo.qml")
+
+            onLoaded: {
+                motion.item.source = Qt.binding(() => root.motionSource);
+                motion.item.playing = Qt.binding(() => root.motionPlaying);
+                motion.item.cleared.connect(() => {
+                    if (root.motionSource === "")
+                        root.motionAlive = false;
+                });
             }
         }
     }

@@ -47,6 +47,26 @@ Singleton {
     // El programa que suena ("Google Chrome").
     readonly property string source: MediaRepository.source
 
+    // El servicio de música, si es uno que conocemos: "spotify",
+    // "apple-music" o "". Por la dirección de la pista (Spotify manda
+    // open.spotify.com; la web de Apple Music, music.apple.com) o por el
+    // programa (la app de Spotify, Cider para Apple Music).
+    readonly property string service: root.serviceOf(MediaRepository.url,
+        MediaRepository.desktopEntry + " " + MediaRepository.source)
+
+    function serviceOf(url, app): string {
+        const address = String(url || "").toLowerCase();
+        const program = String(app || "").toLowerCase();
+
+        if (address.includes("open.spotify.com") || address.startsWith("spotify:")
+                || program.includes("spotify"))
+            return "spotify";
+        if (address.includes("music.apple.com") || program.includes("cider")
+                || program.includes("apple music") || program.includes("apple-music"))
+            return "apple-music";
+        return "";
+    }
+
     readonly property bool hasTimeline: MediaRepository.hasLength
 
     readonly property real progress: root.hasTimeline

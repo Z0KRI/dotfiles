@@ -17,7 +17,6 @@ import qs.core.theme
 import qs.core.components.templates
 import qs.domain.clipboard
 import qs.domain.desktop
-import qs.domain.notifications
 
 Scope {
     id: root
@@ -51,9 +50,11 @@ Scope {
 
         readonly property real frame: BarVisibility.focusedFramed ? drawer.ui.frame.thickness : 0
 
+        // Siempre en la esquina, pegado al marco. (Antes se corría a la
+        // izquierda cuando el borde derecho engordaba con las notificaciones;
+        // ahora ellas flotan y le dejan sitio a él: ver BarFrame.)
         bottomInset: drawer.frame
         rightInset: drawer.frame
-                    + (NotificationCenter.openOnFocused ? drawer.ui.frame.notificationsWidth : 0)
 
         onDismissed: ClipboardControl.close()
 
@@ -62,14 +63,7 @@ Scope {
 
         // El monitor enfocado, para la foto del vidrio (la ventana no tiene
         // `screen` puesto: la abre el compositor donde está el foco).
-        captureScreen: {
-            const screens = Quickshell.screens;
-            for (let i = 0; i < screens.length; ++i) {
-                if (screens[i].name === BarVisibility.focusedScreenName)
-                    return screens[i];
-            }
-            return screens.length > 0 ? screens[0] : null;
-        }
+        captureScreen: BarVisibility.focusedScreen
 
         Loader {
             anchors.fill: parent

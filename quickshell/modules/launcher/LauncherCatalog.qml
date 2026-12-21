@@ -49,14 +49,17 @@ Singleton {
         folder: Theme.systemIcons.launcher.files,
         url: Theme.systemIcons.launcher.link,
         web: Theme.systemIcons.launcher.web,
-        command: Theme.systemIcons.launcher.command
+        command: Theme.systemIcons.launcher.command,
+        clip: Theme.systemIcons.launcher.clipboard
     })
 
     readonly property var hints: ({
         open: "Abrir",
         "switch": "Ir a la ventana",
         search: "Buscar",
-        run: "Ejecutar"
+        run: "Ejecutar",
+        paste: "Pegar",
+        copy: "Copiar"
     })
 
     // Resultado del dominio → fila lista para dibujar.

@@ -268,9 +268,10 @@ Singleton {
         readonly property int shortcutsWidth: 760
         readonly property int shortcutsMaxList: 440
 
-        // El portapapeles, en la esquina.
-        readonly property int clipboardWidth: 360
-        readonly property int clipboardHeight: 352
+        // El portapapeles, en la esquina. Alto para unas siete filas de 50,
+        // como el de macOS.
+        readonly property int clipboardWidth: 380
+        readonly property int clipboardHeight: 420
 
         // Mission Control y los fondos: el mismo cajón de tarjetas verticales.
         // Crece desde un tope de 300 de ancho; su ancho final depende de
@@ -617,6 +618,17 @@ Singleton {
         // Ajustes › General: Almacenamiento, Fecha y hora, Idioma y región.
         readonly property string internalDrive: "\ueed8"      // SF: internaldrive
         readonly property string externalDrive: "\uedb3"      // SF: externaldrive
+
+        // Las unidades en las notificaciones: Nautilus (y otras) mandan el
+        // ícono del disco por su nombre de freedesktop ("drive-harddisk-usb"),
+        // que la shell no tiene. NotificationTypes lo cambia por uno de estos.
+        readonly property var drives: ({
+            external: "\uedbe",  // SF: externaldrive.fill (USB, disco externo)
+            internal: "\ueed9",  // SF: internaldrive.fill (disco interno)
+            card: "\uf162",      // SF: sdcard.fill (tarjeta de memoria)
+            optical: "\uf015",   // SF: opticaldiscdrive.fill (CD, DVD)
+            eject: "\ued8d"      // SF: eject.fill
+        })
         readonly property string location: "\uef64"           // SF: location
         readonly property string arrowUp: "\ueb2f"            // SF: arrow.up
         readonly property var storage: ({
@@ -673,6 +685,23 @@ Singleton {
             enter: "\ue953"   // SF: return.left
         })
 
+        // El panel del portapapeles: el botón de copiar de cada fila y el
+        // menú del clic derecho (los nombres son los `icon` de
+        // SearchClipboard.actionsFor).
+        readonly property var clipboard: ({
+            panel: "\ue94c",  // SF: clipboard
+            copy: "\ued69",  // SF: doc.on.doc
+            copied: "\ue917",  // SF: checkmark
+            paste: "\ueb25",  // SF: arrow.turn.down.left
+            browser: "\ueb66",  // SF: arrow.up.right.square
+            open: "\ueb50",  // SF: arrow.up.forward.app
+            reveal: "\ue94b",  // SF: folder
+            share: "\uf029",  // SF: paperplane
+            remove: "\ue926",  // SF: trash
+            settings: "\ue911",  // SF: gearshape
+            pause: "\uf02e"   // SF: pause.circle
+        })
+
         readonly property string send: "\ue93b"          // SF: paperplane.fill
         readonly property string sending: "\ue919"          // SF: progress.indicator
 
@@ -702,6 +731,11 @@ Singleton {
             previous: "\ue958",  // SF: backward.fill
             next: "\ue959"   // SF: forward.fill
         })
+
+        // La letra en la isla: el botón de Apple Music (bocadillo con
+        // comillas), relleno cuando la letra está a la vista.
+        readonly property string lyrics: "\uf0f3"      // SF: quote.bubble
+        readonly property string lyricsOn: "\uf0f4"    // SF: quote.bubble.fill
 
         readonly property var cover: ({
             music: "\ue910",  // SF: music.note
@@ -883,5 +917,16 @@ Singleton {
         readonly property int exitDuration: 260
 
         readonly property int contentDuration: 180
+
+        // ── La letra en la isla desplegada (LyricsView) ──────────
+        // Para afinarla a mano. La letra espera a que la isla termine de
+        // crecer (openDuration, arriba) y luego `lyricsGap` más; después
+        // cada verso aparece en `lyricsEnter`, los de abajo `lyricsStagger`
+        // más tarde cada uno (el escalonado), subiendo `lyricsRise` px.
+        readonly property int lyricsGap: 10         // ms tras crecer la isla
+        readonly property int lyricsEnter: 300      // ms que tarda cada verso
+        readonly property int lyricsStagger: 55     // ms de más por verso hacia abajo
+        readonly property int lyricsRise: 10        // px que sube al aparecer
+        readonly property int lyricsBlurDelay: 450  // ms tras entrar, para difuminar
     }
 }

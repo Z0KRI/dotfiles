@@ -22,6 +22,7 @@
 //   qs ipc call media    playPause|next|previous
 //   qs ipc call shortcuts open|close|toggle
 //   qs ipc call taildrop send "<rutas, una por línea>"|cancel|toggle
+//   qs ipc call lock     lock|status
 
 import QtQuick
 import Quickshell
@@ -36,6 +37,7 @@ import qs.modules.capture
 import qs.modules.keys
 import qs.modules.shortcuts
 import qs.modules.polkit
+import qs.modules.lock
 
 ShellRoot {
     // El fondo primero: es lo de más abajo.
@@ -51,4 +53,6 @@ ShellRoot {
     MediaKeys {}
     // La ventana de la contraseña: la shell es tu agente de polkit.
     Polkit {}
+    // La pantalla de bloqueo: la shell es el bloqueador (en lugar de hyprlock).
+    Lock {}
 }

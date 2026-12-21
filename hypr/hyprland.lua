@@ -45,8 +45,12 @@
 -- BlueFerry no va aquí: su servicio de usuario cuelga de default.target y
 -- arranca solo al iniciar sesión.
 hl.on("hyprland.start", function ()
-    -- Historial del portapapeles (texto e imágenes).
-    hl.exec_cmd("wl-paste --watch cliphist store")
+    -- Historial del portapapeles (texto e imágenes). watch.sh arranca
+    -- `wl-paste --watch sh store.sh`: guarda con cliphist y además apunta la
+    -- hora y la app de cada copia, para que el panel diga "Copiado 10:07" y
+    -- ponga la insignia de la app. install.sh y update.sh lo corren también,
+    -- así un vigilante nuevo entra sin cerrar sesión.
+    hl.exec_cmd('sh "$HOME/.config/quickshell/data/clipboard/watch.sh"')
 
     -- El agente de polkit (la ventana que pide tu contraseña) ya no es
     -- mate-polkit: es tu shell (quickshell/modules/polkit). Si qs no está

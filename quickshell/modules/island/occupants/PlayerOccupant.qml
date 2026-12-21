@@ -46,6 +46,9 @@ IslandOccupant {
     expandedWidth: root.ui.island.openWidth
     expandedHeight: root.ui.island.openHeight
 
+    // ¿Se ve la letra en vez del artista, los controles y la línea de tiempo?
+    readonly property bool lyricsMode: Lyrics.showing
+
     // ── de acompañante: solo la carátula ──────────────────────────
     //
     // El único que no se conforma con un símbolo. En la pastilla de la
@@ -89,63 +92,27 @@ IslandOccupant {
                 glyphSize: root.ui.px(11)
             }
 
-            // Cuatro barras que suben y bajan desfasadas. Cada una va dentro de
-            // su propio Item: dentro de un Row no se pueden usar anclas contra
-            // el positionador, pero sí contra un padre propio.
-            Row {
+            // Las barras, como en el iPhone: del color de la carátula y, si
+            // hay cava, con el audio de verdad (ver domain/media/Visualizer).
+            // Solo se escucha mientras esta vista existe: plegada y a la
+            // vista.
+            AudioBars {
                 anchors.right: parent.right
                 anchors.rightMargin: root.ui.px(10)
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: root.ui.px(3)
 
-                Repeater {
-                    model: 4
+                Component.onCompleted: Visualizer.watch()
+                Component.onDestruction: Visualizer.unwatch()
 
-                    Item {
-                        id: slot
+                count: Visualizer.count
+                levels: Visualizer.live ? Visualizer.levels : []
+                playing: Player.isPlaying
+                color: Visualizer.tint
 
-                        required property int index
-
-                        width: root.ui.px(3)
-                        height: root.ui.px(16)
-
-                        Rectangle {
-                            id: bar
-
-                            // Sin valor inicial: la animación es su única fuente (empieza en 0).
-                            property real level
-
-                            anchors.centerIn: parent
-                            width: parent.width
-                            radius: width / 2
-                            color: Theme.island.fg
-
-                            // Quieto, cuatro puntos. Sonando, un visualizador.
-                            height: root.ui.px(Player.isPlaying ? 4 + bar.level * 10 : 4)
-
-                            SequentialAnimation on level {
-                                running: Player.isPlaying
-                                loops: Animation.Infinite
-
-                                PauseAnimation {
-                                    duration: slot.index * 110
-                                }
-
-                                NumberAnimation {
-                                    to: 1
-                                    duration: 330
-                                    easing.type: Easing.InOutSine
-                                }
-
-                                NumberAnimation {
-                                    to: 0
-                                    duration: 330
-                                    easing.type: Easing.InOutSine
-                                }
-                            }
-                        }
-                    }
-                }
+                spacing: root.ui.px(2.5)
+                barWidth: root.ui.px(3)
+                minHeight: root.ui.px(3)
+                maxHeight: root.ui.px(16)
             }
         }
     }
@@ -158,6 +125,8 @@ IslandOccupant {
     // que se arrastra para adelantar o regresar.
     expandedView: Component {
         Item {
+            id: open
+
             anchors.fill: parent
             // La carátula cerca del borde, como en macOS, pero con aire para
             // que su halo asome también por la izquierda. El cuerpo de la isla
@@ -169,8 +138,42 @@ IslandOccupant {
 
             // `position` no se actualiza sola. Mientras esta vista exista,
             // alguien tiene que pedirle al reproductor que lo diga.
-            Component.onCompleted: Player.watchPosition()
-            Component.onDestruction: Player.unwatchPosition()
+            Component.onCompleted: {
+                Player.watchPosition();
+                open.syncLyrics();
+            }
+            Component.onDestruction: {
+                Player.unwatchPosition();
+                if (open.watchingLyrics)
+                    Lyrics.unwatch();
+            }
+
+            // La isla ya terminó de crecer (y un respiro, lyricsGap): la
+            // letra puede entrar (ver LyricsView, `ready`). Antes, el ancho
+            // cambia en cada cuadro. Los dos tiempos viven en Theme.island.
+            property bool opened: false
+
+            Timer {
+                running: true
+                interval: Theme.island.openDuration + Theme.island.lyricsGap
+                onTriggered: open.opened = true
+            }
+
+            // La letra necesita el segundo exacto, pero solo mientras se ve.
+            property bool watchingLyrics: false
+            readonly property bool wantsLyrics: root.lyricsMode
+
+            onWantsLyricsChanged: open.syncLyrics()
+
+            function syncLyrics(): void {
+                if (open.wantsLyrics === open.watchingLyrics)
+                    return;
+                open.watchingLyrics = open.wantsLyrics;
+                if (open.watchingLyrics)
+                    Lyrics.watch();
+                else
+                    Lyrics.unwatch();
+            }
 
             // Con su halo: la carátula difuminada asoma por los bordes.
             CoverArt {
@@ -188,6 +191,12 @@ IslandOccupant {
                 glyph: Theme.systemIcons.cover[Player.kind]
                 glyphSize: root.ui.px(48)
                 glow: true
+
+                // La carátula en movimiento de Apple Music, si el disco la
+                // tiene (solo Spotify y Apple Music; ver domain/media/MotionArt).
+                // Vive en esta vista, la desplegada: plegada no se carga.
+                motionSource: MotionArt.source
+                motionPlaying: MotionArt.playing
             }
 
             // Todo lo de la derecha vive dentro de la altura de la carátula.
@@ -240,12 +249,38 @@ IslandOccupant {
                 }
             }
 
+            // Letra ↔ controles, en la esquina, junto al programa que suena:
+            // donde Apple pone sus botones de vista, siempre en el mismo
+            // lugar en los dos modos. Solo si la canción tiene letra
+            // sincronizada. Encendido lleva su pastilla, como un botón de
+            // la barra de herramientas de macOS.
+            IslandButton {
+                id: lyricsButton
+
+                anchors.right: source.visible ? source.left : side.right
+                anchors.rightMargin: source.visible ? root.ui.px(10) : 0
+                anchors.verticalCenter: source.visible ? source.verticalCenter : undefined
+                anchors.top: source.visible ? undefined : side.top
+
+                width: root.ui.px(28)
+                height: root.ui.px(22)
+                visible: Lyrics.available
+                flat: !root.lyricsMode
+                tint: root.lyricsMode ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
+                icon: root.lyricsMode ? Theme.systemIcons.lyricsOn : Theme.systemIcons.lyrics
+                iconFamily: Theme.font.icon
+                iconSize: root.ui.px(13)
+                textColor: root.lyricsMode ? Theme.island.fg : Theme.island.muted
+                onTapped: Lyrics.toggle()
+            }
+
             Column {
                 id: header
 
                 anchors.left: side.left
-                anchors.right: source.visible ? source.left : side.right
-                anchors.rightMargin: source.visible ? root.ui.px(14) : 0
+                anchors.right: lyricsButton.visible ? lyricsButton.left
+                             : source.visible ? source.left : side.right
+                anchors.rightMargin: (lyricsButton.visible || source.visible) ? root.ui.px(14) : 0
                 anchors.top: side.top
 
                 spacing: root.ui.px(3)
@@ -261,7 +296,9 @@ IslandOccupant {
 
                 Label {
                     width: parent.width
-                    visible: Player.subtitle.length > 0
+                    // Con la letra, el artista deja su lugar (como en tu
+                    // boceto): arriba queda solo la canción.
+                    visible: Player.subtitle.length > 0 && !root.lyricsMode
                     text: Player.subtitle
                     color: Theme.island.muted
                     font.pixelSize: root.ui.island.openSubtitle
@@ -273,6 +310,18 @@ IslandOccupant {
             // fondo; el del centro en su círculo, como en macOS.
             Row {
                 id: controls
+
+                // Con la letra se van, con un fundido.
+                opacity: root.lyricsMode ? 0 : 1
+                visible: opacity > 0
+                enabled: !root.lyricsMode
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 260
+                        easing.type: Easing.OutCubic
+                    }
+                }
 
                 anchors.horizontalCenter: side.horizontalCenter
                 anchors.bottom: timeline.visible ? timeline.top : side.bottom
@@ -326,7 +375,16 @@ IslandOccupant {
                 anchors.bottom: side.bottom
 
                 height: root.ui.px(14)
-                visible: Player.hasTimeline
+                opacity: root.lyricsMode ? 0 : 1
+                visible: Player.hasTimeline && opacity > 0
+                enabled: !root.lyricsMode
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 260
+                        easing.type: Easing.OutCubic
+                    }
+                }
 
                 Label {
                     id: elapsed
@@ -366,6 +424,36 @@ IslandOccupant {
                     seekable: Player.canSeek
                     onSeeked: value => Player.seekTo(value)
                 }
+            }
+
+            // La letra: en el lugar del artista, los controles y la línea de
+            // tiempo, con el estilo de Apple Music (ver LyricsView).
+            LyricsView {
+                anchors.left: side.left
+                anchors.right: side.right
+                anchors.top: header.bottom
+                anchors.topMargin: root.ui.px(6)
+                anchors.bottom: side.bottom
+
+                opacity: root.lyricsMode ? 1 : 0
+                visible: opacity > 0
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 320
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                // Entra cuando la isla ya se abrió y la letra está elegida.
+                ready: open.opened && root.lyricsMode
+
+                lines: Lyrics.lines
+                current: Lyrics.current
+                progress: Lyrics.progress
+                fontSize: root.ui.text(16)
+
+                onLineTapped: index => Lyrics.seekTo(index)
             }
         }
     }

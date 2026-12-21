@@ -1,0 +1,15 @@
+# PAM de la pantalla de bloqueo de la shell (modules/lock).
+#
+# Lo lee LockRepository (configDirectory: "pam", config: "lockscreen"), no
+# /etc/pam.d: así no hay que instalar nada como root.
+#
+# Solo tu contraseña de Linux, con pam_unix: el mismo módulo que revisa tu
+# contraseña al entrar. La shell nunca la compara: se la pasa a PAM y PAM
+# dice sí o no. Al fallar, pam_unix espera unos 2 s antes de responder (para
+# que no se pueda probar contraseñas a lo loco); por eso la ruedita tarda.
+#
+# Aquí NO sirve "auth include login": con una carpeta propia, PAM buscaría
+# "login" en esta misma carpeta, no en /etc/pam.d.
+#
+# Más adelante, huella: una línea de pam_fprintd antes de esta.
+auth required pam_unix.so

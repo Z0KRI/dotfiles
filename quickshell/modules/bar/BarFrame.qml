@@ -17,6 +17,7 @@ import qs.core.components.atoms
 import qs.core.components.molecules
 import qs.core.components.templates
 import qs.domain.launcher
+import qs.domain.clipboard
 import qs.domain.desktop
 import qs.domain.island
 import qs.domain.notifications
@@ -332,6 +333,13 @@ FrameWindow {
     // Las notificaciones también existen solo mientras se ven. Lo que miden
     // le dice al marco qué parte recibe el ratón.
     notificationsHeight: notificationLoader.item ? notificationLoader.item.usedHeight : 0
+
+    // El portapapeles sale de la esquina de abajo a la derecha, justo debajo
+    // de las notificaciones. Si está abierto en este monitor, ellas no bajan
+    // hasta él: se acortan y se desplazan.
+    notificationsBottomInset: ClipboardControl.shown && BarVisibility.focusedScreenName === root.screen.name
+                              ? root.ui.frame.clipboardHeight + root.ui.px(12)
+                              : 0
 
     notificationPanel: Loader {
         id: notificationLoader

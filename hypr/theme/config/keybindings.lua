@@ -51,6 +51,12 @@ hl.bind(mainMod .. " + K", hl.dsp.exec_cmd(p.shortcuts))
 -- Log out
 hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.exit())
 
+-- Bloquear la pantalla: CTRL + SUPER + Q como Ctrl + Cmd + Q en macOS, y
+-- SUPER + L como Win + L. Sin `locked`: con la pantalla bloqueada no hace
+-- falta.
+hl.bind(mainMod .. " + CTRL + Q", hl.dsp.exec_cmd(p.lock))
+hl.bind(mainMod .. " + L",        hl.dsp.exec_cmd(p.lock))
+
 -- Cierra la ventana activa y, si el workspace queda vacío, vuelve al 1.
 -- (antes: scripts/close_window.sh)
 local function closeWindow()

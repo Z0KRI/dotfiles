@@ -2,6 +2,9 @@
 // abajo, al centro, con un escritorio por tarjeta. La pantalla de atrás se
 // oscurece un poco mientras está abierto.
 //
+// Lleva el liquid glass de Spotlight: negro pegado al marco abajo y vidrio
+// hacia arriba (ver DrawerWindow), oscurecido igual que lo de atrás.
+//
 // Por IPC (F3 en el teclado Apple, CTRL + ↑ en cualquiera):
 //   qs ipc call mission toggle|open|close
 
@@ -50,6 +53,13 @@ Scope {
         bottomInset: BarVisibility.focusedFramed ? drawer.ui.frame.thickness : 0
 
         onDismissed: MissionControl.close()
+
+        glass: true
+        liveGlass: Glass.live && !Theme.glass.glassPreferPhoto
+
+        // El monitor enfocado, para la foto del vidrio (la ventana no tiene
+        // `screen` puesto: la abre el compositor donde está el foco).
+        captureScreen: BarVisibility.focusedScreen
 
         Loader {
             anchors.fill: parent

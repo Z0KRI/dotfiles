@@ -38,5 +38,7 @@ M.launchpad  = "qs ipc call launcher mode apps"
 M.brightness = "qs ipc call brightness"
 -- Funciones: playPause, next, previous. Lo que suena, el mismo de la isla.
 M.media      = "qs ipc call media"
+-- Bloquear la pantalla (la de la shell, no hyprlock).
+M.lock       = "qs ipc call lock lock"
 
 return M

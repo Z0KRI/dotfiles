@@ -76,6 +76,11 @@ PanelWindow {
     // y los clics pasan a la ventana de abajo.
     property real notificationsHeight: 0
 
+    // Lo que hay que dejar libre abajo (el portapapeles, que sale de la
+    // esquina de abajo a la derecha): las notificaciones no bajan de ahí y
+    // se desplazan.
+    property real notificationsBottomInset: 0
+
     // La foto de lo de atrás, ya desenfocada, para el vidrio de lo que flota
     // (FloatingSurface). Nula mientras no hay foto, o con hyprglass.
     readonly property var glassBackdrop: !root.liveGlass && backdropShot.hasContent ? backdropTexture : null
@@ -198,6 +203,12 @@ PanelWindow {
 
     onLeftPanelOpenChanged: {
         if (root.leftPanelOpen && !root.liveGlass && root.leftProgress < 0.05)
+            backdropShot.captureFrame();
+    }
+
+    // El del lado (el menú de Arch) también lleva vidrio.
+    onSidePanelOpenChanged: {
+        if (root.sidePanelOpen && !root.liveGlass && root.sideProgress < 0.05)
             backdropShot.captureFrame();
     }
 
@@ -442,6 +453,70 @@ PanelWindow {
     readonly property real glassEdge: root.liveGlass ? Theme.glass.glassLiveEdgeAlpha
                                                      : Theme.glass.glassEdgeAlpha
 
+    // Una pieza blanca de la máscara del vidrio (el rectángulo rx, ry, rw,
+    // rh) con el hueco del cajón del lado: hasta cuatro rectángulos, arriba,
+    // abajo, a la izquierda y a la derecha del hueco. Sin cajón (ancho 0),
+    // las cuatro cubren el rectángulo entero.
+    //
+    // ¿Por qué no un recorte con MultiEffect (maskInverted)? Porque la
+    // máscara no se ve (visible: false) y un efecto DENTRO de algo que no se
+    // ve no se dibuja: se perdía el marco entero.
+    component SolidCut: Item {
+        id: cut
+
+        property real rx: 0
+        property real ry: 0
+        property real rw: 0
+        property real rh: 0
+
+        // El hueco: el cuerpo del cajón del lado.
+        readonly property real hx: root.thickness
+        readonly property real hy: root.sideTop
+        readonly property real hw: Math.max(0, root.sideEdge - root.thickness)
+        readonly property real hh: root.sidePanelPresent ? root.sideHeight : 0
+
+        readonly property real bottomEdge: cut.ry + cut.rh
+        readonly property real bandTop: Math.min(Math.max(cut.hy, cut.ry), cut.bottomEdge)
+        readonly property real bandBottom: Math.min(Math.max(cut.hy + cut.hh, cut.ry), cut.bottomEdge)
+        readonly property real holeLeft: Math.min(Math.max(cut.hx, cut.rx), cut.rx + cut.rw)
+        readonly property real holeRight: Math.min(Math.max(cut.hx + cut.hw, cut.rx), cut.rx + cut.rw)
+
+        // Arriba del hueco.
+        Rectangle {
+            x: cut.rx
+            y: cut.ry
+            width: cut.rw
+            height: cut.bandTop - cut.ry
+            color: "white"
+        }
+
+        // Abajo del hueco.
+        Rectangle {
+            x: cut.rx
+            y: cut.bandBottom
+            width: cut.rw
+            height: cut.bottomEdge - cut.bandBottom
+            color: "white"
+        }
+
+        // A los lados, a la altura del hueco.
+        Rectangle {
+            x: cut.rx
+            y: cut.bandTop
+            width: cut.holeLeft - cut.rx
+            height: cut.bandBottom - cut.bandTop
+            color: "white"
+        }
+
+        Rectangle {
+            x: cut.holeRight
+            y: cut.bandTop
+            width: cut.rx + cut.rw - cut.holeRight
+            height: cut.bandBottom - cut.bandTop
+            color: "white"
+        }
+    }
+
     // El degradado del cuerpo de un cajón en la máscara del vidrio.
     component GlassBody: Rectangle {
         id: body
@@ -450,8 +525,13 @@ PanelWindow {
         // Cuánto negro queda en la orilla (ver glassEdge).
         property real edge: Theme.glass.glassEdgeAlpha
 
+        // De arriba hacia abajo (los cajones de las pestañas) o, con
+        // `horizontal`, del borde izquierdo hacia la derecha (el del lado).
+        property bool horizontal: false
+
         // En línea recta, como la referencia (ver Theme.glass).
         gradient: Gradient {
+            orientation: body.horizontal ? Gradient.Horizontal : Gradient.Vertical
             GradientStop { position: 0.0; color: "white" }
             GradientStop { position: body.solid; color: "white" }
             GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, body.edge) }
@@ -602,22 +682,22 @@ PanelWindow {
                 color: "white"
             }
 
-            // Lo de en medio, entre los dos cajones, hasta abajo.
-            Rectangle {
-                x: root.leftEdge
-                y: root.tabDepth
-                width: Math.max(0, root.rightEdge - root.leftEdge)
-                height: Math.max(0, parent.height - root.tabDepth)
-                color: "white"
+            // Lo de en medio, entre los dos cajones, hasta abajo. El cajón
+            // del lado (el menú de Arch) cae aquí y en la pieza de abajo: las
+            // dos le dejan su hueco (SolidCut), donde va su degradado.
+            SolidCut {
+                rx: root.leftEdge
+                ry: root.tabDepth
+                rw: Math.max(0, root.rightEdge - root.leftEdge)
+                rh: Math.max(0, parent.height - root.tabDepth)
             }
 
             // Debajo de cada cajón (el borde de abajo).
-            Rectangle {
-                x: root.thickness
-                y: root.leftDepth
-                width: Math.max(0, root.leftEdge - root.thickness)
-                height: Math.max(0, parent.height - root.leftDepth)
-                color: "white"
+            SolidCut {
+                rx: root.thickness
+                ry: root.leftDepth
+                rw: Math.max(0, root.leftEdge - root.thickness)
+                rh: Math.max(0, parent.height - root.leftDepth)
             }
 
             Rectangle {
@@ -644,6 +724,20 @@ PanelWindow {
                 y: root.tabDepth
                 width: Math.max(0, parent.width - root.thickness - root.rightEdge)
                 height: Math.max(0, root.rightDepth - root.tabDepth)
+            }
+
+            // El del lado: opaco pegado al borde izquierdo y vidrio hacia
+            // su orilla derecha.
+            GlassBody {
+                edge: root.glassEdge
+                horizontal: true
+                // Sin `visible: sidePanelPresent`: dentro de la máscara (que
+                // no se ve) cambiar `visible` no la vuelve a dibujar y el
+                // cajón se quedaba sin negro. Cerrado mide 0 de ancho.
+                x: root.thickness
+                y: root.sideTop
+                width: Math.max(0, root.sideEdge - root.thickness)
+                height: root.sideHeight
             }
         }
 
@@ -684,6 +778,25 @@ PanelWindow {
             cornerRadius: root.lerp(root.ui.frame.corner, root.ui.frame.drawerCorner, root.rightProgress)
         }
 
+        // El del lado (el menú de Arch): sale del borde izquierdo, libre
+        // arriba, abajo y a la derecha.
+        LiquidGlass {
+            id: sideGlass
+
+            x: root.thickness
+            y: root.sideTop
+            width: Math.max(0, root.sideEdge - root.thickness)
+            height: root.sideHeight
+
+            visible: !root.liveGlass && root.sidePanelPresent && backdropShot.hasContent && width > 1
+
+            fromSide: true
+            backdrop: backdropTexture
+            screenOrigin: Qt.point(x, y)
+            screenSize: Qt.size(root.width, root.height)
+            cornerRadius: root.ui.frame.menuCorner
+        }
+
         // ── Las notificaciones ──
         //
         // Flotan: no hay negro del marco detrás, cada tarjeta trae su fondo.
@@ -700,8 +813,18 @@ PanelWindow {
             x: root.width - root.thickness - root.notificationsWidth - notificationArea.overshootRoom
             y: root.tabDepth
             width: root.notificationsWidth + notificationArea.overshootRoom
-            height: Math.max(0, root.height - root.tabDepth - root.thickness)
+            height: Math.max(0, root.height - root.tabDepth - root.thickness - notificationArea.bottomRoom)
             clip: true
+
+            // Hacerse a un lado con la misma curva que el portapapeles sube.
+            property real bottomRoom: root.notificationsBottomInset
+
+            Behavior on bottomRoom {
+                NumberAnimation {
+                    duration: Theme.frame.openDuration
+                    easing.type: Easing.OutCubic
+                }
+            }
 
             visible: root.notificationsPresent
 
