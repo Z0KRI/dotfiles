@@ -67,12 +67,14 @@ Item {
             stage.stop();
     }
 
-    // Un momento para que se vaya lo de antes y la lista se acomode al
-    // ancho final; luego, de golpe al verso que suena, y a entrar.
+    // En el siguiente cuadro (lo justo para que la lista se acomode al
+    // ancho final): de golpe al verso que suena, y a entrar. La espera de
+    // verdad la pone quien la usa con `ready` (la isla, al terminar de
+    // crecer).
     Timer {
         id: stage
 
-        interval: 80
+        interval: 0
         onTriggered: {
             list.forceLayout();
             list.positionViewAtIndex(Math.max(0, root.current), ListView.Beginning);
@@ -84,7 +86,7 @@ Item {
     Timer {
         id: blurLater
 
-        interval: 700
+        interval: Theme.island.lyricsBlurDelay
         onTriggered: root.blurred = true
     }
 
@@ -170,13 +172,13 @@ Item {
 
                 Behavior on enter {
                     NumberAnimation {
-                        duration: 420 + Math.min(verse.order, 5) * 90
+                        duration: Theme.island.lyricsEnter + Math.min(verse.order, 5) * Theme.island.lyricsStagger
                         easing.type: Easing.OutCubic
                     }
                 }
 
                 transform: Translate {
-                    y: (1 - verse.enter) * root.ui.px(14 + Math.min(verse.order, 5) * 4)
+                    y: (1 - verse.enter) * root.ui.px(Theme.island.lyricsRise + Math.min(verse.order, 5) * 3)
                 }
 
                 Text {

@@ -917,5 +917,16 @@ Singleton {
         readonly property int exitDuration: 260
 
         readonly property int contentDuration: 180
+
+        // ── La letra en la isla desplegada (LyricsView) ──────────
+        // Para afinarla a mano. La letra espera a que la isla termine de
+        // crecer (openDuration, arriba) y luego `lyricsGap` más; después
+        // cada verso aparece en `lyricsEnter`, los de abajo `lyricsStagger`
+        // más tarde cada uno (el escalonado), subiendo `lyricsRise` px.
+        readonly property int lyricsGap: 10         // ms tras crecer la isla
+        readonly property int lyricsEnter: 300      // ms que tarda cada verso
+        readonly property int lyricsStagger: 55     // ms de más por verso hacia abajo
+        readonly property int lyricsRise: 10        // px que sube al aparecer
+        readonly property int lyricsBlurDelay: 450  // ms tras entrar, para difuminar
     }
 }

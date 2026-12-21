@@ -148,13 +148,14 @@ IslandOccupant {
                     Lyrics.unwatch();
             }
 
-            // La isla ya terminó de estirarse: la letra puede entrar (ver
-            // LyricsView, `ready`). Antes, el ancho cambia en cada cuadro.
+            // La isla ya terminó de crecer (y un respiro, lyricsGap): la
+            // letra puede entrar (ver LyricsView, `ready`). Antes, el ancho
+            // cambia en cada cuadro. Los dos tiempos viven en Theme.island.
             property bool opened: false
 
             Timer {
                 running: true
-                interval: Theme.island.openDuration
+                interval: Theme.island.openDuration + Theme.island.lyricsGap
                 onTriggered: open.opened = true
             }
 
