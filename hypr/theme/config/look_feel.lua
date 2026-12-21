@@ -140,5 +140,10 @@ hl.config({
     misc = {
         force_default_wallpaper = -1,    -- 0 o 1 para desactivar los wallpapers de la mascota
         disable_hyprland_logo   = false,
+        -- La pantalla de bloqueo es de la shell (quickshell/modules/lock). Si
+        -- la shell se cae o se reinicia con la pantalla bloqueada, Hyprland la
+        -- deja tapada de un color; con esto, la shell nueva puede retomar el
+        -- bloqueo (vuelve bloqueada sola) y entras con tu contraseña.
+        allow_session_lock_restore = true,
     },
 })

@@ -16,7 +16,9 @@ Singleton {
     function suspend(): void { SessionRepository.suspend(); }
     function reboot(): void { SessionRepository.reboot(); }
     function powerOff(): void { SessionRepository.powerOff(); }
-    function lock(): void { SessionRepository.lock(); }
+    // La pantalla de bloqueo es de la shell: se bloquea directo, sin pasar
+    // por loginctl (que necesitaría a alguien escuchando).
+    function lock(): void { LockScreen.lock(); }
     function logout(): void { SessionRepository.logout(); }
     function restartShell(section): void { SessionRepository.restartShell(section); }
 }

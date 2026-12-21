@@ -10,10 +10,6 @@ Singleton {
     // La foto de la cuenta: ~/.face, donde la dejan GDM y los demás gestores.
     readonly property string userPicture: "file://" + Quickshell.env("HOME") + "/.face"
 
-    function lock(): void {
-        Quickshell.execDetached(["loginctl", "lock-session"]);
-    }
-
     function suspend(): void {
         Quickshell.execDetached(["systemctl", "suspend"]);
     }

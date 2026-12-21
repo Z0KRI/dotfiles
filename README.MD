@@ -77,7 +77,8 @@ quickshell/                      capas, como en S.I.R.A:
 ├── core/                        componentes (atoms → templates), tema y utilidades
 ├── data/                        lo único que habla con el sistema (Pipewire, BlueZ, hyprctl…)
 ├── domain/                      las reglas (qué se muestra, cuándo, cómo se guarda)
-└── modules/                     las features: bar, island, launcher, clipboard, mission, wallpaper, settings, capture, keys, shortcuts
+├── modules/                     las features: bar, island, launcher, clipboard, mission, wallpaper, settings, capture, keys, shortcuts, polkit, lock
+└── lock-preview.qml             la pantalla de bloqueo en una ventana, sin bloquear (para diseñarla)
 
 blueferry/                       llamadas del iPhone: oFono + WirePlumber (opcional)
 applications/                    el .desktop de Ajustes
@@ -132,6 +133,7 @@ hyprctl monitors        # nombres para hl.monitor y ws.primario
 | `SUPER + SHIFT + S` | captura de zona |
 | `SUPER + flechas` / `+ SHIFT` | mover el foco / intercambiar ventanas |
 | `SUPER + SHIFT + Q` | salir de Hyprland |
+| `CTRL + SUPER + Q` / `SUPER + L` | bloquear la pantalla |
 | `F1` / `F2` (teclado Apple) | brillo, con su nivel en la isla |
 | `F3` (Mission Control) | Mission Control |
 | `F4` (Launchpad) | Spotlight en Aplicaciones; la lupa de los de 2021, la búsqueda general |
@@ -262,6 +264,7 @@ qs ipc call brightness up|down      # un paso de 16, como macOS
 qs ipc call media playPause|next|previous
 qs ipc call shortcuts open|close|toggle   # la chuleta de atajos
 qs ipc call taildrop send "<rutas, una por línea>"|cancel|toggle
+qs ipc call lock lock|status        # bloquear (no hay unlock: solo con contraseña)
 ```
 
 Las preferencias de la shell (`preferences.json`, `usage.json`) se guardan en
@@ -388,10 +391,33 @@ Windows, conéctalo con cable), y si lo emparejas en Windows y en Linux en la
 misma PC, solo funciona en el último donde lo emparejaste: cada sistema guarda
 su propia llave.
 
+## Pantalla de bloqueo
+
+La shell es el bloqueador de la sesión, en lugar de hyprlock
+(`quickshell/modules/lock`). Se bloquea con `CTRL + SUPER + Q`, `SUPER + L` o
+«Bloquear pantalla» en el menú de Arch.
+
+- **Cómo es segura**: usa el mismo protocolo de Wayland que hyprlock
+  (ext-session-lock). El bloqueo lo sostiene Hyprland, no la shell: mientras
+  dura, Hyprland no enseña nada más. La contraseña la revisa PAM
+  (`quickshell/data/session/pam/lockscreen`, solo `pam_unix`); la shell nunca
+  la compara.
+- **Si la shell se cae bloqueada**: Hyprland deja los monitores de un color
+  sólido (tu sesión no queda expuesta). Al volver a abrir la shell, se vuelve a
+  bloquear sola (una marca en `$XDG_RUNTIME_DIR/z0-shell-locked`) y entras con
+  tu contraseña. Para eso Hyprland necesita `misc.allow_session_lock_restore`
+  (ya está en `look_feel.lua`). Para abrirla desde otra terminal (`CTRL + ALT +
+  F3`, entras con tu usuario): `hyprctl --instance 0 dispatch 'hl.dsp.exec_cmd("qs")'`,
+  y vuelves con `CTRL + ALT + F1` (o la que use tu sesión).
+- **Probar el diseño sin bloquear nada**: `qs -p ~/.config/quickshell/lock-preview.qml`
+  la abre en una ventana normal, con PAM de verdad.
+
 ## Pendiente
 
-- **Bloquear pantalla** (menú de Arch) usa `loginctl lock-session`, que necesita
-  un bloqueador escuchando (hypridle + hyprlock). Aún no está configurado.
+- **Pantalla de bloqueo**: bloquear sola por inactividad y antes de suspender
+  (hypridle, con `lock_cmd = qs ipc call lock lock`); huella (`pam_fprintd`);
+  la música y las notificaciones en la pantalla; botones de apagar y
+  reiniciar; que `update.sh` no reinicie la shell con la pantalla bloqueada.
 - **Spotlight**: calculadora y secciones de Ajustes como resultados.
 - **Portapapeles**: arrastrar una entrada del panel a otra app (macOS deja).
   Los archivos copiados en Nautilus vuelven a pegarse como texto (su ruta),
