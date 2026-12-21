@@ -44,11 +44,7 @@ IslandOccupant {
     expandable: true
     expandOnHover: true
     expandedWidth: root.ui.island.openWidth
-    // Con letra para esta canción, un renglón más abajo: el botón para
-    // cambiar entre letra y controles, debajo de la línea de tiempo.
-    expandedHeight: root.ui.island.openHeight + (Lyrics.available ? root.lyricsRow : 0)
-
-    readonly property int lyricsRow: root.ui.px(28)
+    expandedHeight: root.ui.island.openHeight
 
     // ¿Se ve la letra en vez del artista, los controles y la línea de tiempo?
     readonly property bool lyricsMode: Lyrics.showing
@@ -172,12 +168,8 @@ IslandOccupant {
             CoverArt {
                 id: bigCover
 
-                // Arriba, donde siempre: el renglón del botón de la letra se
-                // suma abajo y la carátula no se mueve.
                 anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.topMargin: Math.round((root.ui.island.openHeight - root.ui.island.openTopRadius
-                                               - root.ui.island.openBottom - root.ui.island.artOpen) / 2)
+                anchors.verticalCenter: parent.verticalCenter
 
                 width: root.ui.island.artOpen
                 height: root.ui.island.artOpen
@@ -246,12 +238,38 @@ IslandOccupant {
                 }
             }
 
+            // Letra ↔ controles, en la esquina, junto al programa que suena:
+            // donde Apple pone sus botones de vista, siempre en el mismo
+            // lugar en los dos modos. Solo si la canción tiene letra
+            // sincronizada. Encendido lleva su pastilla, como un botón de
+            // la barra de herramientas de macOS.
+            IslandButton {
+                id: lyricsButton
+
+                anchors.right: source.visible ? source.left : side.right
+                anchors.rightMargin: source.visible ? root.ui.px(10) : 0
+                anchors.verticalCenter: source.visible ? source.verticalCenter : undefined
+                anchors.top: source.visible ? undefined : side.top
+
+                width: root.ui.px(28)
+                height: root.ui.px(22)
+                visible: Lyrics.available
+                flat: !root.lyricsMode
+                tint: root.lyricsMode ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
+                icon: root.lyricsMode ? Theme.systemIcons.lyricsOn : Theme.systemIcons.lyrics
+                iconFamily: Theme.font.icon
+                iconSize: root.ui.px(13)
+                textColor: root.lyricsMode ? Theme.island.fg : Theme.island.muted
+                onTapped: Lyrics.toggle()
+            }
+
             Column {
                 id: header
 
                 anchors.left: side.left
-                anchors.right: source.visible ? source.left : side.right
-                anchors.rightMargin: source.visible ? root.ui.px(14) : 0
+                anchors.right: lyricsButton.visible ? lyricsButton.left
+                             : source.visible ? source.left : side.right
+                anchors.rightMargin: (lyricsButton.visible || source.visible) ? root.ui.px(14) : 0
                 anchors.top: side.top
 
                 spacing: root.ui.px(3)
@@ -422,25 +440,6 @@ IslandOccupant {
                 fontSize: root.ui.text(16)
 
                 onLineTapped: index => Lyrics.seekTo(index)
-            }
-
-            // Letra ↔ controles, debajo de la línea de tiempo. Solo si esta
-            // canción tiene letra sincronizada.
-            IslandButton {
-                anchors.horizontalCenter: side.horizontalCenter
-                anchors.top: side.bottom
-                anchors.topMargin: Math.round((root.lyricsRow - height) / 2) + root.ui.px(2)
-
-                width: root.ui.px(34)
-                height: root.ui.px(24)
-                visible: Lyrics.available
-                flat: true
-                on: false
-                icon: root.lyricsMode ? Theme.systemIcons.lyricsOn : Theme.systemIcons.lyrics
-                iconFamily: Theme.font.icon
-                iconSize: root.ui.px(14)
-                textColor: root.lyricsMode ? Theme.island.fg : Theme.island.muted
-                onTapped: Lyrics.toggle()
             }
         }
     }
