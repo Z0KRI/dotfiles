@@ -177,6 +177,12 @@ Item {
                     }
                 }
 
+                // La entrada va en el verso entero y SIN Behavior de opacidad:
+                // si fuera dentro del texto, su Behavior (el del cambio de
+                // verso, 380 ms) la arrastraría y la aparición tardaría casi
+                // el doble de lo que dice Theme.island.lyricsEnter.
+                opacity: verse.enter
+
                 transform: Translate {
                     y: (1 - verse.enter) * root.ui.px(Theme.island.lyricsRise + Math.min(verse.order, 5) * 3)
                 }
@@ -206,7 +212,7 @@ Item {
                         }
                     }
 
-                    opacity: (verse.isCurrent ? 1 : verse.past ? 0.26 : 0.36) * verse.enter
+                    opacity: verse.isCurrent ? 1 : verse.past ? 0.26 : 0.36
 
                     Behavior on opacity {
                         NumberAnimation {
@@ -233,7 +239,7 @@ Item {
                             radius: width / 2
                             color: root.color
                             // Se van encendiendo con el silencio, como Apple.
-                            opacity: (verse.isCurrent ? (root.progress * 3 > index ? 1 : 0.35) : 0.3) * verse.enter
+                            opacity: verse.isCurrent ? (root.progress * 3 > index ? 1 : 0.35) : 0.3
 
                             Behavior on opacity {
                                 NumberAnimation {
