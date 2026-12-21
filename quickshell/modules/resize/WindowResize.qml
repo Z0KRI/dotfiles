@@ -186,13 +186,13 @@ Scope {
 
                     readonly property var box: overlay.geometryOf(modelData.split("|")[0])
                     readonly property string corner: modelData.split("|")[1]
-                    readonly property bool right: corner[1] === "r"
-                    readonly property bool bottom: corner[0] === "b"
+                    readonly property bool atRight: corner[1] === "r"
+                    readonly property bool atBottom: corner[0] === "b"
                     readonly property int outside: Theme.resize.grabOutside
                     readonly property int inside: Theme.resize.grabInside
 
-                    x: !box ? 0 : (right ? box.x + box.width - inside : box.x - outside)
-                    y: !box ? 0 : (bottom ? box.y + box.height - inside : box.y - outside)
+                    x: !box ? 0 : (atRight ? box.x + box.width - inside : box.x - outside)
+                    y: !box ? 0 : (atBottom ? box.y + box.height - inside : box.y - outside)
                     width: box ? inside + outside : 0
                     height: box ? inside + outside : 0
                 }
@@ -221,16 +221,16 @@ Scope {
                     readonly property string which: cornerItem.modelData.split("|")[1]
                     readonly property var box: overlay.geometryOf(cornerItem.address)
 
-                    right: cornerItem.which[1] === "r"
-                    bottom: cornerItem.which[0] === "b"
+                    atRight: cornerItem.which[1] === "r"
+                    atBottom: cornerItem.which[0] === "b"
                     visible: cornerItem.box !== null
-                    cornerX: cornerItem.box ? cornerItem.box.x + (cornerItem.right ? cornerItem.box.width : 0) : 0
-                    cornerY: cornerItem.box ? cornerItem.box.y + (cornerItem.bottom ? cornerItem.box.height : 0) : 0
+                    cornerX: cornerItem.box ? cornerItem.box.x + (cornerItem.atRight ? cornerItem.box.width : 0) : 0
+                    cornerY: cornerItem.box ? cornerItem.box.y + (cornerItem.atBottom ? cornerItem.box.height : 0) : 0
 
                     dragging: overlay.drag !== null
                               && overlay.drag.address === cornerItem.address
-                              && overlay.drag.right === cornerItem.right
-                              && overlay.drag.bottom === cornerItem.bottom
+                              && overlay.drag.right === cornerItem.atRight
+                              && overlay.drag.bottom === cornerItem.atBottom
 
                     onDragStarted: at => overlay.begin(cornerItem.address, cornerItem.which, at)
                     onDragMoved: at => overlay.move(at)

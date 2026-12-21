@@ -14,8 +14,9 @@ Item {
     id: root
 
     // Qué esquina.
-    property bool right: false
-    property bool bottom: false
+    // (No `right` / `bottom`: Item ya los tiene y no se pueden redeclarar.)
+    property bool atRight: false
+    property bool atBottom: false
 
     // La esquina de la caja de la ventana, en coordenadas del padre.
     property real cornerX: 0
@@ -31,8 +32,8 @@ Item {
     readonly property int outside: Theme.resize.grabOutside
     readonly property int inside: Theme.resize.grabInside
 
-    x: root.right ? root.cornerX - root.inside : root.cornerX - root.outside
-    y: root.bottom ? root.cornerY - root.inside : root.cornerY - root.outside
+    x: root.atRight ? root.cornerX - root.inside : root.cornerX - root.outside
+    y: root.atBottom ? root.cornerY - root.inside : root.cornerY - root.outside
     width: root.inside + root.outside
     height: root.inside + root.outside
 
@@ -49,17 +50,17 @@ Item {
     }
 
     CornerArc {
-        x: root.right ? root.inside : root.outside
-        y: root.bottom ? root.inside : root.outside
+        x: root.atRight ? root.inside : root.outside
+        y: root.atBottom ? root.inside : root.outside
 
-        right: root.right
-        bottom: root.bottom
-        radius: Theme.resize.windowRounding
+        atRight: root.atRight
+        atBottom: root.atBottom
+        cornerRadius: Theme.resize.windowRounding
         gap: Theme.resize.gap
         reach: Theme.resize.reach
         progress: 0.3 + 0.7 * root.shown
         stroke: root.dragging ? Theme.resize.strokeDragging : Theme.resize.stroke
-        color: Theme.resize.color
+        arcColor: Theme.resize.color
         opacity: root.shown
         visible: root.shown > 0.01
 
@@ -77,7 +78,7 @@ Item {
         preventStealing: true
 
         // ↖↘ o ↗↙, según la esquina.
-        cursorShape: root.right === root.bottom ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
+        cursorShape: root.atRight === root.atBottom ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
 
         onPressed: mouse => root.dragStarted(grab.mapToItem(null, mouse.x, mouse.y))
         onPositionChanged: mouse => {
