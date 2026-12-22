@@ -127,6 +127,16 @@ Singleton {
                           + ", follow = false, window = 'address:0x" + address + "' })");
     }
 
+    // La ventana activa, para poner algo encima de ella (el indicador de
+    // Bloq Mayús): { pid, x, y, width, height } en el escritorio, o null.
+    // Como todo lastIpcObject, está tan fresca como la última lectura.
+    function activeWindow() {
+        const ipc = Hyprland.activeToplevel?.lastIpcObject;
+        if (!ipc || !ipc.at || !ipc.size)
+            return null;
+        return { pid: ipc.pid, x: ipc.at[0], y: ipc.at[1], width: ipc.size[0], height: ipc.size[1] };
+    }
+
     // ── Ventanas flotantes (redimensionar desde las esquinas) ─────
 
     // Quickshell guarda la posición y el tamaño de cada ventana en

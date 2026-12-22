@@ -69,7 +69,7 @@ PACKAGES=(
     # con estas herramientas. Sin él, la shell usa el vidrio con foto (no se
     # mueve). El plugin en sí lo pone install_hyprglass.
     hyprpm                        # hyprpm add/enable/reload (autostart en hyprland.lua)
-    base-devel                    # make, gcc: compilar el plugin
+    base-devel                    # make, gcc: compilar el plugin y caps-caret (data/input/caps-caret.sh)
     git                           # hyprpm clona el plugin y los headers de Hyprland
     cmake                         # los headers de Hyprland (hyprpm update)
     meson                         # los headers de Hyprland (hyprpm update)
@@ -85,6 +85,9 @@ PACKAGES=(
     bluez                         # Quickshell.Bluetooth
     bluez-utils                   # bluetoothctl, por si quieres emparejar desde la terminal
     python-gobject                # el agente que enseña el código al emparejar (data/bluetooth/pair-agent.py)
+    wayland                       # wayland-scanner y libwayland: compilar el indicador de Bloq Mayús (data/input/caps-caret.c)
+    cairo                         # dibuja la pastilla de Bloq Mayús bajo el cursor de texto (caps-caret.c)
+    pango                         # el glifo ⇪ de esa pastilla, con la fuente de SF Symbols (caps-caret.c)
     upower                        # batería del teclado y del mouse Bluetooth (UPowerRepository)
     polkit                        # pkexec: Ajustes › Teclado cambia las opciones de hid_apple
     power-profiles-daemon         # powerprofilesctl: Ajustes › Batería › Modo de bajo consumo
@@ -907,6 +910,17 @@ check() {
         ok "python-gobject (emparejar teclados con código)"
     else
         warn "python3 no encuentra python-gobject: no podrás emparejar teclados desde Ajustes"
+        problems=$((problems + 1))
+    fi
+
+    # El indicador de Bloq Mayús bajo el cursor de texto es un programa en C
+    # que la shell compila al arrancar (data/input/caps-caret.sh): aquí solo
+    # se revisa que se pueda compilar.
+    if command -v cc >/dev/null && command -v wayland-scanner >/dev/null \
+        && pkg-config --exists wayland-client cairo pangocairo 2>/dev/null; then
+        ok "caps-caret se puede compilar (Bloq Mayús bajo el cursor de texto)"
+    else
+        warn "no se puede compilar caps-caret (base-devel, wayland, cairo, pango): Bloq Mayús irá junto al puntero"
         problems=$((problems + 1))
     fi
 
