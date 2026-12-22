@@ -8,7 +8,10 @@
 // vuelve a bloquear sola (ver data/session/LockRepository: la marca) y entras
 // con tu contraseña.
 //
-// Por IPC, para el atajo de Hyprland (y más adelante hypridle):
+// También se bloquea sola antes de dormirse (cerrar la tapa, Suspender) y
+// con `loginctl lock-session`: ver data/session/SleepRepository.
+//
+// Por IPC, para el atajo de Hyprland:
 //   qs ipc call lock lock      bloquea
 //   qs ipc call lock status    "locked" o "unlocked"
 //
@@ -43,10 +46,19 @@ Scope {
 
         locked: LockScreen.locked
 
+        // Hyprland confirma que ya tapó todo: con eso la laptop puede dormir
+        // (LockScreen.letSleep).
+        onSecureChanged: LockScreen.secure = session.secure
+
         // Uno por monitor.
         LockSurface {}
     }
 
-    // ¿La shell anterior se fue con la pantalla bloqueada?
-    Component.onCompleted: LockScreen.restore()
+    Component.onCompleted: {
+        // ¿La shell anterior se fue con la pantalla bloqueada?
+        LockScreen.restore();
+        // Bloquear antes de dormir (la tapa de la laptop) y con
+        // `loginctl lock-session`.
+        LockScreen.watchSleep();
+    }
 }

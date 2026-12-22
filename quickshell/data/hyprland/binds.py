@@ -71,6 +71,7 @@ PROGRAMAS = {
     "brightness": "El brillo",
     "media": "La música",
     "shortcuts": "Esta chuleta",
+    "lock": "Bloquear la pantalla",
 }
 
 # Lo que no sale de programs.lua: comandos escritos a mano.
@@ -262,6 +263,15 @@ def partir(expr):
 
 def teclas(combo):
     """"SUPER + SHIFT + V" → ["SUPER", "SHIFT", "V"], ya presentable."""
+    # Un interruptor, no teclas: "switch:on:Lid Switch" es cerrar la tapa.
+    if combo.lower().startswith("switch:"):
+        partes = combo.split(":")
+        estado = partes[1].lower() if len(partes) > 2 else ""
+        nombre = partes[-1].strip()
+        if nombre.lower() == "lid switch":
+            return {"on": ["Cerrar la tapa"], "off": ["Abrir la tapa"]}.get(estado, ["La tapa"])
+        return [nombre]
+
     salida = []
 
     for parte in combo.split("+"):

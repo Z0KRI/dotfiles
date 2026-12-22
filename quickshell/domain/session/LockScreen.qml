@@ -14,6 +14,11 @@
 //     (LockRepository.restore).
 //   - La hora en grande va sin a.m./p.m., como en macOS; de 12 o 24 horas
 //     según Ajustes (Clock).
+//   - Antes de dormirse (cerrar la tapa, Suspender, el botón de encendido)
+//     se bloquea, y la computadora espera a que la pantalla ya esté tapada
+//     para suspender: al abrir la tapa no se ve el escritorio ni un instante.
+//     Si en 3 s no quedó tapada, se deja dormir igual (no se traba).
+//   - `loginctl lock-session` también bloquea.
 
 pragma Singleton
 
@@ -59,6 +64,13 @@ Singleton {
 
     readonly property bool canType: !root.checking && !root.unlocking
 
+    // Hyprland confirmó que todos los monitores ya están tapados. Lo informa
+    // modules/lock (es el WlSessionLock el que lo sabe).
+    property bool secure: false
+
+    // La computadora está esperando a que bloqueemos para dormirse.
+    property bool sleepPending: false
+
     signal failed()
 
     function lock(): void {
@@ -71,6 +83,23 @@ Singleton {
     // Lo llama modules/lock al arrancar la shell.
     function restore(): void {
         LockRepository.restore();
+    }
+
+    // También desde modules/lock: empezar a escuchar a logind (dormir y
+    // lock-session).
+    function watchSleep(): void {
+        SleepRepository.start();
+    }
+
+    onSecureChanged: root.letSleep()
+
+    // Si la computadora espera y la pantalla ya está tapada, ya puede dormir.
+    function letSleep(): void {
+        if (!root.sleepPending || !root.secure)
+            return;
+        root.sleepPending = false;
+        sleepTimeout.stop();
+        SleepRepository.release();
     }
 
     function submit(): void {
@@ -110,6 +139,46 @@ Singleton {
         function onErrored(message) {
             root.problem = message;
             root.failed();
+        }
+    }
+
+    Connections {
+        target: SleepRepository
+
+        function onPreparingForSleep() {
+            root.sleepPending = true;
+            // Justo estaba desbloqueando (la animación de salida): se queda
+            // bloqueada, o al despertar se desbloquearía sola.
+            if (root.unlocking) {
+                leave.stop();
+                root.unlocking = false;
+            }
+            root.lock();
+            sleepTimeout.restart();
+            root.letSleep();
+        }
+
+        function onResumed() {
+            root.sleepPending = false;
+            sleepTimeout.stop();
+        }
+
+        function onLockRequested() {
+            root.lock();
+        }
+    }
+
+    // Por si Hyprland nunca confirma el bloqueo: mejor dormir que quedarse
+    // con la laptop despierta en la mochila. (logind igual deja de esperar a
+    // los 5 s.)
+    Timer {
+        id: sleepTimeout
+
+        interval: 3000
+        onTriggered: {
+            console.warn("[lock] la pantalla no quedó bloqueada a tiempo; se deja dormir igual.");
+            root.sleepPending = false;
+            SleepRepository.release();
         }
     }
 

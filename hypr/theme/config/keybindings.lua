@@ -57,6 +57,15 @@ hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.exit())
 hl.bind(mainMod .. " + CTRL + Q", hl.dsp.exec_cmd(p.lock))
 hl.bind(mainMod .. " + L",        hl.dsp.exec_cmd(p.lock))
 
+-- Laptop: bloquear al cerrar la tapa. Si logind suspende, la shell ya
+-- bloquea antes de dormir (data/session/SleepRepository); esto cubre el caso
+-- en que logind NO suspende (HandleLidSwitch=ignore, o conectada a la
+-- corriente con HandleLidSwitchExternalPower=ignore): la pantalla solo se
+-- apagaba y al abrir no pedía contraseña. `locked`: también con la pantalla
+-- ya bloqueada (no hace nada, la shell no bloquea dos veces). El nombre
+-- "Lid Switch" es el de casi todas las laptops: `hyprctl devices` lo dice.
+hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd(p.lock), { locked = true })
+
 -- Cierra la ventana activa y, si el workspace queda vacío, vuelve al 1.
 -- (antes: scripts/close_window.sh)
 local function closeWindow()

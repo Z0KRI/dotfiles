@@ -426,7 +426,17 @@ su propia llave.
 
 La shell es el bloqueador de la sesión, en lugar de hyprlock
 (`quickshell/modules/lock`). Se bloquea con `CTRL + SUPER + Q`, `SUPER + L` o
-«Bloquear pantalla» en el menú de Arch.
+«Bloquear pantalla» en el menú de Arch, y sola:
+
+- **Antes de dormirse** (cerrar la tapa, Suspender, el botón de encendido): la
+  shell le pide a logind que la espere antes de suspender (un inhibidor de
+  retraso, como hypridle), bloquea, y en cuanto Hyprland confirma que todo
+  quedó tapado, lo deja dormir. Al abrir la tapa ya está bloqueada
+  (`quickshell/data/session/SleepRepository.qml`). Lo ves con
+  `systemd-inhibit --list`: «Tu shell … delay».
+- **Al cerrar la tapa aunque no suspenda** (logind configurado para ignorar la
+  tapa): el bind `switch:on:Lid Switch` de `keybindings.lua`.
+- **Con `loginctl lock-session`**.
 
 - **Cómo es segura**: usa el mismo protocolo de Wayland que hyprlock
   (ext-session-lock). El bloqueo lo sostiene Hyprland, no la shell: mientras
@@ -445,8 +455,8 @@ La shell es el bloqueador de la sesión, en lugar de hyprlock
 
 ## Pendiente
 
-- **Pantalla de bloqueo**: bloquear sola por inactividad y antes de suspender
-  (hypridle, con `lock_cmd = qs ipc call lock lock`); huella (`pam_fprintd`);
+- **Pantalla de bloqueo**: bloquear sola por inactividad (`IdleMonitor` de
+  Quickshell); huella (`pam_fprintd`);
   la música y las notificaciones en la pantalla; botones de apagar y
   reiniciar; que `update.sh` no reinicie la shell con la pantalla bloqueada.
 - **Spotlight**: calculadora y secciones de Ajustes como resultados.
