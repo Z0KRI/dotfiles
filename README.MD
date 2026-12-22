@@ -242,7 +242,8 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
     solo al arrancar la shell (`caps-caret.sh`, en `~/.cache/dotfiles`).
   - `data/input/caps-focus.py` pregunta por accesibilidad (AT-SPI) en las
     apps que por text-input no lo dicen bien: Code (necesita
-    `"editor.accessibilitySupport": "on"`) y Zen. También dice dónde está
+    `"editor.accessibilitySupport": "on"`, que `install.sh` agrega a tu
+    `settings.json` si falta) y Zen. También dice dónde está
     un popover de GTK4 (Renombrar en Archivos), porque ahí Hyprland deja la
     pastilla corrida justo esa distancia.
 

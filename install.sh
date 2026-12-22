@@ -422,6 +422,100 @@ install_links() {
     else
         warn "no hay fc-cache (fontconfig): la fuente se verá al reiniciar sesión"
     fi
+
+    if command -v python3 >/dev/null; then
+        say "Code (Bloq Mayús bajo el cursor)"
+        code_accessibility
+    fi
+}
+
+# Code (y Code - OSS, VSCodium) solo dice dónde está su cursor de texto por
+# accesibilidad con "editor.accessibilitySupport": "on"; sin eso, el
+# indicador de Bloq Mayús no sale en Code (quickshell/data/input/caps-focus.py).
+# Su settings.json no es de los dotfiles: es tuyo. Por eso solo se AGREGA la
+# clave si falta (con copia del archivo antes) y nunca se cambia si ya está,
+# tenga el valor que tenga. El archivo admite comentarios (//, /* */): no se
+# lee como JSON, se recorre a mano para encontrar dónde cerrar.
+code_accessibility() {
+    local dir
+    for dir in "Code" "Code - OSS" "VSCodium"; do
+        [[ -d "$CONFIG/$dir" ]] || continue
+        local settings="$CONFIG/$dir/User/settings.json" result
+        result="$(python3 - "$settings" "$BACKUP/$dir-settings.json" <<'EOF'
+import os, re, shutil, sys
+
+path, backup = sys.argv[1], sys.argv[2]
+KEY = "editor.accessibilitySupport"
+
+if not os.path.exists(path):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.write('{\n    "%s": "on"\n}\n' % KEY)
+    print("creado")
+    sys.exit()
+
+text = open(path).read()
+
+# Recorrer el texto saltándose textos y comentarios: las posiciones de lo que
+# es JSON de verdad, y las claves que hay.
+code = []           # índices de caracteres que no son comentario ni espacio
+keys = {}
+i, n = 0, len(text)
+while i < n:
+    c = text[i]
+    if c == '"':
+        j = i + 1
+        while j < n and text[j] != '"':
+            j += 2 if text[j] == "\\" else 1
+        literal = text[i + 1:j]
+        rest = text[j + 1:].lstrip()
+        if rest.startswith(":"):
+            m = re.match(r'\s*:\s*("([^"\\]|\\.)*"|[^,}\s]+)', text[j + 1:])
+            keys[literal] = m.group(1) if m else ""
+        code.append(i)
+        code.append(j)
+        i = j + 1
+    elif text.startswith("//", i):
+        i = text.find("\n", i)
+        i = n if i < 0 else i
+    elif text.startswith("/*", i):
+        i = text.find("*/", i + 2)
+        i = n if i < 0 else i + 2
+    else:
+        if not c.isspace():
+            code.append(i)
+        i += 1
+
+if KEY in keys:
+    print("ya:" + keys[KEY].strip('"'))
+    sys.exit()
+
+if not code or text[code[-1]] != "}":
+    print("raro")
+    sys.exit()
+
+close = code[-1]
+previous = text[code[-2]] if len(code) > 1 else "{"
+comma = "" if previous in "{," else ","
+# La coma va justo después de lo último que había, no después de un
+# comentario que viniera detrás.
+after = code[-2] + 1 if len(code) > 1 else close
+os.makedirs(os.path.dirname(backup), exist_ok=True)
+shutil.copy2(path, backup)
+new = text[:after] + comma + text[after:close].rstrip() + '\n    "%s": "on"\n' % KEY + text[close:]
+with open(path, "w") as f:
+    f.write(new)
+print("agregado")
+EOF
+)"
+        case "$result" in
+            creado)   ok "$dir: settings.json con accesibilidad (Bloq Mayús en Code)" ;;
+            agregado) ok "$dir: accesibilidad encendida en settings.json (copia en $BACKUP)" ;;
+            ya:on)    ok "$dir: accesibilidad encendida" ;;
+            ya:*)     warn "$dir: \"editor.accessibilitySupport\" está en \"${result#ya:}\" (se deja como lo tienes): con \"on\" sale Bloq Mayús en Code" ;;
+            *)        warn "$dir: no entendí settings.json; agrega a mano \"editor.accessibilitySupport\": \"on\"" ;;
+        esac
+    done
 }
 
 enable_services() {
@@ -924,6 +1018,19 @@ check() {
         warn "no se puede compilar caps-caret (base-devel, wayland, cairo, pango): no habrá indicador de Bloq Mayús"
         problems=$((problems + 1))
     fi
+
+    # Code solo lo dice con su accesibilidad encendida (ver code_accessibility).
+    local code_dir
+    for code_dir in "Code" "Code - OSS" "VSCodium"; do
+        [[ -d "$CONFIG/$code_dir" ]] || continue
+        if grep -qE '"editor\.accessibilitySupport"[[:space:]]*:[[:space:]]*"on"' \
+                "$CONFIG/$code_dir/User/settings.json" 2>/dev/null; then
+            ok "$code_dir: accesibilidad encendida (Bloq Mayús bajo el cursor)"
+        else
+            warn "$code_dir: sin \"editor.accessibilitySupport\": \"on\" no sale Bloq Mayús en Code (./install.sh --links)"
+            problems=$((problems + 1))
+        fi
+    done
 
     # Y para Code y los popovers de GTK, el cursor de texto se pregunta por
     # accesibilidad (data/input/caps-focus.py).
