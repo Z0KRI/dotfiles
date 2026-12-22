@@ -81,6 +81,12 @@ end)
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 
+-- Warp en Wayland nativo, no por XWayland. Por XWayland no le dice a nadie
+-- dónde está su cursor de texto, y el indicador de Bloq Mayús no puede
+-- ponerse debajo (quickshell/data/input/caps-caret.c). El precio, según
+-- Warp: sin atajo global (global hotkey) para mostrarlo desde otra app.
+hl.env("WARP_ENABLE_WAYLAND", "1")
+
 
 -----------------------
 ---- LOOK AND FEEL ----
