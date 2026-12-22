@@ -84,7 +84,8 @@ PACKAGES=(
     networkmanager                # Quickshell.Networking (Wi-Fi)
     bluez                         # Quickshell.Bluetooth
     bluez-utils                   # bluetoothctl, por si quieres emparejar desde la terminal
-    python-gobject                # el agente que enseña el código al emparejar (data/bluetooth/pair-agent.py)
+    python-gobject                # el agente que enseña el código al emparejar (data/bluetooth/pair-agent.py) y caps-focus.py
+    at-spi2-core                  # accesibilidad: dónde está el cursor de texto en Code y en los popovers de GTK, para Bloq Mayús (data/input/caps-focus.py)
     wayland                       # wayland-scanner y libwayland: compilar el indicador de Bloq Mayús (data/input/caps-caret.c)
     cairo                         # dibuja la pastilla de Bloq Mayús bajo el cursor de texto (caps-caret.c)
     pango                         # el glifo ⇪ de esa pastilla, con la fuente de SF Symbols (caps-caret.c)
@@ -921,6 +922,15 @@ check() {
         ok "caps-caret se puede compilar (Bloq Mayús bajo el cursor de texto)"
     else
         warn "no se puede compilar caps-caret (base-devel, wayland, cairo, pango): no habrá indicador de Bloq Mayús"
+        problems=$((problems + 1))
+    fi
+
+    # Y para Code y los popovers de GTK, el cursor de texto se pregunta por
+    # accesibilidad (data/input/caps-focus.py).
+    if python3 -c 'import gi; gi.require_version("Atspi", "2.0")' 2>/dev/null; then
+        ok "AT-SPI (Bloq Mayús bajo el cursor de texto en Code y en los popovers de GTK)"
+    else
+        warn "python3 no encuentra Atspi (at-spi2-core): en Code y en los popovers de GTK no saldrá Bloq Mayús"
         problems=$((problems + 1))
     fi
 
