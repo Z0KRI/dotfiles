@@ -309,6 +309,28 @@ Singleton {
         readonly property int slideDuration: 250   // esconderse y destaparse
     }
 
+    // El indicador de Bloq Mayús de macOS Sonoma (modules/caps): una
+    // pastilla azul con ⇪ debajo del cursor de texto mientras Bloq Mayús está
+    // activado. Medidas base, escaladas con la pantalla (ver Metrics).
+    readonly property QtObject capsLock: QtObject {
+        readonly property string icon: "\uec77"   // SF: capslock
+        readonly property int width: 34
+        readonly property int height: 24
+        readonly property int iconSize: 14
+        readonly property int below: 6           // del cursor de texto a la pastilla
+
+        // Sin cursor de texto, junto al puntero: abajo a la derecha de la
+        // flecha, y solo un momento (el puntero no se puede seguir).
+        readonly property int pointerOffsetX: 14
+        readonly property int pointerOffsetY: 22
+        readonly property int pointerDuration: 2500
+
+        readonly property int openDuration: 260
+        readonly property real openOvershoot: 1.6
+        readonly property int closeDuration: 160
+        readonly property int followDuration: 90  // seguir al cursor al escribir
+    }
+
     // Redimensionar ventanas flotantes desde las esquinas (modules/resize),
     // como en macOS Tahoe: al acercar el cursor a una esquina sale un arco
     // blanco que la abraza, y arrastrarlo cambia el tamaño.

@@ -39,6 +39,7 @@ import qs.modules.shortcuts
 import qs.modules.polkit
 import qs.modules.lock
 import qs.modules.resize
+import qs.modules.caps
 
 ShellRoot {
     // El fondo primero: es lo de más abajo.
@@ -46,6 +47,9 @@ ShellRoot {
     // Las esquinas de las ventanas flotantes, para redimensionarlas. Antes
     // que la barra: así el marco y sus pestañas quedan encima.
     WindowResize {}
+
+    // El indicador de Bloq Mayús, como en macOS Sonoma.
+    CapsIndicator {}
     Bar {}
     Island {}
     Launcher {}

@@ -231,6 +231,15 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
   cambia el otro). Las tiled se siguen redimensionando con `SUPER` + clic
   derecho.
 
+- **Bloq Mayús**, como en macOS Sonoma: mientras está activado, una pastilla
+  azul con ⇪ debajo del cursor de texto, que lo sigue al escribir. La shell
+  le pregunta a la app dónde está su cursor por accesibilidad (AT-SPI,
+  `data/input/caps-caret.py`): contestan GTK, Qt y Firefox/Zen; las
+  terminales y Electron no, y ahí la pastilla sale un momento junto al
+  puntero. Para que Zen y las apps Qt contesten, el script enciende
+  `org.a11y.Status.IsEnabled` al arrancar la shell: las que ya estaban
+  abiertas lo notan al reiniciarlas.
+
 Hyprland deja libre lo que ocupa el marco: `gaps_out` se cuenta desde su borde
 de adentro. Todas las medidas viven en `Theme.frame`; el trazo, en
 `core/utils/FramePath.qml`.

@@ -85,6 +85,7 @@ PACKAGES=(
     bluez                         # Quickshell.Bluetooth
     bluez-utils                   # bluetoothctl, por si quieres emparejar desde la terminal
     python-gobject                # el agente que enseña el código al emparejar (data/bluetooth/pair-agent.py)
+    at-spi2-core                  # accesibilidad: dónde está el cursor de texto, para el indicador de Bloq Mayús (data/input/caps-caret.py)
     upower                        # batería del teclado y del mouse Bluetooth (UPowerRepository)
     polkit                        # pkexec: Ajustes › Teclado cambia las opciones de hid_apple
     power-profiles-daemon         # powerprofilesctl: Ajustes › Batería › Modo de bajo consumo
@@ -907,6 +908,15 @@ check() {
         ok "python-gobject (emparejar teclados con código)"
     else
         warn "python3 no encuentra python-gobject: no podrás emparejar teclados desde Ajustes"
+        problems=$((problems + 1))
+    fi
+
+    # El indicador de Bloq Mayús pregunta por accesibilidad dónde está el
+    # cursor de texto (data/input/caps-caret.py).
+    if python3 -c 'import gi; gi.require_version("Atspi", "2.0")' 2>/dev/null; then
+        ok "AT-SPI (indicador de Bloq Mayús bajo el cursor de texto)"
+    else
+        warn "python3 no encuentra Atspi (at-spi2-core): el indicador de Bloq Mayús no saldrá"
         problems=$((problems + 1))
     fi
 
