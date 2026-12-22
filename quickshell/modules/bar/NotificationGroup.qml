@@ -75,14 +75,41 @@ Item {
 
     readonly property real closedHeight: first.height + root.plates * root.plateStep
 
+    // ── el alto de cada tarjeta ──
+    //
+    // Cada tarjeta avisa su alto (y lo vuelve a avisar si cambia o si se
+    // recorre de lugar), y de esta lista salen las posiciones. Antes se
+    // sumaban con `cards.itemAt(i)`, pero QML no vuelve a calcular nada
+    // cuando cambia lo que devuelve una función: al llegar una nueva o al
+    // crearse una tarjeta después que su vecina, la suma se quedaba con altos
+    // viejos o en cero y las tarjetas se encimaban.
+    property var heights: []
+
+    function reportHeight(index, height) {
+        if (index < 0 || index >= root.count || root.heights[index] === height)
+            return;
+        const list = root.heights.slice(0, root.count);
+        while (list.length < root.count)
+            list.push(0);
+        list[index] = height;
+        root.heights = list;
+    }
+
+    // Dónde va abierta la tarjeta `index`: debajo de la cabecera y de las
+    // anteriores, con su hueco.
+    function openYOf(index) {
+        let y = root.headerHeight + root.gap;
+        for (let i = 0; i < index; ++i)
+            y += (root.heights[i] ?? 0) + root.gap;
+        return y;
+    }
+
     // Abierta: cabecera + todas las tarjetas con su hueco.
-    readonly property real openHeight: {
-        let h = root.headerHeight + root.gap;
-        for (let i = 0; i < cards.count; ++i) {
-            const item = cards.itemAt(i);
-            h += (item ? item.height : 0) + root.gap;
-        }
-        return h - root.gap;
+    readonly property real openHeight: root.openYOf(root.count) - root.gap
+
+    onCountChanged: {
+        if (root.heights.length > root.count)
+            root.heights = root.heights.slice(0, root.count);
     }
 
     implicitHeight: root.closedHeight + (root.openHeight - root.closedHeight) * root.progress
@@ -208,13 +235,23 @@ Item {
             readonly property var entryNow: root.entries[card.index] ?? null
 
             // Dónde va abierta: debajo de la cabecera y de las anteriores.
-            readonly property real openY: {
-                let y = root.headerHeight + root.gap;
-                for (let i = 0; i < card.index; ++i) {
-                    const item = cards.itemAt(i);
-                    y += (item ? item.height : 0) + root.gap;
-                }
-                return y;
+            readonly property real openY: root.openYOf(card.index)
+
+            // Su alto, para que las de abajo sepan dónde ir (ver `heights`).
+            onHeightChanged: root.reportHeight(card.index, card.height)
+            onIndexChanged: {
+                root.reportHeight(card.index, card.height);
+                if (card.index === 0)
+                    root.firstCard = card;
+            }
+            Component.onCompleted: {
+                root.reportHeight(card.index, card.height);
+                if (card.index === 0)
+                    root.firstCard = card;
+            }
+            Component.onDestruction: {
+                if (root.firstCard === card)
+                    root.firstCard = null;
             }
 
             // Cascada: cada tarjeta arranca un poco después que la anterior.
@@ -248,9 +285,12 @@ Item {
     }
 
     // La tarjeta de encima de la pila (la más nueva): de ella cuelgan las
-    // láminas y de ella salen las demás. Se pide por posición y no se guarda:
-    // si descartas la de arriba, la siguiente pasa a ser la primera sola.
-    readonly property Item first: cards.count > 0 && cards.itemAt(0) ? cards.itemAt(0) : placeholder
+    // láminas y de ella salen las demás. La que queda en el lugar 0 se anota
+    // aquí sola (al crearse o al recorrerse); si descartas la de arriba, la
+    // siguiente pasa a ser la primera. Mismo motivo que `heights`: no
+    // `cards.itemAt(0)`, que QML no vuelve a mirar.
+    property Item firstCard: null
+    readonly property Item first: root.firstCard ?? placeholder
 
     Item {
         id: placeholder
