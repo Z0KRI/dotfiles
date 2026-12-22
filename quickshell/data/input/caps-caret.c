@@ -110,6 +110,17 @@ static bool active_pending, active;
  * alto, la app todavía no lo ha dicho. */
 static int rect_x, rect_y, rect_w, rect_h;
 
+/* ¿El rectángulo es de verdad un cursor de texto? Es una rayita: alto como
+ * una línea y casi sin ancho. Code (Chromium) manda siempre un cuadro de
+ * 500×500 que no dice nada de dónde está el cursor; con eso la pastilla
+ * salía junto a la ventana. Un cursor nunca mide eso, ni con el texto muy
+ * grande: más de CARET_MAX px se trata como "no se sabe dónde está". */
+#define CARET_MAX 200
+static bool caret_known(void)
+{
+    return rect_h > 0 && rect_h <= CARET_MAX && rect_w <= CARET_MAX;
+}
+
 static bool caps;
 static bool blocked;    /* otro método de entrada tiene el lugar */
 
@@ -307,14 +318,14 @@ static void frame_done(void *data, struct wl_callback *cb, uint32_t time)
  * dónde está su cursor. */
 static void update(void)
 {
-    const bool want = caps && active && rect_h > 0;
+    const bool want = caps && active && caret_known();
     say_caret(want);
 
     /* Hyprland solo dice dónde está el cursor (text_input_rectangle) cuando
      * la emergente ya tiene algo dibujado: es al colocarla que lo calcula.
      * Mientras no se sabe, se enseña vacía (transparente, y sin recibir el
      * ratón): no se ve, pero así llega el rectángulo. */
-    if (caps && active && rect_h <= 0 && surface && phase == HIDDEN) {
+    if (caps && active && !caret_known() && surface && phase == HIDDEN) {
         draw(1, 0);
         wl_surface_commit(surface);
     }

@@ -238,8 +238,9 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
   su ventana emergente, la que Hyprland pega al cursor de las apps que usan
   text-input (GTK, Qt, Zen, Ghostty). No toca lo que escribes. Se compila
   solo al arrancar la shell (`caps-caret.sh`, en `~/.cache/dotfiles`).
-  Las apps que no dicen dónde está su cursor (Code sin
-  `--enable-wayland-ime`, Warp) la ven un momento junto al puntero. Si usas
+  Las apps que no dicen dónde está su cursor (Code, Warp) la ven un
+  momento junto al puntero. Code, aun con `--enable-wayland-ime`, solo
+  manda un cuadro de 500×500 que no es el cursor: se descarta. Si usas
   fcitx5 o ibus, ellos tienen el lugar de método de entrada y la pastilla
   sale siempre junto al puntero. En Zen va un paso atrasada: Firefox le
   cuenta a Hyprland dónde *estaba* el cursor.
