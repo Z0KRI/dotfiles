@@ -1,7 +1,8 @@
-// El indicador de Bloq Mayús de macOS Sonoma: una pastilla azul con ⇪ que
-// aparece debajo del cursor de texto mientras Bloq Mayús está activado (o un
-// momento junto al puntero, si la app no dice dónde está su cursor). Dónde y
-// cuándo lo decide domain/input/CapsLock.
+// El indicador de Bloq Mayús de macOS Sonoma, cuando la app NO dice dónde
+// está su cursor de texto (Code, Warp…): la pastilla azul con ⇪ sale un
+// momento junto al puntero. La de debajo del cursor de texto no se dibuja
+// aquí: es la ventana emergente de caps-caret (data/input), que Hyprland
+// coloca pegada al cursor. Cuándo sale cada una lo decide domain/input/CapsLock.
 //
 // Una capa transparente por monitor, encima de todo, que NO recibe el ratón
 // (máscara vacía): la pastilla nunca te tapa un clic.
@@ -64,7 +65,8 @@ Scope {
                 color: Theme.colors.accent
 
                 // Crece desde su esquina de arriba a la izquierda, la que
-                // está pegada al cursor, con un rebote corto.
+                // está pegada al puntero, con un rebote corto (igual que la de
+                // caps-caret).
                 transformOrigin: Item.TopLeft
                 scale: overlay.showing ? 1 : 0.4
                 opacity: overlay.showing ? 1 : 0
@@ -81,17 +83,6 @@ Scope {
                     NumberAnimation {
                         duration: overlay.showing ? Theme.capsLock.openDuration / 2 : Theme.capsLock.closeDuration
                     }
-                }
-
-                // Al escribir, sigue al cursor con suavidad. Escondida, salta
-                // directo: así aparece donde va y no viene volando.
-                Behavior on x {
-                    enabled: pill.opacity > 0.5
-                    NumberAnimation { duration: Theme.capsLock.followDuration; easing.type: Easing.OutCubic }
-                }
-                Behavior on y {
-                    enabled: pill.opacity > 0.5
-                    NumberAnimation { duration: Theme.capsLock.followDuration; easing.type: Easing.OutCubic }
                 }
 
                 Icon {

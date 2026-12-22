@@ -319,6 +319,10 @@ Singleton {
         readonly property int iconSize: 14
         readonly property int below: 6           // del cursor de texto a la pastilla
 
+        // Al activarlo, cuánto esperar a que caps-caret encuentre el cursor
+        // de texto antes de rendirse y ponerla junto al puntero.
+        readonly property int caretWait: 250
+
         // Sin cursor de texto, junto al puntero: abajo a la derecha de la
         // flecha, y solo un momento (el puntero no se puede seguir).
         readonly property int pointerOffsetX: 14
@@ -328,7 +332,6 @@ Singleton {
         readonly property int openDuration: 260
         readonly property real openOvershoot: 1.6
         readonly property int closeDuration: 160
-        readonly property int followDuration: 90  // seguir al cursor al escribir
     }
 
     // Redimensionar ventanas flotantes desde las esquinas (modules/resize),

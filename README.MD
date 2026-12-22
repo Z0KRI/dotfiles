@@ -232,13 +232,17 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
   derecho.
 
 - **Bloq Mayús**, como en macOS Sonoma: mientras está activado, una pastilla
-  azul con ⇪ debajo del cursor de texto, que lo sigue al escribir. La shell
-  le pregunta a la app dónde está su cursor por accesibilidad (AT-SPI,
-  `data/input/caps-caret.py`): contestan GTK, Qt y Firefox/Zen; las
-  terminales y Electron no, y ahí la pastilla sale un momento junto al
-  puntero. Para que Zen y las apps Qt contesten, el script enciende
-  `org.a11y.Status.IsEnabled` al arrancar la shell: las que ya estaban
-  abiertas lo notan al reiniciarlas.
+  azul con ⇪ debajo del cursor de texto, que lo sigue al escribir. La pone
+  ahí Hyprland: `data/input/caps-caret.c` se presenta como método de entrada
+  (input-method-v2) solo mientras Bloq Mayús está activado, y la pastilla es
+  su ventana emergente, la que Hyprland pega al cursor de las apps que usan
+  text-input (GTK, Qt, Zen, Ghostty). No toca lo que escribes. Se compila
+  solo al arrancar la shell (`caps-caret.sh`, en `~/.cache/dotfiles`).
+  Las apps que no dicen dónde está su cursor (Code sin
+  `--enable-wayland-ime`, Warp) la ven un momento junto al puntero. Si usas
+  fcitx5 o ibus, ellos tienen el lugar de método de entrada y la pastilla
+  sale siempre junto al puntero. En Zen va un paso atrasada: Firefox le
+  cuenta a Hyprland dónde *estaba* el cursor.
 
 Hyprland deja libre lo que ocupa el marco: `gaps_out` se cuenta desde su borde
 de adentro. Todas las medidas viven en `Theme.frame`; el trazo, en
