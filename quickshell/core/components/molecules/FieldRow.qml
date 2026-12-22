@@ -34,7 +34,6 @@ SettingsRow {
         color: root.editable ? Theme.window.text : Theme.window.textMuted
         font.pixelSize: root.ui.window.fontBody
         horizontalAlignment: TextInput.AlignRight
-        inputMethodHints: Qt.ImhNoPredictiveText
 
         onTextEdited: root.edited(field.text)
     }

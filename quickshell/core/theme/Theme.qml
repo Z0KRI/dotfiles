@@ -325,6 +325,19 @@ Singleton {
         readonly property int closeDuration: 160
     }
 
+    // La burbuja de la autocorrección, como la de macOS: debajo del cursor de
+    // texto, la palabra buena en el color de acento y una × para rechazarla.
+    // La dibuja data/input/caps-caret.c con estas medidas (se las pasa
+    // domain/input/Autocorrect); la distancia al cursor y la animación son las
+    // de capsLock.
+    readonly property QtObject autocorrect: QtObject {
+        readonly property int height: 28
+        readonly property int fontSize: 14
+        readonly property color background: root.isDark ? "#fa2c2c2e" : "#faffffff"
+        readonly property color border: root.isDark ? "#26ffffff" : "#1f000000"
+        readonly property color close: root.isDark ? "#80ffffff" : "#66000000"
+    }
+
     // Redimensionar ventanas flotantes desde las esquinas (modules/resize),
     // como en macOS Tahoe: al acercar el cursor a una esquina sale un arco
     // blanco que la abraza, y arrastrarlo cambia el tamaño.

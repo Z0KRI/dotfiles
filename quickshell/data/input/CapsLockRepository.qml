@@ -8,6 +8,10 @@ pragma Singleton
 // cursor de texto y qué campo tiene el foco. Qué se enseña y cómo se ve lo
 // decide domain/input/CapsLock.
 //
+// caps-caret también hace la autocorrección (solo puede haber un método de
+// entrada, y es él): aquí se le dice si corregir, qué palabras aprendiste y
+// cómo se ve su burbuja. Las reglas son de domain/input/Autocorrect.
+//
 // La pastilla de debajo del cursor de texto la dibuja el propio caps-caret
 // (es la ventana emergente de un método de entrada: solo él puede ponerla
 // ahí). Por eso este repositorio le pasa cómo se ve (`setStyle`), y se lo
@@ -53,6 +57,62 @@ Singleton {
         lines += "shift " + root.shift.x + " " + root.shift.y + "\n";
         lines += "hide " + (root.hidden ? 1 : 0) + "\n";
         helper.write(lines);
+    }
+
+    // ── Autocorrección ──
+
+    // Hay hunspell y diccionario (lo dice caps-caret al arrancar).
+    property bool spelling: false
+
+    property bool correcting: false
+    property bool paused: false
+    property var learned: []
+    property var bubble: null
+
+    // Rechazaste la corrección de esta palabra.
+    signal learnedWord(word: string)
+    // La app activa no hizo bien un cambio.
+    signal changeFailed()
+
+    function setCorrecting(on: bool): void {
+        root.correcting = on;
+        root.sendLines("correct " + (on ? 1 : 0) + "\n");
+    }
+
+    // En pausa sigue siendo el método de entrada, solo que sin corregir:
+    // soltar el lugar y pedirlo con cada cambio de ventana sería peor.
+    function setPaused(on: bool): void {
+        root.paused = on;
+        root.sendLines("pause " + (on ? 1 : 0) + "\n");
+    }
+
+    function setLearned(words: var): void {
+        root.learned = words;
+        root.sendLines(root.learnedLines());
+    }
+
+    function setBubble(style: var): void {
+        root.bubble = style;
+        root.sendLines(root.bubbleLines());
+    }
+
+    function learnedLines(): string {
+        let lines = "forget 1\n";
+        for (const word of root.learned)
+            lines += "learn " + word + "\n";
+        return lines;
+    }
+
+    function bubbleLines(): string {
+        let lines = "";
+        for (const key in root.bubble ?? {})
+            lines += key + " " + root.bubble[key] + "\n";
+        return lines;
+    }
+
+    function sendLines(lines: string): void {
+        if (helper.running && lines !== "")
+            helper.write(lines);
     }
 
     // Cuánto mover la pastilla de caps-caret (la esquina de un popover de
@@ -130,6 +190,9 @@ Singleton {
             if (helper.running) {
                 root.startedAt = Date.now();
                 root.sendStyle();
+                root.sendLines(root.bubbleLines() + root.learnedLines()
+                               + "pause " + (root.paused ? 1 : 0) + "\n"
+                               + "correct " + (root.correcting ? 1 : 0) + "\n");
             }
         }
 
@@ -141,6 +204,12 @@ Singleton {
                 } catch (e) {
                     return;
                 }
+                if (message.spelling !== undefined)
+                    root.spelling = message.spelling === true;
+                if (message.learned)
+                    root.learnedWord(message.learned);
+                if (message.broken)
+                    root.changeFailed();
                 if (message.caps !== undefined)
                     root.capsOn = message.caps === true;
                 if (message.caret !== undefined)
@@ -152,12 +221,13 @@ Singleton {
 
         onExited: (code, status) => {
             root.atCaret = false;
+            root.spelling = false;
             // Se cayó al arrancar: a la tercera, ya no se insiste.
             root.quickFailures = Date.now() - root.startedAt < 5000 ? root.quickFailures + 1 : 0;
             if (root.quickFailures < 3)
                 restart.start();
             else
-                console.warn("caps-caret: no arranca; no habrá indicador de Bloq Mayús");
+                console.warn("caps-caret: no arranca; no habrá indicador de Bloq Mayús ni autocorrección");
         }
     }
 

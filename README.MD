@@ -239,7 +239,7 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
   junto al puntero ni en otro lado: si no se sabe dónde está el cursor, no
   sale. Se sabe de dos formas:
   - `data/input/caps-caret.c` se presenta como método de entrada
-    (input-method-v2) solo mientras Bloq Mayús está activado, y la pastilla
+    (input-method-v2), y la pastilla
     es su ventana emergente, la que Hyprland pega al cursor de las apps que
     usan text-input (GTK, Qt, Ghostty). No toca lo que escribes. Se compila
     solo al arrancar la shell (`caps-caret.sh`, en `~/.cache/dotfiles`).
@@ -254,6 +254,38 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
   ya estaban abiertas la notan al reiniciarlas. Warp no dice dónde está su
   cursor por ninguna de las dos. Si usas fcitx5 o ibus, ellos tienen el
   lugar de método de entrada y solo sale en Code y Zen.
+
+- **Autocorrección**, como la de macOS: al escribir mal una palabra sale debajo
+  del cursor la buena, y con el espacio se cambia (o con un clic en ella).
+  Retroceso justo después deja la tuya y la aprende; la × también. Se apaga, y
+  se olvidan las aprendidas, en Ajustes › Teclado.
+  - La hace el mismo `caps-caret.c`: solo puede haber un método de entrada.
+    Mientras está encendida lo es todo el tiempo, así que fcitx5 o ibus no
+    pueden estar a la vez.
+  - `data/input/autocorrect.c` decide: hunspell dice qué palabras existen (en
+    español y en inglés) y `words/es-en.txt`, cuáles se usan más. Las que
+    escribes seguido y no son de diccionario van en `words/extra.txt`.
+  - No corrige en contraseñas, correos ni direcciones, en terminales y editores
+    de código (`domain/input/Autocorrect`), ni en las apps que no dicen qué
+    hay escrito o dónde está el cursor (muchas de Electron).
+  - No alcanza a corregir la última palabra si mandas el mensaje con Enter: el
+    cambio se hace con el espacio, porque la shell nunca captura el teclado.
+  - Cada cambio se pide **una sola vez** y luego se mira si quedó bien. Zen
+    (Firefox) cambia la palabra al instante, pero no lo cuenta hasta la
+    tecla siguiente; antes eso se leía como "no lo hizo", se pedía otra vez y
+    se hacía doble («Me ggustaría»). Si el resultado sale dudoso (moviste el
+    cursor, la app no hizo el cambio), no corrige nada hasta que paras de
+    teclear un segundo. Si es un texto que no se explica, en esa app no se
+    vuelve a corregir hasta reiniciar la shell.
+  - Una tecla pegada al espacio (menos de ~10 ms, más rápido de lo que teclea
+    una persona) le llega a Zen antes que el cambio y la palabra sale revuelta.
+    El método de entrada no lo puede evitar: el cambio ya salió.
+  - Para ver qué cuenta cada app: `pkill qs; CAPS_CARET_DEBUG=1 qs -d` y mira
+    `$XDG_RUNTIME_DIR/caps-caret-debug.log`. Ahí queda lo que escribes (solo
+    lo lees tú); reinicia sin la variable al terminar. Para dejarla siempre
+    encendida en una máquina: `hl.env("CAPS_CARET_DEBUG", "1")` en su
+    `hypr/hosts/<equipo>.lua`. El registro está en la RAM (se borra al apagar)
+    y al pasar de 4 MB pasa a `.log.1`: nunca ocupa más de ~8 MB.
 
 Hyprland deja libre lo que ocupa el marco: `gaps_out` se cuenta desde su borde
 de adentro. Todas las medidas viven en `Theme.frame`; el trazo, en

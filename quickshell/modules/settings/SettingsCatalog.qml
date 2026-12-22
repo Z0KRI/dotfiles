@@ -127,7 +127,8 @@ Singleton {
                 icon: Theme.systemIcons.device.keyboard,
                 keywords: "teclado teclados magic apple mac dell rog asus logitech fn funcion f1 f12 "
                           + "comando command opcion option cmd alt modificadoras distribucion idioma latam "
-                          + "español ingles internacional altgr iso bateria brillo launchpad multimedia hid_apple"
+                          + "español ingles internacional altgr iso bateria brillo launchpad multimedia hid_apple "
+                          + "autocorreccion corregir ortografia corrector sugerencias diccionario escribir"
             },
             {
                 id: "iphone", title: "iPhone", tint: Theme.window.tiles.green,

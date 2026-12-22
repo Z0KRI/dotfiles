@@ -26,6 +26,11 @@ TextInput {
     verticalAlignment: TextInput.AlignVCenter
     clip: true
 
+    // Sin autocorrección (domain/input/Autocorrect): lo que se escribe en la
+    // shell son nombres de apps, archivos y direcciones, no prosa. De las dos
+    // señas, la que caps-caret respeta es la de dato sensible.
+    inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhSensitiveData
+
     Text {
         anchors.verticalCenter: parent.verticalCenter
         // Con ancho, el elide tiene contra qué medir.

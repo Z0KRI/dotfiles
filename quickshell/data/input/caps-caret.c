@@ -1,5 +1,6 @@
 /*
- * caps-caret: Bloq Mayús y la pastilla ⇪ debajo del cursor de TEXTO.
+ * caps-caret: lo que sale debajo del cursor de TEXTO: la pastilla ⇪ de Bloq
+ * Mayús y la burbuja de la autocorrección.
  *
  * Lo arranca data/input/CapsLockRepository.qml (a través de caps-caret.sh,
  * que lo compila la primera vez) y vive lo que vive la shell. Existe porque
@@ -26,11 +27,29 @@
  * qué parte de la pantalla quedó. Cómo se ve lo manda la shell (Theme.capsLock
  * y el color de acento) por la entrada estándar.
  *
- * Solo hay un método de entrada a la vez. Para no quitarle el lugar a
- * fcitx5 o ibus, este se registra SOLO mientras Bloq Mayús está encendido; y
- * si ya hay otro, Hyprland contesta `unavailable` y este se hace a un lado
- * (y no hay pastilla). Nunca captura el teclado:
- * lo que escribes le llega a la app igual que sin él.
+ * La autocorrección vive aquí y no en otro programa porque solo puede haber
+ * UN método de entrada a la vez, y corregir es justo su trabajo: la app le
+ * cuenta qué hay escrito alrededor del cursor (surrounding_text) y él puede
+ * borrar y escribir (delete_surrounding_text, commit_string). Qué está mal y
+ * cuál es la buena lo decide autocorrect.c. Cómo va:
+ *
+ *   - Al escribir una palabra que no existe, sale la burbuja con la buena.
+ *   - Con el espacio, se cambia. Con un clic en la burbuja, también.
+ *   - Retroceso justo después la regresa a como la escribiste y la aprende:
+ *     no se vuelve a corregir. La × de la burbuja también la aprende.
+ *   - Nada en contraseñas, terminales, correos ni direcciones web (la app
+ *     dice qué clase de campo es), ni donde no se sabe dónde está el cursor:
+ *     no se cambia nada sin poder enseñártelo.
+ *   - El cambio se pide una vez y se comprueba que la app lo hizo bien (sin
+ *     pedirlo de nuevo: ver field_changed). Si sale algo que no se explica,
+ *     se avisa a la shell (`broken`) y en esa app no se vuelve a tocar nada.
+ *
+ * Si ya hay otro método de entrada (fcitx5, ibus), Hyprland contesta
+ * `unavailable` y este se hace a un lado (no hay pastilla ni corrección).
+ * Con la autocorrección apagada se registra SOLO mientras Bloq Mayús está
+ * encendido, para no quitarles el lugar. Nunca captura el teclado: lo que
+ * escribes le llega a la app igual que sin él. Y lo que escribes no sale de
+ * este proceso, salvo la palabra que rechazas.
  *
  * Mensajes de salida (stdout, una línea JSON cada uno)
  * ----------------------------------------------------
@@ -39,6 +58,10 @@
  *     {"caret": false}     ya no (Bloq Mayús apagado, o la app no tiene un
  *                          campo de texto activo o no dice dónde está)
  *     {"error": "…"}       algo no deja enseñarla (otro método de entrada)
+ *     {"spelling": true}   al arrancar: si hay con qué corregir (hunspell y
+ *                          el diccionario de español)
+ *     {"learned": "…"}     rechazaste esta corrección: guardarla
+ *     {"broken": true}     la app activa no hizo bien el cambio
  *
  * Entrada (stdin, una línea "clave valor" cada una; se aplica al momento)
  * ----------------------------------------------------------------------
@@ -52,7 +75,26 @@
  *     hide 1                 no enseñarla: la dibuja la shell, que en esa app
  *                            sabe mejor dónde está el cursor (Zen, Code);
  *                            "hide 0" la deja salir otra vez
+ *     correct 1              la autocorrección, encendida o no
+ *     pause 1                en pausa: la app activa es una terminal o un
+ *                            editor de código
+ *     forget 1               olvidar las aprendidas; luego van una por una
+ *     learn zokri            una aprendida
+ *     bubble-font Adwaita Sans   bubble-text 14   bubble-height 28
+ *     bubble-bg #…   bubble-border #…   bubble-ink #…   bubble-close #…
+ *                            cómo se ve la burbuja
  * Si stdin se cierra (la shell se fue), el programa termina.
+ *
+ * Depuración
+ * ----------
+ * Con CAPS_CARET_DEBUG=1 en el entorno de la shell, cada aviso de la app
+ * (surrounding_text, cause, done…) y cada cambio que se pide quedan, con su
+ * hora, en $XDG_RUNTIME_DIR/caps-caret-debug.log (solo lo lees tú). Apagado por
+ * defecto, porque ahí queda lo que escribes. Al pasar de 4 MB pasa a
+ * caps-caret-debug.log.1 (el anterior se borra): nunca hay más de ~8 MB, y
+ * los dos están en la RAM, así que se van al apagar. Sirve para ver qué cuenta cada
+ * app y cuándo: así se encontró que Zen cuenta lo que cambia el método de
+ * entrada hasta la tecla siguiente.
  */
 
 #define _GNU_SOURCE
@@ -61,6 +103,7 @@
 #include <glob.h>
 #include <math.h>
 #include <poll.h>
+#include <stdarg.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -77,6 +120,21 @@
 
 #include "input-method-unstable-v2-client-protocol.h"
 
+/* Sin hunspell instalado se compila sin autocorrección: Bloq Mayús sigue
+ * funcionando (ver caps-caret.sh). */
+#ifdef WITH_AUTOCORRECT
+#include "autocorrect.h"
+#endif
+
+/* De text-input-v3: el método de entrada los recibe tal cual, y para cuatro
+ * números no vale la pena traer ese protocolo también. */
+enum {
+    PURPOSE_NORMAL = 0,
+    HINT_HIDDEN_TEXT = 0x40,
+    HINT_SENSITIVE_DATA = 0x80,
+    CAUSE_OTHER = 1,        /* el texto lo cambió el teclado o la app */
+};
+
 /* ── El aspecto (lo manda la shell; estos son los de Theme.capsLock) ── */
 
 static struct {
@@ -91,6 +149,19 @@ static struct {
     260, 160,
     "\xee\xb1\xb7",     /* U+EC77, SF "capslock" */
     "SFShellSymbols",
+};
+
+struct rgba { double r, g, b, a; };
+
+/* La burbuja de la autocorrección (Theme.autocorrect). */
+static struct {
+    double height, text;
+    struct rgba bg, border, ink, close;
+    char font[128];
+} bubble = {
+    28, 14,
+    { 1, 1, 1, 0.98 }, { 0, 0, 0, 0.12 }, { 2 / 255.0, 132 / 255.0, 199 / 255.0, 1 }, { 0, 0, 0, 0.4 },
+    "Adwaita Sans",
 };
 
 /* Cuánto mover la pastilla dentro de la emergente. Hace falta en los
@@ -110,6 +181,7 @@ static struct wl_display *display;
 static struct wl_compositor *compositor;
 static struct wl_shm *shm;
 static struct wl_seat *seat;
+static struct wl_pointer *pointer;
 static struct zwp_input_method_manager_v2 *im_manager;
 
 /* El método de entrada: existe solo con Bloq Mayús encendido. */
@@ -140,6 +212,20 @@ static bool caret_known(void)
 static bool caps;
 static bool blocked;    /* otro método de entrada tiene el lugar */
 
+/* La autocorrección: si hay diccionario, y si la shell la quiere. */
+static bool spelling, correcting, paused;
+
+/* Lo que ofrece la burbuja ("" = nada que ofrecer) y lo que se ve en ella:
+ * al cerrarse se sigue viendo la última palabra. */
+static char offer[128], shown_offer[128];
+
+/* Qué se ve bajo el cursor. */
+enum content { NOTHING, PILL, BUBBLE };
+static enum content content = NOTHING;
+
+/* Mientras haga falta, este es el método de entrada del sistema. */
+static bool want_im(void) { return caps || (spelling && correcting); }
+
 /* ── La animación: abrir (crece con rebote) y cerrar ── */
 
 enum phase { HIDDEN, OPENING, OPEN, CLOSING };
@@ -158,6 +244,50 @@ static void emit(const char *json)
 {
     if (printf("%s\n", json) < 0 || fflush(stdout) != 0)
         exit(0);    /* la shell se cerró */
+}
+
+/* Ver "Depuración" arriba. */
+static FILE *debug_log;
+#define DEBUG_MAX (4 << 20)
+static void debug_open(void)
+{
+    const char *on = getenv("CAPS_CARET_DEBUG"), *dir = getenv("XDG_RUNTIME_DIR");
+    if (!on || strcmp(on, "1") || !dir)
+        return;
+    char path[512];
+    snprintf(path, sizeof path, "%s/caps-caret-debug.log", dir);
+    const int fd = open(path, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0600);
+    if (fd >= 0)
+        debug_log = fdopen(fd, "a");
+}
+__attribute__((format(printf, 1, 2)))
+static void debug(const char *format, ...)
+{
+    if (!debug_log)
+        return;
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    struct tm tm;
+    localtime_r(&ts.tv_sec, &tm);
+    fprintf(debug_log, "%02d:%02d:%02d.%03ld ", tm.tm_hour, tm.tm_min, tm.tm_sec, ts.tv_nsec / 1000000);
+    va_list args;
+    va_start(args, format);
+    vfprintf(debug_log, format, args);
+    va_end(args);
+    fputc('\n', debug_log);
+    fflush(debug_log);
+
+    /* Encendida siempre, crecería sin parar con todo lo que escribes. */
+    if (ftell(debug_log) > DEBUG_MAX) {
+        const char *dir = getenv("XDG_RUNTIME_DIR");
+        char path[512], old[520];
+        snprintf(path, sizeof path, "%s/caps-caret-debug.log", dir);
+        snprintf(old, sizeof old, "%s.1", path);
+        fclose(debug_log);
+        debug_log = NULL;
+        rename(path, old);
+        debug_open();
+    }
 }
 
 static void say_caret(bool on)
@@ -181,8 +311,125 @@ static double out_back(double t, double s)
 /* Lugar de sobra para el rebote (la pastilla pasa un poco de su tamaño). */
 static const double ROOM = 1.2;
 
-static int logical_w(void) { return (int)ceil(style.width * ROOM) + 2 + shift_x; }
-static int logical_h(void) { return (int)ceil(style.below + style.height * ROOM) + 2 + shift_y; }
+/* Aire alrededor de la burbuja para su sombra. */
+static const double SHADOW = 10;
+
+static double box_w, box_h;     /* lo que mide la pastilla o la burbuja */
+static double close_w;          /* de eso, lo que ocupa la × */
+static double box_x, box_y;     /* dónde quedó, para saber dónde haces clic */
+
+static int logical_w(void)
+{
+    return (int)ceil(content == BUBBLE ? box_w * 1.1 + SHADOW * 2 : box_w * ROOM) + 2 + shift_x;
+}
+static int logical_h(void)
+{
+    return (int)ceil(style.below + (content == BUBBLE ? box_h * 1.1 + SHADOW : box_h * ROOM)) + 2 + shift_y;
+}
+
+static PangoLayout *text_layout(cairo_t *cr, const char *family, double size, const char *text)
+{
+    PangoLayout *layout = pango_cairo_create_layout(cr);
+    PangoFontDescription *font = pango_font_description_new();
+    pango_font_description_set_family(font, family);
+    pango_font_description_set_absolute_size(font, size * PANGO_SCALE);
+    pango_layout_set_font_description(layout, font);
+    pango_layout_set_text(layout, text, -1);
+    pango_font_description_free(font);
+    return layout;
+}
+
+/* Cuánto mide lo que se va a dibujar (la burbuja, según su palabra). */
+static void measure(void)
+{
+    if (content != BUBBLE) {
+        box_w = style.width;
+        box_h = style.height;
+        return;
+    }
+    cairo_surface_t *none = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1);
+    cairo_t *cr = cairo_create(none);
+    PangoLayout *layout = text_layout(cr, bubble.font, bubble.text, shown_offer);
+    int w, h;
+    pango_layout_get_pixel_size(layout, &w, &h);
+    g_object_unref(layout);
+    cairo_destroy(cr);
+    cairo_surface_destroy(none);
+    box_h = bubble.height;
+    close_w = box_h * 0.95;
+    box_w = box_h * 0.4 + w + close_w;
+}
+
+static void set_color(cairo_t *cr, struct rgba c) { cairo_set_source_rgba(cr, c.r, c.g, c.b, c.a); }
+
+static void round_rect(cairo_t *cr, double x, double y, double w, double h, double radius)
+{
+    cairo_new_sub_path(cr);
+    cairo_arc(cr, x + w - radius, y + radius, radius, -M_PI / 2, 0);
+    cairo_arc(cr, x + w - radius, y + h - radius, radius, 0, M_PI / 2);
+    cairo_arc(cr, x + radius, y + h - radius, radius, M_PI / 2, M_PI);
+    cairo_arc(cr, x + radius, y + radius, radius, M_PI, 3 * M_PI / 2);
+    cairo_close_path(cr);
+}
+
+/* La pastilla de Bloq Mayús: redonda en los dos lados y el glifo, centrado
+ * por su tinta (como Icon con centerInk). */
+static void draw_pill(cairo_t *cr, double x, double y)
+{
+    round_rect(cr, x, y, box_w, box_h, box_h / 2);
+    cairo_set_source_rgba(cr, style.r, style.g, style.b, style.a);
+    cairo_fill(cr);
+
+    PangoLayout *layout = text_layout(cr, style.font, style.icon, style.glyph);
+    PangoRectangle ink;
+    pango_layout_get_pixel_extents(layout, &ink, NULL);
+    cairo_move_to(cr, x + (box_w - ink.width) / 2.0 - ink.x,
+                  y + (box_h - ink.height) / 2.0 - ink.y);
+    cairo_set_source_rgba(cr, 1, 1, 1, 1);
+    pango_cairo_show_layout(cr, layout);
+    g_object_unref(layout);
+}
+
+/* La burbuja de la corrección, como la de macOS: la palabra buena en el color
+ * de acento y una × para rechazarla. */
+static void draw_bubble(cairo_t *cr, double x, double y)
+{
+    const double radius = box_h * 0.3;
+
+    /* La sombra: capas muy tenues, cada una más chica. */
+    for (int i = (int)SHADOW; i > 0; i -= 2) {
+        const double grow = i * 0.7;
+        round_rect(cr, x - grow, y - grow + 2, box_w + grow * 2, box_h + grow * 2, radius + grow);
+        cairo_set_source_rgba(cr, 0, 0, 0, 0.035);
+        cairo_fill(cr);
+    }
+
+    round_rect(cr, x, y, box_w, box_h, radius);
+    set_color(cr, bubble.bg);
+    cairo_fill(cr);
+    round_rect(cr, x + 0.5, y + 0.5, box_w - 1, box_h - 1, radius - 0.5);
+    set_color(cr, bubble.border);
+    cairo_set_line_width(cr, 1);
+    cairo_stroke(cr);
+
+    PangoLayout *layout = text_layout(cr, bubble.font, bubble.text, shown_offer);
+    int w, h;
+    pango_layout_get_pixel_size(layout, &w, &h);
+    cairo_move_to(cr, x + box_h * 0.4, y + (box_h - h) / 2.0);
+    set_color(cr, bubble.ink);
+    pango_cairo_show_layout(cr, layout);
+    g_object_unref(layout);
+
+    const double arm = box_h * 0.12, cx = x + box_w - close_w / 2, cy = y + box_h / 2;
+    cairo_move_to(cr, cx - arm, cy - arm);
+    cairo_line_to(cr, cx + arm, cy + arm);
+    cairo_move_to(cr, cx + arm, cy - arm);
+    cairo_line_to(cr, cx - arm, cy + arm);
+    set_color(cr, bubble.close);
+    cairo_set_line_width(cr, 1.5);
+    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+    cairo_stroke(cr);
+}
 
 static void buffer_release(void *data, struct wl_buffer *buffer)
 {
@@ -195,6 +442,7 @@ static const struct wl_callback_listener frame_listener = { frame_done };
 
 static void draw(double scale, double opacity)
 {
+    measure();
     const int lw = logical_w(), lh = logical_h();
     const int bw = lw * buffer_scale, bh = lh * buffer_scale;
     const int stride = bw * 4, size = stride * bh;
@@ -225,41 +473,24 @@ static void draw(double scale, double opacity)
      * (el cursor queda más abajo que la emergente): la pastilla va abajo y
      * crece desde su esquina de abajo. */
     const bool above = rect_y >= 0;
-    double x0 = (rect_x > 0 ? rect_x : 0) + shift_x;
-    if (x0 > lw - style.width)
-        x0 = lw - style.width;
-    const double y0 = above ? lh - style.below - style.height : style.below + shift_y;
-    const double ox = x0, oy = above ? y0 + style.height : y0;
+    double x0 = (rect_x > 0 ? rect_x : 0) + shift_x
+        + (content == BUBBLE ? 7 : 0);      /* aire para la sombra de ese lado */
+    if (x0 > lw - box_w)
+        x0 = lw - box_w;
+    const double y0 = above ? lh - style.below - box_h : style.below + shift_y;
+    const double ox = x0, oy = above ? y0 + box_h : y0;
+    box_x = x0;
+    box_y = y0;
 
     cairo_push_group(cr);
     cairo_translate(cr, ox, oy);
     cairo_scale(cr, scale, scale);
     cairo_translate(cr, -ox, -oy);
 
-    /* La pastilla: redonda en los dos lados. */
-    const double radius = style.height / 2;
-    cairo_new_sub_path(cr);
-    cairo_arc(cr, x0 + style.width - radius, y0 + radius, radius, -M_PI / 2, M_PI / 2);
-    cairo_arc(cr, x0 + radius, y0 + radius, radius, M_PI / 2, 3 * M_PI / 2);
-    cairo_close_path(cr);
-    cairo_set_source_rgba(cr, style.r, style.g, style.b, style.a);
-    cairo_fill(cr);
-
-    /* El glifo, centrado por su tinta (como Icon con centerInk). */
-    PangoLayout *layout = pango_cairo_create_layout(cr);
-    PangoFontDescription *font = pango_font_description_from_string(style.font);
-    pango_font_description_set_family(font, style.font);
-    pango_font_description_set_absolute_size(font, style.icon * PANGO_SCALE);
-    pango_layout_set_font_description(layout, font);
-    pango_layout_set_text(layout, style.glyph, -1);
-    PangoRectangle ink;
-    pango_layout_get_pixel_extents(layout, &ink, NULL);
-    cairo_move_to(cr, x0 + (style.width - ink.width) / 2.0 - ink.x,
-                  y0 + (style.height - ink.height) / 2.0 - ink.y);
-    cairo_set_source_rgba(cr, 1, 1, 1, 1);
-    pango_cairo_show_layout(cr, layout);
-    pango_font_description_free(font);
-    g_object_unref(layout);
+    if (content == BUBBLE)
+        draw_bubble(cr, x0, y0);
+    else
+        draw_pill(cr, x0, y0);
 
     cairo_pop_group_to_source(cr);
     cairo_paint_with_alpha(cr, opacity);
@@ -274,6 +505,14 @@ static void draw(double scale, double opacity)
     wl_buffer_add_listener(buffer, &buffer_listener, NULL);
     wl_shm_pool_destroy(pool);
     close(fd);
+
+    /* La pastilla nunca recibe el ratón: un clic pasa a la app de abajo. La
+     * burbuja sí, solo en lo que se ve de ella. */
+    struct wl_region *region = wl_compositor_create_region(compositor);
+    if (content == BUBBLE && opacity > 0 && phase != CLOSING)
+        wl_region_add(region, (int)x0, (int)y0, (int)box_w, (int)box_h);
+    wl_surface_set_input_region(surface, region);
+    wl_region_destroy(region);
 
     wl_surface_set_buffer_scale(surface, buffer_scale);
     wl_surface_attach(surface, buffer, 0, 0);
@@ -308,9 +547,16 @@ static void render(void)
         scale = 1 - 0.6 * p * p * p;
         opacity = 1 - p;
         if (p >= 1) {
-            /* Ya no se ve: soltar el lugar de método de entrada. */
+            /* Ya no se ve. Si no hace falta para nada más, soltar el lugar
+             * de método de entrada. */
             phase = HIDDEN;
-            stop_im();
+            content = NOTHING;
+            if (want_im()) {
+                wl_surface_attach(surface, NULL, 0, 0);
+                wl_surface_commit(surface);
+            } else {
+                stop_im();
+            }
             return;
         }
     }
@@ -330,29 +576,50 @@ static void frame_done(void *data, struct wl_callback *cb, uint32_t time)
     render();
 }
 
-/* ¿Se debe ver? Con Bloq Mayús, con un campo de texto activo y sabiendo
+/* La emergente está puesta vacía, solo para saber dónde está el cursor; y ya
+ * se intentó en este campo. */
+static bool probing, field_probed;
+
+/* Lo que toca enseñar: Bloq Mayús manda (con él no se corrige). */
+static enum content wanted(void)
+{
+    if (!active)
+        return NOTHING;
+    if (caps)
+        return hidden ? NOTHING : PILL;
+    return offer[0] ? BUBBLE : NOTHING;
+}
+
+/* ¿Se debe ver? Con algo que enseñar, en un campo de texto activo y sabiendo
  * dónde está su cursor. */
 static void update(void)
 {
-    const bool want = caps && active && caret_known() && !hidden;
-    say_caret(want);
+    const enum content next = wanted();
+    const bool want = next != NOTHING && caret_known();
+    say_caret(want && next == PILL);
 
     /* Hyprland solo dice dónde está el cursor (text_input_rectangle) cuando
      * la emergente ya tiene algo dibujado: es al colocarla que lo calcula.
      * Mientras no se sabe, se enseña vacía (transparente, y sin recibir el
      * ratón): no se ve, pero así llega el rectángulo. */
-    if (caps && active && !caret_known() && surface && phase == HIDDEN) {
+    if (active && (caps || next != NOTHING || (spelling && correcting && !paused && !field_probed))
+        && !caret_known() && surface && phase == HIDDEN) {
         draw(1, 0);
         wl_surface_commit(surface);
+        probing = field_probed = true;
     }
 
-    if (want && (phase == HIDDEN || phase == CLOSING)) {
+    if (want && (phase == HIDDEN || phase == CLOSING || next != content)) {
+        content = next;
+        if (next == BUBBLE)
+            snprintf(shown_offer, sizeof shown_offer, "%s", offer);
         phase = OPENING;
         phase_start = now_ms();
         render();
     } else if (!want && phase != HIDDEN) {
-        if (!caps) {
-            /* Se apagó Bloq Mayús: se va con su animación. */
+        if (active && (!caps || content == BUBBLE)) {
+            /* Se apagó Bloq Mayús, o ya no hay nada que corregir: se va con
+             * su animación. */
             if (phase != CLOSING) {
                 phase = CLOSING;
                 phase_start = now_ms();
@@ -364,37 +631,540 @@ static void update(void)
             render();
         }
     } else if (want) {
+        if (next == BUBBLE)
+            snprintf(shown_offer, sizeof shown_offer, "%s", offer);
         render();   /* el cursor se movió o cambió el aspecto */
     }
 
-    /* Bloq Mayús apagado y nada que animar: soltar el lugar de método de
-     * entrada ya (si se estaba viendo, lo suelta el final del cierre). */
-    if (!caps && phase == HIDDEN && im)
+    /* Nada que enseñar ni animar y sin autocorrección: soltar el lugar de
+     * método de entrada ya (si se estaba viendo, lo suelta el final del
+     * cierre). */
+    if (!want_im() && phase == HIDDEN && im)
         stop_im();
 }
 
+/* ── La autocorrección ── */
+
+/* Cuántos `done` han llegado: el commit lo tiene que decir. */
+static uint32_t serial;
+
+/* El campo de texto activo, según lo cuenta la app. `before` es lo escrito
+ * hasta el cursor (solo el final: no hace falta más) y `after`, un poco de lo
+ * que sigue. En `before` los espacios duros son espacios: los navegadores
+ * ponen uno al final de lo que escribes. `raw` es tal cual, porque lo que se
+ * borra se cuenta en los bytes de la app. */
+#define KEEP 400
+static struct {
+    char raw[KEEP + 1];
+    char before[KEEP + 1], after[64];
+    char old_before[KEEP + 1], old_after[64];
+    bool fresh;         /* llegó texto en este `done` */
+    bool known;         /* `old_*` ya vale: se puede comparar */
+    bool selecting;
+    bool tells_cause;   /* la app dice quién cambió el texto */
+    bool renewed;       /* el campo cambió sin que se notara en `active` */
+    bool off;           /* aquí no: el cambio no salió como debía */
+    double calm_until;  /* hasta cuándo no corregir (ms; ver `doubt`) */
+    uint32_t hint, purpose;
+} field;
+
+/* La corrección recién hecha: para comprobar que la app la hizo bien, y para
+ * deshacerla con Retroceso. */
+static struct {
+    bool pending;       /* falta ver el resultado */
+    int waits;          /* cuántos avisos raros se han tolerado */
+    bool undoable;
+    char was[128], now[128];    /* la que escribiste y la buena */
+    char tail[KEEP + 1];        /* cómo debe quedar `before` */
+    char stale[KEEP + 1];       /* cómo estaba antes del cambio */
+    char after[64];             /* lo que había después del cursor */
+} fix;
+
+static double offer_at;             /* cuándo enseñar `offer_next` (0 = nada) */
+#ifdef WITH_AUTOCORRECT
+static char offer_next[128];
+
+static void offer_clear(void)
+{
+    offer_at = 0;
+    if (offer[0]) {
+        offer[0] = 0;
+        update();
+    }
+}
+
+#endif
+
+static void field_reset(void)
+{
+    memset(&field, 0, sizeof field);
+    memset(&fix, 0, sizeof fix);
+    offer_at = 0;
+    offer[0] = 0;
+}
+
+/* Copia el final de un texto sin partir una letra UTF-8. */
+static void copy_tail(char *out, size_t keep, const char *text, size_t n)
+{
+    if (n > keep) {
+        text += n - keep;
+        n = keep;
+        while (n && (*text & 0xc0) == 0x80)
+            text++, n--;
+    }
+    memcpy(out, text, n);
+    out[n] = 0;
+}
+
+static void field_text(const char *text, uint32_t cursor, uint32_t anchor)
+{
+    const size_t n = strlen(text);
+    if (cursor > n)
+        cursor = n;
+    copy_tail(field.raw, KEEP, text, cursor);
+    char *to = field.before;
+    for (const char *s = field.raw; *s; s++) {
+        if ((unsigned char)s[0] == 0xc2 && (unsigned char)s[1] == 0xa0)
+            s++, *to++ = ' ';
+        else
+            *to++ = *s;
+    }
+    *to = 0;
+    size_t rest = n - cursor;
+    if (rest > sizeof field.after - 1)
+        rest = sizeof field.after - 1;
+    memcpy(field.after, text + cursor, rest);
+    field.after[rest] = 0;
+    field.selecting = cursor != anchor;
+    field.fresh = true;
+}
+
+#ifdef WITH_AUTOCORRECT
+
+/* ¿Los dos textos terminan igual? Si están completos se comparan enteros;
+ * recortados a KEEP, solo el final. */
+static bool same(const char *a, size_t na, const char *b, size_t nb)
+{
+    if (na < KEEP - 16 && nb < KEEP - 16)
+        return na == nb && !memcmp(a, b, na);
+    const size_t n = 80;
+    return na >= n && nb >= n && !memcmp(a + na - n, b + nb - n, n);
+}
+
+/* Cuántos bytes de `raw` son los últimos `n` de `before`. */
+static size_t raw_bytes(size_t n)
+{
+    const size_t all = strlen(field.raw);
+    size_t at = all;
+    while (n-- && at)
+        at -= at > 1 && (unsigned char)field.raw[at - 2] == 0xc2
+              && (unsigned char)field.raw[at - 1] == 0xa0 ? 2 : 1;
+    return all - at;
+}
+
+/* Cambia los últimos `bytes` de lo escrito por `text`. */
+static void replace(size_t bytes, const char *text)
+{
+    debug("replace: borrar %zu bytes antes del cursor y escribir «%s» (cree que antes hay «…%s»)",
+          raw_bytes(bytes), text, field.before + (strlen(field.before) > 40 ? strlen(field.before) - 40 : 0));
+    zwp_input_method_v2_delete_surrounding_text(im, raw_bytes(bytes), 0);
+    /* En el protocolo viejo (text-input-v1, algunas apps Chromium) Hyprland
+     * manda el texto nuevo ANTES de lo que hay que borrar, y la palabra
+     * quedaría doble. No se puede saber qué protocolo usa la app, pero las que
+     * dicen quién cambió el texto usan el nuevo: a las demás se les manda en
+     * dos pasos, que sale bien en los dos (el precio: dos Ctrl+Z). */
+    if (!field.tells_cause)
+        zwp_input_method_v2_commit(im, serial);
+    zwp_input_method_v2_commit_string(im, text);
+    zwp_input_method_v2_commit(im, serial);
+
+    const size_t n = strlen(field.before);
+    strcpy(fix.stale, field.before);
+    strcpy(fix.after, field.after);
+    char whole[KEEP * 2];
+    snprintf(whole, sizeof whole, "%.*s%s", (int)(n - bytes), field.before, text);
+    copy_tail(fix.tail, KEEP, whole, strlen(whole));
+    fix.pending = true;
+    fix.waits = 0;
+}
+
+static void learn(const char *word)
+{
+    ac_learn(word);
+    /* Solo son letras y apóstrofos: no hay nada que escapar. */
+    char line[200];
+    snprintf(line, sizeof line, "{\"learned\": \"%s\"}", word);
+    emit(line);
+}
+
+/* ¿Esta clase de campo se corrige? Texto normal, y nada que la app marque
+ * como secreto. */
+static bool field_allows(void)
+{
+    return spelling && correcting && !paused && !caps && !field.off && !field.selecting
+        && field.purpose == PURPOSE_NORMAL
+        && !(field.hint & (HINT_HIDDEN_TEXT | HINT_SENSITIVE_DATA));
+}
+
+/* La última palabra de un texto que termina en ella. Devuelve dónde empieza,
+ * o −1 si lo que hay no es una palabra suelta (parte de una dirección, un
+ * correo, una ruta, @alguien…). */
+static int last_word(const char *text, size_t n, char *word, size_t size, bool *starts)
+{
+    /* Dónde empieza el último trozo sin espacios. */
+    size_t chunk = n;
+    while (chunk && !strchr(" \n\t", text[chunk - 1]))
+        chunk--;
+    /* Puede abrir con signos: ¿ ¡ ( " ' « “ */
+    const char *s = text + chunk;
+    for (;;) {
+        const char *next = s;
+        const unsigned c = ac_next(&next);
+        if (!(c == 0xbf || c == 0xa1 || c == '(' || c == '"' || c == '\'' || c == 0xab
+              || c == 0x201c || c == 0x2018 || c == '*' || c == '-') || next > text + n)
+            break;
+        s = next;
+    }
+    const char *begin = s;
+    if (begin >= text + n || (size_t)(text + n - begin) >= size)
+        return -1;
+    for (const char *p = begin; p < text + n;) {
+        const unsigned c = ac_next(&p);
+        if (!ac_is_letter(c) && c != '\'' && c != 0x2019)
+            return -1;
+    }
+    memcpy(word, begin, text + n - begin);
+    word[text + n - begin] = 0;
+
+    /* ¿Empieza oración? Al principio, tras un salto, o tras . ? ! */
+    size_t back = chunk;
+    while (back && text[back - 1] == ' ')
+        back--;
+    *starts = back == 0 || strchr("\n.?!", text[back - 1]) || begin > text + chunk;
+    return begin - text;
+}
+
+/* Lo que va pegado al final de una palabra y no la cambia. */
+static size_t skip_closing(const char *text, size_t n)
+{
+    for (;;) {
+        if (n && strchr(",.;:!?)\"", text[n - 1]))
+            n--;
+        else if (n > 1 && (unsigned char)text[n - 2] == 0xc2 && (unsigned char)text[n - 1] == 0xbb)
+            n -= 2;     /* » */
+        else
+            return n;
+    }
+}
+
+static bool correction_for(size_t end, char *word, char *fixed, size_t size, int *start)
+{
+    bool starts;
+    *start = last_word(field.before, end, word, size, &starts);
+    if (*start < 0)
+        return false;
+    char context[KEEP + 1];
+    memcpy(context, field.before, *start);
+    context[*start] = 0;
+    return ac_correct(word, context, starts, fixed, size);
+}
+
+/* Lo tecleado después de pedir el cambio, si el cambio no se hizo: GTK lo
+ * descarta (bien hecho) cuando ya escribiste otra letra. NULL si no es eso,
+ * o si no tecleaste nada. */
+static const char *typed_since(void)
+{
+    const size_t n = strlen(field.before), was = strlen(fix.stale);
+    for (size_t extra = 1; extra <= 24 && extra <= n; extra++)
+        if (same(field.before, n - extra, fix.stale, was))
+            return field.before + n - extra;
+    return NULL;
+}
+
+/* Un cambio salió dudoso (ver abajo): ya no se sabe bien qué hay antes del
+ * cursor. Nada de corregir hasta que pares de teclear un segundo. */
+static void doubt(void)
+{
+    fix.pending = fix.undoable = false;
+    field.calm_until = now_ms() + 1000;
+}
+
+static void field_changed(void)
+{
+    if (field.known && !strcmp(field.before, field.old_before) && !strcmp(field.after, field.old_after)
+        && !fix.pending)
+        return;     /* la app lo repite sin que haya cambiado nada */
+
+    char old_before[KEEP + 1], old_after[64];
+    const bool known = field.known;
+    strcpy(old_before, field.old_before);
+    strcpy(old_after, field.old_after);
+    strcpy(field.old_before, field.before);
+    strcpy(field.old_after, field.after);
+    field.known = true;
+
+    if (!field_allows()) {
+        fix.undoable = fix.pending = false;
+        offer_clear();
+        return;
+    }
+
+    /* ¿Ya hizo la app el cambio que se le pidió? El cambio se pide UNA vez y
+     * aquí solo se mira qué pasó: nunca se vuelve a pedir. Zen cambia la
+     * palabra al momento, pero sigue contando el texto de antes hasta la
+     * tecla siguiente; eso se leía como "no lo hizo", se pedía otra vez y se
+     * hacía DOS veces: el segundo borraba de más, «Me ggustaría». Mejor una
+     * palabra sin corregir que texto roto. */
+    if (fix.pending) {
+        const size_t n = strlen(field.before), t = strlen(fix.tail), w = strlen(fix.stale);
+        /* Moviste el cursor (cambió lo que hay después): desde aquí no se
+         * puede comprobar. Zen lo aplica igual en su sitio, no donde estás. */
+        if (strcmp(field.after, fix.after)) {
+            debug("check: moviste el cursor, ya no se comprueba");
+            doubt();
+            return;
+        }
+        if (same(field.before, n, fix.tail, t)) {
+            debug("check: el cambio quedó bien");
+            fix.pending = false;
+            return;
+        }
+        /* Sigue como antes: la app aún no lo hace, o no lo cuenta (Zen). */
+        if (same(field.before, n, fix.stale, w)) {
+            debug("check: todavía el texto de antes, esperando");
+            return;
+        }
+        /* Lo hizo y ya escribiste más (Zen lo cuenta junto con esa tecla). */
+        for (size_t extra = 1; extra <= 24 && extra <= n; extra++)
+            if (same(field.before, n - extra, fix.tail, t)) {
+                debug("check: quedó bien y escribiste «%s» después", field.before + n - extra);
+                fix.pending = fix.undoable = false;
+                return;
+            }
+        /* Lo aplicó y borraste justo después: puede ser Retroceso para
+         * deshacerlo, que se mira abajo. */
+        bool erased = false;
+        for (size_t k = 1; k <= 2 && k <= t && !erased; k++)
+            erased = same(field.before, n, fix.tail, t - k);
+        if (erased) {
+            debug("check: quedó bien y borraste después");
+            fix.pending = false;
+        } else if (typed_since()) {
+            /* El texto de antes más lo que escribiste: la app lo tiró (GTK lo
+             * hace si ya escribiste otra letra). Se queda sin corregir. */
+            debug("check: la app no lo hizo y ya escribiste «%s»: se deja así", typed_since());
+            doubt();
+            return;
+        } else if (++fix.waits <= 3) {
+            debug("check: no coincide (espera %d)", fix.waits);
+            return;     /* el paso de en medio: ya borró y falta escribir */
+        } else {
+            debug("check: BROKEN, se esperaba «…%s»", fix.tail + (t > 40 ? t - 40 : 0));
+            fix.pending = fix.undoable = false;
+            field.off = true;
+            offer_clear();
+            emit("{\"broken\": true}");
+            return;
+        }
+    }
+
+    const size_t n = strlen(field.before), was = strlen(old_before);
+
+    /* Retroceso justo después de corregir: devolver la que escribiste. */
+    if (fix.undoable) {
+        fix.undoable = false;
+        char expected[KEEP + 1];
+        strcpy(expected, fix.tail);
+        const size_t e = strlen(expected);
+        if (e && expected[e - 1] == ' ') {
+            expected[e - 1] = 0;
+            const size_t closing = e - 1 - skip_closing(expected, e - 1);
+            if (known && same(field.before, n, expected, e - 1)) {
+                char back[160];
+                snprintf(back, sizeof back, "%s%s", fix.was, expected + e - 1 - closing);
+                learn(fix.was);
+                offer_clear();
+                replace(strlen(fix.now) + closing, back);
+                return;
+            }
+        }
+    }
+
+    if (now_ms() < field.calm_until) {
+        field.calm_until = now_ms() + 1000;     /* sigues tecleando */
+        offer_clear();
+        return;
+    }
+
+    /* Solo cuenta lo que se está escribiendo: ni mover el cursor, ni pegar, ni
+     * deshacer. Es decir, lo de después no cambió, y lo de antes creció (o
+     * bajó) un par de letras. */
+    bool typed = false, erased = false;
+    if (known && !strcmp(field.after, old_after))
+        for (size_t k = 1; k <= 6 && !typed && !erased; k++) {
+            typed = k <= n && same(field.before, n - k, old_before, was);
+            erased = k <= 2 && k <= was && same(field.before, n, old_before, was - k);
+        }
+    if (!typed && !erased) {
+        offer_clear();
+        return;
+    }
+
+    char word[128], fixed[128];
+    int start;
+
+    /* Terminaste la palabra con un espacio: cambiarla. */
+    if (typed && field.before[n - 1] == ' ') {
+        offer_clear();
+        const size_t end = skip_closing(field.before, n - 1);
+        /* El espacio tiene que ser de ahora y pegado a la palabra. */
+        if (!end || field.before[end - 1] == ' ' || n - end > 16 || !caret_known())
+            return;
+        if (!correction_for(end, word, fixed, sizeof word, &start))
+            return;
+        char text[160];
+        snprintf(text, sizeof text, "%s%s", fixed, field.before + end);
+        replace(n - start, text);
+        strcpy(fix.was, word);
+        strcpy(fix.now, fixed);
+        fix.undoable = true;
+        return;
+    }
+
+    /* A media palabra (sin letras pegadas después): ofrecer la buena. */
+    const char *after = field.after;
+    if (ac_is_letter(ac_next(&after)) || !correction_for(n, word, fixed, sizeof word, &start)) {
+        offer_clear();
+        return;
+    }
+    if (ac_is_prefix(word) && strcmp(fixed, offer)) {
+        /* Puede que no hayas terminado («gustar…»): esperar a que pares. */
+        offer_clear();
+        strcpy(offer_next, fixed);
+        offer_at = now_ms() + 450;
+        return;
+    }
+    offer_at = 0;
+    strcpy(offer, fixed);
+    update();
+}
+
+static void offer_due(void)
+{
+    offer_at = 0;
+    strcpy(offer, offer_next);
+    update();
+}
+
+/* Clic en la palabra de la burbuja. */
+static void offer_accept(void)
+{
+    char word[128], fixed[128];
+    int start;
+    const size_t n = strlen(field.before);
+    if (im && active && !fix.pending && correction_for(n, word, fixed, sizeof word, &start)) {
+        replace(n - start, fixed);
+        fix.undoable = false;
+    }
+    offer_clear();
+}
+
+/* Clic en la ×: aprenderla. */
+static void offer_reject(void)
+{
+    char word[128];
+    bool starts;
+    if (last_word(field.before, strlen(field.before), word, sizeof word, &starts) >= 0)
+        learn(word);
+    offer_clear();
+}
+
+#else
+
+static void field_changed(void) {}
+static void offer_due(void) { offer_at = 0; }
+static void offer_accept(void) {}
+static void offer_reject(void) {}
+
+#endif
+
+
 /* ── El método de entrada ── */
 
-static void im_activate(void *d, struct zwp_input_method_v2 *m) { active_pending = true; }
-static void im_deactivate(void *d, struct zwp_input_method_v2 *m) { active_pending = false; }
-static void im_surrounding(void *d, struct zwp_input_method_v2 *m, const char *t, uint32_t c, uint32_t a) {}
-static void im_cause(void *d, struct zwp_input_method_v2 *m, uint32_t cause) {}
-static void im_content(void *d, struct zwp_input_method_v2 *m, uint32_t hint, uint32_t purpose) {}
+/* Solo para la depuración: qué app es, según Hyprland (el método de entrada
+ * no lo sabe). */
+static void debug_window(void)
+{
+    if (!debug_log)
+        return;
+    char line[256] = "";
+    FILE *p = popen("hyprctl activewindow -j 2>/dev/null | grep -m1 '\"class\"'", "r");
+    if (p) {
+        if (!fgets(line, sizeof line, p))
+            line[0] = 0;
+        pclose(p);
+    }
+    line[strcspn(line, "\n")] = 0;
+    debug("activate, ventana:%s", line);
+}
+
+static void im_activate(void *d, struct zwp_input_method_v2 *m)
+{
+    debug_window();
+    /* Un campo nuevo: nada de lo que se sabía del anterior vale. */
+    active_pending = true;
+    field_reset();
+    field.renewed = true;
+}
+static void im_deactivate(void *d, struct zwp_input_method_v2 *m) { debug("deactivate"); active_pending = false; }
+static void im_surrounding(void *d, struct zwp_input_method_v2 *m, const char *t, uint32_t c, uint32_t a)
+{
+    if (debug_log) {
+        const size_t n = strlen(t), at = c > n ? n : c, from = at > 60 ? at - 60 : 0;
+        debug("surrounding cursor=%u anchor=%u len=%zu «%.*s|%.*s»", c, a, n,
+              (int)(at - from), t + from, (int)(n - at > 20 ? 20 : n - at), t + at);
+    }
+    field_text(t, c, a);
+}
+static void im_cause(void *d, struct zwp_input_method_v2 *m, uint32_t cause)
+{
+    debug("cause %u", cause);
+    if (cause == CAUSE_OTHER)
+        field.tells_cause = true;
+}
+static void im_content(void *d, struct zwp_input_method_v2 *m, uint32_t hint, uint32_t purpose)
+{
+    debug("content hint=%#x purpose=%u", hint, purpose);
+    field.hint = hint;
+    field.purpose = purpose;
+}
 
 static void im_done(void *d, struct zwp_input_method_v2 *m)
 {
+    serial++;
+    debug("done %u%s", serial, field.fresh ? "" : " (sin texto nuevo)");
     if (active_pending != active) {
         active = active_pending;
-        if (!active)
+        if (!active) {
             rect_h = 0;     /* el siguiente campo dirá dónde está */
+            field_reset();
+        }
+        field_probed = false;
         update();
+    } else if (field.renewed) {
+        update();       /* se fue lo que se ofrecía en el campo anterior */
+    }
+    field.renewed = false;
+    if (active && field.fresh) {
+        field.fresh = false;
+        field_changed();
     }
 }
 
 static void im_unavailable(void *d, struct zwp_input_method_v2 *m)
 {
     /* Ya hay otro método de entrada (fcitx5, ibus…): ese se queda. */
-    emit("{\"error\": \"ya hay otro método de entrada (fcitx5, ibus): no habrá pastilla\"}");
+    emit("{\"error\": \"ya hay otro método de entrada (fcitx5, ibus): no habrá indicador de Bloq Mayús ni autocorrección\"}");
     blocked = true;
     stop_im();
 }
@@ -410,7 +1180,15 @@ static void popup_rectangle(void *d, struct zwp_input_popup_surface_v2 *p,
      * cuadro, aunque el cursor no se haya movido. Si se redibujara por cada
      * uno, el cuadro nuevo traería otro rectángulo igual, y así sin parar
      * (un bucle que se comía la CPU). Solo cuenta si cambió. */
-    if (x == rect_x && y == rect_y && w == rect_w && h == rect_h)
+    const bool same_place = x == rect_x && y == rect_y && w == rect_w && h == rect_h;
+    /* Ya contestó: quitar la vacía. Hyprland no respeta que no reciba el
+     * ratón, y se comería los clics de ese pedacito. */
+    if (probing && phase == HIDDEN && !caps) {
+        probing = false;
+        wl_surface_attach(surface, NULL, 0, 0);
+        wl_surface_commit(surface);
+    }
+    if (same_place)
         return;
     rect_x = x;
     rect_y = y;
@@ -442,7 +1220,8 @@ static const struct wl_surface_listener surface_listener = {
  * abiertas (Ghostty): Hyprland solo les avisa que hay método de entrada
  * cuando aparece uno, ellas encienden su campo de texto, pero a ESE método de
  * entrada no le llega `activate`. A uno que se registra después sí, al
- * momento. Se reintenta una sola vez por cada vez que se enciende Bloq Mayús. */
+ * momento. Se reintenta una sola vez por cada vez que se enciende Bloq Mayús (o
+ * la autocorrección, que también pasa al arrancar la shell). */
 static int retry_ticks;
 static bool retried;
 
@@ -451,12 +1230,12 @@ static void start_im(void)
     if (im || blocked || !im_manager)
         return;
     retry_ticks = retried ? 0 : 2;
+    serial = 0;
     im = zwp_input_method_manager_v2_get_input_method(im_manager, seat);
     zwp_input_method_v2_add_listener(im, &im_listener, NULL);
 
     surface = wl_compositor_create_surface(compositor);
     wl_surface_add_listener(surface, &surface_listener, NULL);
-    /* La pastilla no recibe el ratón: un clic pasa a la app de abajo. */
     struct wl_region *none = wl_compositor_create_region(compositor);
     wl_surface_set_input_region(surface, none);
     wl_region_destroy(none);
@@ -486,6 +1265,8 @@ static void stop_im(void)
     active = active_pending = false;
     rect_h = 0;
     phase = HIDDEN;
+    content = NOTHING;
+    field_reset();
     say_caret(false);
 }
 
@@ -526,7 +1307,7 @@ static void poll_caps(void)
     if (++ticks % 16 == 0)
         rescan_leds();
 
-    if (retry_ticks > 0 && --retry_ticks == 0 && im && !active && caps) {
+    if (retry_ticks > 0 && --retry_ticks == 0 && im && !active && want_im()) {
         retried = true;
         stop_im();
         start_im();
@@ -542,8 +1323,11 @@ static void poll_caps(void)
     if (caps) {
         blocked = false;    /* a lo mejor el otro método de entrada ya se fue */
         retried = false;
+        if (im && !active)
+            retry_ticks = 2;
         start_im();
     }
+    field_reset();      /* con Bloq Mayús no se corrige; al apagarlo, de cero */
     update();
 }
 
@@ -562,6 +1346,30 @@ static void put_utf8(char *out, unsigned long cp)
         out[0] = 0xf0 | (cp >> 18); out[1] = 0x80 | ((cp >> 12) & 0x3f);
         out[2] = 0x80 | ((cp >> 6) & 0x3f); out[3] = 0x80 | (cp & 0x3f); out[4] = 0;
     }
+}
+
+/* #rrggbb, o #aarrggbb como lo escribe Qt cuando tiene transparencia. */
+static struct rgba parse_color(const char *value)
+{
+    if (value[0] != '#')
+        return (struct rgba){ 0, 0, 0, 1 };
+    const unsigned long v = strtoul(value + 1, NULL, 16);
+    return (struct rgba){ ((v >> 16) & 0xff) / 255.0, ((v >> 8) & 0xff) / 255.0, (v & 0xff) / 255.0,
+                          strlen(value + 1) == 8 ? ((v >> 24) & 0xff) / 255.0 : 1 };
+}
+
+static void set_correcting(bool on)
+{
+    if (on == correcting)
+        return;
+    correcting = on;
+    field_reset();
+    if (want_im() && !im) {
+        blocked = false;
+        retried = false;
+        start_im();
+    }
+    update();
 }
 
 static void apply_line(char *line)
@@ -598,14 +1406,33 @@ static void apply_line(char *line)
         shift_y = y > 0 ? y : 0;
     }
     else if (!strcmp(line, "color") && value[0] == '#') {
-        /* #rrggbb, o #aarrggbb como lo escribe Qt cuando tiene transparencia. */
-        const unsigned long v = strtoul(value + 1, NULL, 16);
-        const size_t n = strlen(value + 1);
-        style.a = n == 8 ? ((v >> 24) & 0xff) / 255.0 : 1;
-        style.r = ((v >> 16) & 0xff) / 255.0;
-        style.g = ((v >> 8) & 0xff) / 255.0;
-        style.b = (v & 0xff) / 255.0;
+        const struct rgba c = parse_color(value);
+        style.r = c.r;
+        style.g = c.g;
+        style.b = c.b;
+        style.a = c.a;
     }
+    else if (!strcmp(line, "bubble-height")) bubble.height = atof(value);
+    else if (!strcmp(line, "bubble-text")) bubble.text = atof(value);
+    else if (!strcmp(line, "bubble-font")) snprintf(bubble.font, sizeof bubble.font, "%s", value);
+    else if (!strcmp(line, "bubble-bg")) bubble.bg = parse_color(value);
+    else if (!strcmp(line, "bubble-border")) bubble.border = parse_color(value);
+    else if (!strcmp(line, "bubble-ink")) bubble.ink = parse_color(value);
+    else if (!strcmp(line, "bubble-close")) bubble.close = parse_color(value);
+    else if (!strcmp(line, "pause")) {
+        paused = atoi(value) != 0;
+        field_reset();
+        update();
+        return;
+    }
+    else if (!strcmp(line, "correct")) {
+        set_correcting(atoi(value) != 0);
+        return;
+    }
+#ifdef WITH_AUTOCORRECT
+    else if (!strcmp(line, "forget")) ac_forget();
+    else if (!strcmp(line, "learn")) ac_learn(value);
+#endif
     if (phase == OPEN)
         render();
 }
@@ -636,21 +1463,73 @@ static void read_stdin(void)
 
 /* ── Arranque ── */
 
+/* El ratón sobre la burbuja: clic en la palabra la acepta; en la ×, la
+ * rechaza. */
+static double mouse_x, mouse_y;
+static bool mouse_here;
+
+static void mouse_enter(void *d, struct wl_pointer *p, uint32_t s, struct wl_surface *on,
+                        wl_fixed_t x, wl_fixed_t y)
+{
+    mouse_here = surface && on == surface;
+    mouse_x = wl_fixed_to_double(x);
+    mouse_y = wl_fixed_to_double(y);
+}
+static void mouse_leave(void *d, struct wl_pointer *p, uint32_t s, struct wl_surface *on) { mouse_here = false; }
+static void mouse_motion(void *d, struct wl_pointer *p, uint32_t t, wl_fixed_t x, wl_fixed_t y)
+{
+    mouse_x = wl_fixed_to_double(x);
+    mouse_y = wl_fixed_to_double(y);
+}
+static void mouse_button(void *d, struct wl_pointer *p, uint32_t s, uint32_t t, uint32_t button, uint32_t state)
+{
+    if (!mouse_here || state != WL_POINTER_BUTTON_STATE_PRESSED || content != BUBBLE || !offer[0])
+        return;
+    /* Hyprland también manda los clics en la sombra: esos no cuentan. */
+    if (mouse_x < box_x || mouse_y < box_y || mouse_x > box_x + box_w || mouse_y > box_y + box_h)
+        return;
+    if (mouse_x >= box_x + box_w - close_w)
+        offer_reject();
+    else
+        offer_accept();
+}
+static void mouse_axis(void *d, struct wl_pointer *p, uint32_t t, uint32_t axis, wl_fixed_t v) {}
+static const struct wl_pointer_listener pointer_listener = {
+    .enter = mouse_enter, .leave = mouse_leave, .motion = mouse_motion,
+    .button = mouse_button, .axis = mouse_axis,
+};
+
+static void seat_capabilities(void *d, struct wl_seat *s, uint32_t can)
+{
+    if ((can & WL_SEAT_CAPABILITY_POINTER) && !pointer) {
+        pointer = wl_seat_get_pointer(s);
+        wl_pointer_add_listener(pointer, &pointer_listener, NULL);
+    } else if (!(can & WL_SEAT_CAPABILITY_POINTER) && pointer) {
+        wl_pointer_destroy(pointer);
+        pointer = NULL;
+        mouse_here = false;
+    }
+}
+static void seat_name(void *d, struct wl_seat *s, const char *name) {}
+static const struct wl_seat_listener seat_listener = { .capabilities = seat_capabilities, .name = seat_name };
+
 static void global(void *d, struct wl_registry *r, uint32_t name, const char *iface, uint32_t version)
 {
     if (!strcmp(iface, wl_compositor_interface.name))
         compositor = wl_registry_bind(r, name, &wl_compositor_interface, version < 6 ? version : 6);
     else if (!strcmp(iface, wl_shm_interface.name))
         shm = wl_registry_bind(r, name, &wl_shm_interface, 1);
-    else if (!strcmp(iface, wl_seat_interface.name) && !seat)
+    else if (!strcmp(iface, wl_seat_interface.name) && !seat) {
         seat = wl_registry_bind(r, name, &wl_seat_interface, 1);
+        wl_seat_add_listener(seat, &seat_listener, NULL);
+    }
     else if (!strcmp(iface, zwp_input_method_manager_v2_interface.name))
         im_manager = wl_registry_bind(r, name, &zwp_input_method_manager_v2_interface, 1);
 }
 static void global_remove(void *d, struct wl_registry *r, uint32_t name) {}
 static const struct wl_registry_listener registry_listener = { global, global_remove };
 
-int main(void)
+int main(int argc, char **argv)
 {
     display = wl_display_connect(NULL);
     if (!display) {
@@ -664,8 +1543,16 @@ int main(void)
         return 1;
     }
     if (!im_manager)
-        emit("{\"error\": \"el compositor no ofrece input-method-v2: no habrá pastilla\"}");
+        emit("{\"error\": \"el compositor no ofrece input-method-v2: no habrá indicador de Bloq Mayús ni autocorrección\"}");
 
+#ifdef WITH_AUTOCORRECT
+    /* La lista de palabras la pasa caps-caret.sh. */
+    spelling = argc > 1 && ac_init(argv[1]);
+#endif
+    emit(spelling ? "{\"spelling\": true}" : "{\"spelling\": false}");
+
+    debug_open();
+    debug("arranca (autocorrección %s)", spelling ? "sí" : "no");
     fcntl(STDIN_FILENO, F_SETFL, fcntl(STDIN_FILENO, F_GETFL) | O_NONBLOCK);
 
     /* La luz de Bloq Mayús, cada 120 ms: es leer un archivo de sysfs. */
@@ -687,7 +1574,12 @@ int main(void)
 
         /* Animando sin ventana visible no llegan cuadros: el cierre se
          * termina a mano. */
-        const int timeout = phase == CLOSING ? 16 : -1;
+        int timeout = phase == CLOSING ? 16 : -1;
+        if (offer_at > 0) {
+            const int left = (int)fmax(0, offer_at - now_ms()) + 1;
+            if (timeout < 0 || left < timeout)
+                timeout = left;
+        }
         if (poll(fds, 3, timeout) < 0 && errno != EINTR) {
             wl_display_cancel_read(display);
             return 1;
@@ -713,5 +1605,7 @@ int main(void)
 
         if (phase == CLOSING && now_ms() - phase_start > style.close_ms + 50)
             render();
+        if (offer_at > 0 && now_ms() >= offer_at)
+            offer_due();
     }
 }

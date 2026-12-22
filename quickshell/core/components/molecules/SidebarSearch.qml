@@ -58,6 +58,8 @@ Rectangle {
         font.pixelSize: root.ui.window.fontBody
         clip: true
         selectByMouse: true
+        // Sin autocorrección, como TextField.
+        inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhSensitiveData
 
         onAccepted: root.accepted()
 
