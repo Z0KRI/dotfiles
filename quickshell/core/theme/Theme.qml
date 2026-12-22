@@ -309,25 +309,16 @@ Singleton {
         readonly property int slideDuration: 250   // esconderse y destaparse
     }
 
-    // El indicador de Bloq Mayús de macOS Sonoma (modules/caps): una
-    // pastilla azul con ⇪ debajo del cursor de texto mientras Bloq Mayús está
-    // activado. Medidas base, escaladas con la pantalla (ver Metrics).
+    // El indicador de Bloq Mayús de macOS Sonoma: una pastilla azul con ⇪
+    // debajo del cursor de texto mientras Bloq Mayús está activado. La dibuja
+    // data/input/caps-caret.c con estas medidas (se las pasa
+    // domain/input/CapsLock), escaladas con la pantalla (ver Metrics).
     readonly property QtObject capsLock: QtObject {
         readonly property string icon: "\uec77"   // SF: capslock
         readonly property int width: 34
         readonly property int height: 24
         readonly property int iconSize: 14
         readonly property int below: 6           // del cursor de texto a la pastilla
-
-        // Al activarlo, cuánto esperar a que caps-caret encuentre el cursor
-        // de texto antes de rendirse y ponerla junto al puntero.
-        readonly property int caretWait: 250
-
-        // Sin cursor de texto, junto al puntero: abajo a la derecha de la
-        // flecha, y solo un momento (el puntero no se puede seguir).
-        readonly property int pointerOffsetX: 14
-        readonly property int pointerOffsetY: 22
-        readonly property int pointerDuration: 2500
 
         readonly property int openDuration: 260
         readonly property real openOvershoot: 1.6

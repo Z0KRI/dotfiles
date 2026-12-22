@@ -1,8 +1,8 @@
-// El indicador de Bloq Mayús de macOS Sonoma, cuando la app NO dice dónde
-// está su cursor de texto (Code, Warp…): la pastilla azul con ⇪ sale un
-// momento junto al puntero. La de debajo del cursor de texto no se dibuja
+// El indicador de Bloq Mayús de macOS Sonoma, cuando la pastilla la tiene
+// que dibujar la shell: en las apps que por text-input no dicen dónde está su
+// cursor pero por accesibilidad sí (Code). La de las demás apps no se dibuja
 // aquí: es la ventana emergente de caps-caret (data/input), que Hyprland
-// coloca pegada al cursor. Cuándo sale cada una lo decide domain/input/CapsLock.
+// coloca pegada al cursor. Cuál sale lo decide domain/input/CapsLock.
 //
 // Una capa transparente por monitor, encima de todo, que NO recibe el ratón
 // (máscara vacía): la pastilla nunca te tapa un clic.
@@ -43,9 +43,21 @@ Scope {
             // Nada recibe el ratón.
             mask: Region {}
 
+            // Dónde va. Se queda en el último sitio al irse, para que se
+            // encoja ahí y no salte a una esquina.
+            property point spot: Qt.point(0, 0)
+
+            Binding {
+                target: overlay
+                property: "spot"
+                value: CapsLock.anchor
+                when: CapsLock.shown
+                restoreMode: Binding.RestoreNone
+            }
+
             // La pastilla, en coordenadas de esta pantalla.
-            readonly property real localX: CapsLock.anchor.x - overlay.modelData.x
-            readonly property real localY: CapsLock.anchor.y - overlay.modelData.y
+            readonly property real localX: overlay.spot.x - overlay.modelData.x
+            readonly property real localY: overlay.spot.y - overlay.modelData.y
 
             // Solo en el monitor donde cae.
             readonly property bool here: overlay.localX >= 0 && overlay.localX < overlay.width
@@ -65,7 +77,7 @@ Scope {
                 color: Theme.colors.accent
 
                 // Crece desde su esquina de arriba a la izquierda, la que
-                // está pegada al puntero, con un rebote corto (igual que la de
+                // está pegada al cursor, con un rebote corto (igual que la de
                 // caps-caret).
                 transformOrigin: Item.TopLeft
                 scale: overlay.showing ? 1 : 0.4

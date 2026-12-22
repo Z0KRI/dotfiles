@@ -2,19 +2,24 @@ pragma Singleton
 
 // REPOSITORIO: el único que habla con caps-caret (caps-caret.c, en esta
 // carpeta; su cabecera explica por qué hace falta y qué manda, y
-// caps-caret.sh lo compila la primera vez). Capa de datos: trae Bloq Mayús, si
-// la pastilla ya está debajo del cursor de texto y, cuando se le pide, dónde
-// está el puntero. Qué se enseña y cómo se ve lo decide domain/input/CapsLock.
+// caps-caret.sh lo compila la primera vez) y con caps-focus.py (el campo de
+// texto con el foco, por accesibilidad, para las apps donde caps-caret no
+// basta). Capa de datos: trae Bloq Mayús, si la pastilla está debajo del
+// cursor de texto y qué campo tiene el foco. Qué se enseña y cómo se ve lo
+// decide domain/input/CapsLock.
 //
 // La pastilla de debajo del cursor de texto la dibuja el propio caps-caret
 // (es la ventana emergente de un método de entrada: solo él puede ponerla
 // ahí). Por eso este repositorio le pasa cómo se ve (`setStyle`), y se lo
 // vuelve a pasar cada vez que arranca.
 //
-// El proceso vive lo que la shell: está quieto esperando a Hyprland y lee la
-// luz de Bloq Mayús cada 120 ms. Si se cae, vuelve a arrancar a los pocos
-// segundos; si se cae nada más arrancar varias veces seguidas (no compila,
-// falta un paquete), deja de intentarlo hasta reiniciar la shell.
+// caps-caret vive lo que la shell: está quieto esperando a Hyprland y lee la
+// luz de Bloq Mayús cada 120 ms. caps-focus arranca la primera vez que
+// activas Bloq Mayús y desde ahí también vive lo que la shell, pero solo
+// pregunta por el campo de texto mientras se le pide (`watchFocus`). Si se caen,
+// vuelven a arrancar a los pocos segundos; si se caen nada más arrancar
+// varias veces seguidas (no compila, falta un paquete), dejan de intentarlo
+// hasta reiniciar la shell.
 
 import QtQuick
 import Quickshell
@@ -29,15 +34,6 @@ Singleton {
 
     // La pastilla está debajo del cursor de texto (la app dijo dónde está).
     property bool atCaret: false
-
-    // Dónde está el puntero (en el escritorio, como lo cuenta Hyprland), o
-    // null mientras no se ha preguntado.
-    property var pointer: null
-
-    function askPointer(): void {
-        if (!pointerProbe.running)
-            pointerProbe.running = true;
-    }
 
     // Cómo se ve la pastilla: { width, height, icon, below, color, glyph,
     // font, open, close, overshoot }. Ver la cabecera de caps-caret.c.
@@ -54,7 +50,68 @@ Singleton {
         let lines = "";
         for (const key in root.style)
             lines += key + " " + root.style[key] + "\n";
+        lines += "shift " + root.shift.x + " " + root.shift.y + "\n";
+        lines += "hide " + (root.hidden ? 1 : 0) + "\n";
         helper.write(lines);
+    }
+
+    // Cuánto mover la pastilla de caps-caret (la esquina de un popover de
+    // GTK4; ver la cabecera de caps-caret.c). (0, 0) = donde la pone Hyprland.
+    property point shift: Qt.point(0, 0)
+
+    function setShift(x: int, y: int): void {
+        if (root.shift.x === x && root.shift.y === y)
+            return;
+        root.shift = Qt.point(x, y);
+        if (helper.running)
+            helper.write("shift " + x + " " + y + "\n");
+    }
+
+    // Que caps-caret no enseñe su pastilla porque la dibuja la shell (ver
+    // la cabecera de caps-caret.c).
+    property bool hidden: false
+
+    function setHidden(on: bool): void {
+        if (root.hidden === on)
+            return;
+        root.hidden = on;
+        if (helper.running)
+            helper.write("hide " + (on ? 1 : 0) + "\n");
+    }
+
+    // El campo de texto con el foco, por accesibilidad: { pid, caret, popup }
+    // en coordenadas de su ventana, o null. Ver la cabecera de caps-focus.py.
+    property var field: null
+
+    // Que caps-focus pregunte (Bloq Mayús encendido) o se quede quieto. El
+    // pid es el de la ventana activa: ahí busca el campo con el foco.
+    property bool watching: false
+    property int watchedPid: 0
+
+    function watchFocus(on: bool, pid: int): void {
+        root.watching = on;
+        root.watchedPid = pid;
+        if (!on)
+            root.field = null;
+        if (focusWatcher.running)
+            focusWatcher.write(root.watchLine());
+        else if (on && !focusRestart.running && root.focusFailures < 3)
+            focusWatcher.running = true;
+    }
+
+    function watchLine(): string {
+        return root.watching ? "active 1 " + root.watchedPid + "\n" : "active 0\n";
+    }
+
+    // Las apps (Code, Zen, Qt) solo exponen su accesibilidad si al ARRANCAR
+    // ya está encendida en el sistema. Se enciende aquí, con la shell, aunque
+    // caps-focus no arranque hasta la primera vez que actives Bloq Mayús: si
+    // ya estuviera escuchando cuando la shell se registra, Qt suelta un aviso
+    // en el log.
+    Process {
+        command: ["busctl", "--user", "set-property", "org.a11y.Bus", "/org/a11y/bus",
+            "org.a11y.Status", "IsEnabled", "b", "true"]
+        running: true
     }
 
     // ── El proceso ──
@@ -100,7 +157,7 @@ Singleton {
             if (root.quickFailures < 3)
                 restart.start();
             else
-                console.warn("caps-caret: no arranca; el indicador de Bloq Mayús irá junto al puntero");
+                console.warn("caps-caret: no arranca; no habrá indicador de Bloq Mayús");
         }
     }
 
@@ -111,20 +168,53 @@ Singleton {
         onTriggered: helper.running = true
     }
 
+    // ── caps-focus ──
+
+    property real focusStartedAt: 0
+    property int focusFailures: 0
+
     Process {
-        id: pointerProbe
+        id: focusWatcher
 
-        command: ["hyprctl", "cursorpos", "-j"]
+        command: ["python3", "-I", Quickshell.shellPath("data/input/caps-focus.py")]
+        stdinEnabled: true
 
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const p = JSON.parse(this.text);
-                    root.pointer = { x: p.x, y: p.y };
-                } catch (e) {
-                    root.pointer = null;
-                }
+        onRunningChanged: {
+            if (focusWatcher.running) {
+                root.focusStartedAt = Date.now();
+                focusWatcher.write(root.watchLine());
             }
         }
+
+        stdout: SplitParser {
+            onRead: line => {
+                let message;
+                try {
+                    message = JSON.parse(line);
+                } catch (e) {
+                    return;
+                }
+                if (message.focus !== undefined && root.watching)
+                    root.field = message.focus;
+                if (message.error)
+                    console.warn("caps-focus:", message.error);
+            }
+        }
+
+        onExited: (code, status) => {
+            root.field = null;
+            root.focusFailures = Date.now() - root.focusStartedAt < 5000 ? root.focusFailures + 1 : 0;
+            if (root.focusFailures < 3)
+                focusRestart.start();
+            else
+                console.warn("caps-focus: no arranca; en Code y en los popovers de GTK no habrá indicador de Bloq Mayús");
+        }
+    }
+
+    Timer {
+        id: focusRestart
+
+        interval: 3000
+        onTriggered: focusWatcher.running = true
     }
 }

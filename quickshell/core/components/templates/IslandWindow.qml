@@ -36,17 +36,22 @@ PanelWindow {
     // `hyprctl getoption render:direct_scanout`.)
     WlrLayershell.layer: WlrLayer.Overlay
 
-    // Teclado bajo demanda, y solo en la ventana que enseña la island.
+    // Teclado bajo demanda, y solo mientras el puntero está encima o ya
+    // estás escribiendo en ella.
     //
     // Las superficies de layer-shell no reciben teclas salvo que lo pidan, así
     // que sin esto un campo de texto dentro de la island no escribe nada: ves
     // el cursor parpadear y no entra ni una letra.
     //
     // `OnDemand` y no `Exclusive`: el compositor solo le da el teclado si haces
-    // clic dentro. Mientras no toques nada, las teclas siguen yendo a tu
-    // ventana. El precio es que al hacer clic en la island tu aplicación pierde
-    // el foco un momento; lo recupera cuando la island se va.
-    WlrLayershell.keyboardFocus: root.maskItem !== null
+    // clic dentro. Pero Hyprland, al APARECER una capa `OnDemand`, le da el
+    // teclado sin clic: cada notificación le quitaba el foco a tu ventana un
+    // momento (se perdían letras, y la app soltaba el campo de texto, con lo
+    // que el indicador de Bloq Mayús se iba). Por eso aparece con `None` y
+    // pide el teclado solo cuando el puntero entra; lo mantiene mientras lo
+    // tenga (`Window.active`), para que escribir una respuesta no se corte si
+    // el puntero sale.
+    WlrLayershell.keyboardFocus: root.maskItem !== null && (hover.hovered || contentHolder.Window.active)
         ? WlrKeyboardFocus.OnDemand
         : WlrKeyboardFocus.None
 
@@ -57,5 +62,10 @@ PanelWindow {
     Item {
         id: contentHolder
         anchors.fill: parent
+
+        // Solo llega dentro de la máscara: fuera, el ratón atraviesa.
+        HoverHandler {
+            id: hover
+        }
     }
 }

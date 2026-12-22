@@ -1,19 +1,24 @@
 pragma Singleton
 
-// DOMINIO: el indicador de Bloq Mayús de macOS Sonoma. Decide si se ve,
-// dónde y cómo.
+// DOMINIO: el indicador de Bloq Mayús de macOS Sonoma. Con Bloq Mayús
+// activado y un campo de texto con el foco, una pastilla ⇪ va debajo del
+// cursor de texto y lo sigue mientras escribes. Nunca junto al puntero ni
+// en otro lado: si no se sabe dónde está el cursor, no sale.
 //
-//   - Con Bloq Mayús activado y un campo de texto con el foco, va debajo del
-//     cursor de texto y lo sigue mientras escribes, como en macOS. Esa
-//     pastilla la pone Hyprland en su sitio y la dibuja caps-caret
-//     (data/input): este dominio solo le dice cómo se ve (`style`).
-//   - Si la app no dice dónde está su cursor (Code, Warp…), la dibuja
-//     modules/caps junto al puntero al activar Bloq Mayús, y se va a los
-//     2,5 s: el puntero no se puede seguir sin estar preguntándole a Hyprland
-//     a cada rato.
+// Hay dos formas de saber dónde está el cursor, y se usan en este orden:
 //
-// Las coordenadas del puntero son las del escritorio (las de Hyprland): cada
-// monitor resta su posición.
+//   1. caps-caret (método de entrada): Hyprland coloca la pastilla, pegada
+//      al cursor de las apps que usan text-input (GTK, Qt, Zen, Ghostty).
+//      En los popovers de GTK4 Hyprland la deja corrida justo lo que mide la
+//      esquina del popover: caps-focus dice cuánto y se le pasa (`shift`).
+//   2. caps-focus (accesibilidad): para las apps que por text-input no dicen
+//      dónde está su cursor pero por accesibilidad sí (Code), y para los
+//      navegadores (Zen), que por text-input cuentan dónde ESTABA el cursor
+//      y por accesibilidad dónde está. Esa pastilla la dibuja modules/caps,
+//      en la posición de la ventana más la del cursor dentro de ella.
+//      En GTK y Qt no se usa aunque contesten: sus coordenadas por
+//      accesibilidad vienen corridas unos píxeles (cuentan la sombra de la
+//      ventana), y por text-input son exactas.
 
 import QtQuick
 import Quickshell
@@ -26,60 +31,68 @@ Singleton {
 
     readonly property bool engaged: CapsLockRepository.capsOn
 
-    // La pastilla ya está debajo del cursor de texto.
+    // caps-caret ya la tiene debajo del cursor de texto.
     readonly property bool atCaret: root.engaged && CapsLockRepository.atCaret
 
-    // Recién activado y sin cursor de texto: junto al puntero un momento.
-    property bool pointerMoment: false
+    // El campo con el foco según accesibilidad, solo si es de la ventana que
+    // tienes delante (el pid de las dos coincide).
+    readonly property var field: {
+        const field = CapsLockRepository.field;
+        const window = root.window;
+        return field && window && field.pid === window.pid ? field : null;
+    }
 
-    // La de junto al puntero (la que dibuja modules/caps).
-    readonly property bool shown: root.engaged && !root.atCaret
-                                  && root.pointerMoment && CapsLockRepository.pointer !== null
-
-    // Dónde va su esquina de arriba a la izquierda.
-    readonly property point anchor: {
-        const p = CapsLockRepository.pointer;
-        if (p)
-            return Qt.point(p.x + Theme.capsLock.pointerOffsetX, p.y + Theme.capsLock.pointerOffsetY);
-        return Qt.point(0, 0);
+    // La ventana activa ({ pid, x, y, width, height }). Se vuelve a leer
+    // cuando cambia el campo: así, si cambias de ventana, cuenta la nueva.
+    readonly property var window: {
+        CapsLockRepository.field;
+        return HyprlandRepository.activeWindow();
     }
 
     onEngagedChanged: {
-        pointerTimer.stop();
-        root.pointerMoment = false;
-        // Al activarlo, darle un momento a caps-caret para encontrar el
-        // cursor de texto; si no, la pastilla saldría un instante junto al
-        // puntero en TODAS las apps.
         if (root.engaged)
-            caretWait.restart();
-        else
-            caretWait.stop();
+            HyprlandRepository.refreshWindows();
+        const window = HyprlandRepository.activeWindow();
+        CapsLockRepository.watchFocus(root.engaged, window ? window.pid : 0);
     }
 
-    Timer {
-        id: caretWait
+    // ── Popovers de GTK4: mover la pastilla de caps-caret ──
 
-        interval: Theme.capsLock.caretWait
-        onTriggered: {
-            if (root.atCaret)
-                return;
-            CapsLockRepository.askPointer();
-            root.pointerMoment = true;
-            pointerTimer.restart();
-        }
+    readonly property point shift: root.field && root.field.popup
+                                   ? Qt.point(root.field.popup.x, root.field.popup.y)
+                                   : Qt.point(0, 0)
+
+    onShiftChanged: CapsLockRepository.setShift(root.shift.x, root.shift.y)
+
+    // ── La que dibuja modules/caps (Code, Zen) ──
+
+    // Los toolkits cuyo cursor por accesibilidad es de fiar.
+    readonly property var trusted: ["Gecko", "Chromium"]
+
+    // Esta app dice bien su cursor por accesibilidad: manda esa pastilla y
+    // caps-caret se calla.
+    readonly property bool preferField: root.field !== null && root.field.caret !== null
+                                        && root.trusted.includes(root.field.toolkit)
+
+    onPreferFieldChanged: CapsLockRepository.setHidden(root.preferField)
+
+    readonly property bool shown: root.engaged && root.field !== null && root.field.caret !== null
+                                  && (root.preferField || !root.atCaret)
+
+    // Su esquina de arriba a la izquierda, en el escritorio: debajo del
+    // cursor, alineada a su izquierda.
+    readonly property point anchor: {
+        if (!root.shown)
+            return Qt.point(0, 0);
+        const caret = root.field.caret;
+        return Qt.point(root.window.x + caret.x,
+                        root.window.y + caret.y + caret.h + root.ui.px(Theme.capsLock.below));
     }
 
-    Timer {
-        id: pointerTimer
-
-        interval: Theme.capsLock.pointerDuration
-        onTriggered: root.pointerMoment = false
-    }
-
-    // ── Cómo se ve la de debajo del cursor de texto ──
+    // ── Cómo se ve ──
     //
-    // Los mismos tokens que la de modules/caps, a la escala del monitor
-    // enfocado (donde está el campo de texto). Se le vuelve a pasar cuando
+    // Los tokens de Theme.capsLock, a la escala del monitor enfocado (donde
+    // está el campo de texto). A caps-caret se le vuelve a pasar cuando
     // cambia algo: el color de acento se elige en Ajustes.
     readonly property Metrics ui: Theme.metricsFor(HyprlandRepository.focusedMonitorName)
 

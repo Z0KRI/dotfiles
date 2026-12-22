@@ -232,17 +232,25 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
   derecho.
 
 - **Bloq Mayús**, como en macOS Sonoma: mientras está activado, una pastilla
-  azul con ⇪ debajo del cursor de texto, que lo sigue al escribir. La pone
-  ahí Hyprland: `data/input/caps-caret.c` se presenta como método de entrada
-  (input-method-v2) solo mientras Bloq Mayús está activado, y la pastilla es
-  su ventana emergente, la que Hyprland pega al cursor de las apps que usan
-  text-input (GTK, Qt, Zen, Ghostty). No toca lo que escribes. Se compila
-  solo al arrancar la shell (`caps-caret.sh`, en `~/.cache/dotfiles`).
-  Las apps que no dicen dónde está su cursor (Code sin
-  `--enable-wayland-ime`, Warp) la ven un momento junto al puntero. Si usas
-  fcitx5 o ibus, ellos tienen el lugar de método de entrada y la pastilla
-  sale siempre junto al puntero. En Zen va un paso atrasada: Firefox le
-  cuenta a Hyprland dónde *estaba* el cursor.
+  azul con ⇪ debajo del cursor de texto, que lo sigue al escribir. Nunca
+  junto al puntero ni en otro lado: si no se sabe dónde está el cursor, no
+  sale. Se sabe de dos formas:
+  - `data/input/caps-caret.c` se presenta como método de entrada
+    (input-method-v2) solo mientras Bloq Mayús está activado, y la pastilla
+    es su ventana emergente, la que Hyprland pega al cursor de las apps que
+    usan text-input (GTK, Qt, Ghostty). No toca lo que escribes. Se compila
+    solo al arrancar la shell (`caps-caret.sh`, en `~/.cache/dotfiles`).
+  - `data/input/caps-focus.py` pregunta por accesibilidad (AT-SPI) en las
+    apps que por text-input no lo dicen bien: Code (necesita
+    `"editor.accessibilitySupport": "on"`, que `install.sh` agrega a tu
+    `settings.json` si falta) y Zen. También dice dónde está
+    un popover de GTK4 (Renombrar en Archivos), porque ahí Hyprland deja la
+    pastilla corrida justo esa distancia.
+
+  La shell enciende la accesibilidad del sistema al arrancar: las apps que
+  ya estaban abiertas la notan al reiniciarlas. Warp no dice dónde está su
+  cursor por ninguna de las dos. Si usas fcitx5 o ibus, ellos tienen el
+  lugar de método de entrada y solo sale en Code y Zen.
 
 Hyprland deja libre lo que ocupa el marco: `gaps_out` se cuenta desde su borde
 de adentro. Todas las medidas viven en `Theme.frame`; el trazo, en

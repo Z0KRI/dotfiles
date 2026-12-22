@@ -29,7 +29,7 @@
  * Solo hay un método de entrada a la vez. Para no quitarle el lugar a
  * fcitx5 o ibus, este se registra SOLO mientras Bloq Mayús está encendido; y
  * si ya hay otro, Hyprland contesta `unavailable` y este se hace a un lado
- * (la shell enseña la pastilla junto al puntero). Nunca captura el teclado:
+ * (y no hay pastilla). Nunca captura el teclado:
  * lo que escribes le llega a la app igual que sin él.
  *
  * Mensajes de salida (stdout, una línea JSON cada uno)
@@ -47,6 +47,11 @@
  *     glyph ec77             el código del glifo, en hexadecimal
  *     font SFShellSymbols    la familia de la fuente del glifo
  *     open 260   close 160   overshoot 1.6          la animación
+ *     shift 319 175          mover la pastilla esto, en px lógicos (ver
+ *                            `shift_x`); "shift 0 0" la devuelve a su sitio
+ *     hide 1                 no enseñarla: la dibuja la shell, que en esa app
+ *                            sabe mejor dónde está el cursor (Zen, Code);
+ *                            "hide 0" la deja salir otra vez
  * Si stdin se cierra (la shell se fue), el programa termina.
  */
 
@@ -88,6 +93,17 @@ static struct {
     "SFShellSymbols",
 };
 
+/* Cuánto mover la pastilla dentro de la emergente. Hace falta en los
+ * popovers de GTK4 (Renombrar en Archivos): GTK cuenta el cursor desde la
+ * esquina del popover y Hyprland lo suma a la de la VENTANA, así que la
+ * emergente queda arriba a la izquierda del cursor justo lo que mide esa
+ * esquina. La shell la sabe por accesibilidad (caps-focus.py) y la manda;
+ * con ella la pastilla vuelve a quedar debajo del cursor. */
+static int shift_x, shift_y;
+
+/* La shell la dibuja ella (ver "hide" arriba). */
+static bool hidden;
+
 /* ── Wayland ── */
 
 static struct wl_display *display;
@@ -109,6 +125,17 @@ static bool active_pending, active;
 /* Dónde está el cursor de texto, relativo a la ventana emergente. Sin
  * alto, la app todavía no lo ha dicho. */
 static int rect_x, rect_y, rect_w, rect_h;
+
+/* ¿El rectángulo es de verdad un cursor de texto? Es una rayita: alto como
+ * una línea y casi sin ancho. Code (Chromium) manda siempre un cuadro de
+ * 500×500 que no dice nada de dónde está el cursor; con eso la pastilla
+ * salía junto a la ventana. Un cursor nunca mide eso, ni con el texto muy
+ * grande: más de CARET_MAX px se trata como "no se sabe dónde está". */
+#define CARET_MAX 200
+static bool caret_known(void)
+{
+    return rect_h > 0 && rect_h <= CARET_MAX && rect_w <= CARET_MAX;
+}
 
 static bool caps;
 static bool blocked;    /* otro método de entrada tiene el lugar */
@@ -154,8 +181,8 @@ static double out_back(double t, double s)
 /* Lugar de sobra para el rebote (la pastilla pasa un poco de su tamaño). */
 static const double ROOM = 1.2;
 
-static int logical_w(void) { return (int)ceil(style.width * ROOM) + 2; }
-static int logical_h(void) { return (int)ceil(style.below + style.height * ROOM) + 2; }
+static int logical_w(void) { return (int)ceil(style.width * ROOM) + 2 + shift_x; }
+static int logical_h(void) { return (int)ceil(style.below + style.height * ROOM) + 2 + shift_y; }
 
 static void buffer_release(void *data, struct wl_buffer *buffer)
 {
@@ -198,10 +225,10 @@ static void draw(double scale, double opacity)
      * (el cursor queda más abajo que la emergente): la pastilla va abajo y
      * crece desde su esquina de abajo. */
     const bool above = rect_y >= 0;
-    double x0 = rect_x > 0 ? rect_x : 0;
+    double x0 = (rect_x > 0 ? rect_x : 0) + shift_x;
     if (x0 > lw - style.width)
         x0 = lw - style.width;
-    const double y0 = above ? lh - style.below - style.height : style.below;
+    const double y0 = above ? lh - style.below - style.height : style.below + shift_y;
     const double ox = x0, oy = above ? y0 + style.height : y0;
 
     cairo_push_group(cr);
@@ -307,14 +334,14 @@ static void frame_done(void *data, struct wl_callback *cb, uint32_t time)
  * dónde está su cursor. */
 static void update(void)
 {
-    const bool want = caps && active && rect_h > 0;
+    const bool want = caps && active && caret_known() && !hidden;
     say_caret(want);
 
     /* Hyprland solo dice dónde está el cursor (text_input_rectangle) cuando
      * la emergente ya tiene algo dibujado: es al colocarla que lo calcula.
      * Mientras no se sabe, se enseña vacía (transparente, y sin recibir el
      * ratón): no se ve, pero así llega el rectángulo. */
-    if (caps && active && rect_h <= 0 && surface && phase == HIDDEN) {
+    if (caps && active && !caret_known() && surface && phase == HIDDEN) {
         draw(1, 0);
         wl_surface_commit(surface);
     }
@@ -367,7 +394,7 @@ static void im_done(void *d, struct zwp_input_method_v2 *m)
 static void im_unavailable(void *d, struct zwp_input_method_v2 *m)
 {
     /* Ya hay otro método de entrada (fcitx5, ibus…): ese se queda. */
-    emit("{\"error\": \"ya hay otro método de entrada: la pastilla irá junto al puntero\"}");
+    emit("{\"error\": \"ya hay otro método de entrada (fcitx5, ibus): no habrá pastilla\"}");
     blocked = true;
     stop_im();
 }
@@ -410,10 +437,20 @@ static const struct wl_surface_listener surface_listener = {
     surface_enter, surface_leave, surface_scale, surface_transform,
 };
 
+/* Ticks de la luz (120 ms) que faltan para darse por vencido esperando
+ * `activate` y volver a registrarse. Hace falta en las apps GTK4 recién
+ * abiertas (Ghostty): Hyprland solo les avisa que hay método de entrada
+ * cuando aparece uno, ellas encienden su campo de texto, pero a ESE método de
+ * entrada no le llega `activate`. A uno que se registra después sí, al
+ * momento. Se reintenta una sola vez por cada vez que se enciende Bloq Mayús. */
+static int retry_ticks;
+static bool retried;
+
 static void start_im(void)
 {
     if (im || blocked || !im_manager)
         return;
+    retry_ticks = retried ? 0 : 2;
     im = zwp_input_method_manager_v2_get_input_method(im_manager, seat);
     zwp_input_method_v2_add_listener(im, &im_listener, NULL);
 
@@ -489,6 +526,12 @@ static void poll_caps(void)
     if (++ticks % 16 == 0)
         rescan_leds();
 
+    if (retry_ticks > 0 && --retry_ticks == 0 && im && !active && caps) {
+        retried = true;
+        stop_im();
+        start_im();
+    }
+
     const bool now = read_caps();
     if (now == caps && !first)
         return;
@@ -498,6 +541,7 @@ static void poll_caps(void)
 
     if (caps) {
         blocked = false;    /* a lo mejor el otro método de entrada ya se fue */
+        retried = false;
         start_im();
     }
     update();
@@ -536,6 +580,23 @@ static void apply_line(char *line)
     else if (!strcmp(line, "close")) style.close_ms = atoi(value) > 0 ? atoi(value) : 1;
     else if (!strcmp(line, "glyph")) put_utf8(style.glyph, strtoul(value, NULL, 16));
     else if (!strcmp(line, "font")) snprintf(style.font, sizeof style.font, "%s", value);
+    else if (!strcmp(line, "hide")) {
+        hidden = atoi(value) != 0;
+        /* Se va sin animación: la de la shell aparece en el mismo sitio. */
+        if (hidden && phase != HIDDEN) {
+            phase = HIDDEN;
+            draw(1, 0);
+            wl_surface_commit(surface);
+        }
+        update();
+        return;
+    }
+    else if (!strcmp(line, "shift")) {
+        int x = 0, y = 0;
+        sscanf(value, "%d %d", &x, &y);
+        shift_x = x > 0 ? x : 0;
+        shift_y = y > 0 ? y : 0;
+    }
     else if (!strcmp(line, "color") && value[0] == '#') {
         /* #rrggbb, o #aarrggbb como lo escribe Qt cuando tiene transparencia. */
         const unsigned long v = strtoul(value + 1, NULL, 16);
@@ -603,7 +664,7 @@ int main(void)
         return 1;
     }
     if (!im_manager)
-        emit("{\"error\": \"el compositor no ofrece input-method-v2: la pastilla irá junto al puntero\"}");
+        emit("{\"error\": \"el compositor no ofrece input-method-v2: no habrá pastilla\"}");
 
     fcntl(STDIN_FILENO, F_SETFL, fcntl(STDIN_FILENO, F_GETFL) | O_NONBLOCK);
 
