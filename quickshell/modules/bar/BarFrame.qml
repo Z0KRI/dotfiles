@@ -119,6 +119,10 @@ FrameWindow {
     // El Centro de control y la batería salen del mismo lado que las
     // notificaciones: uno a la vez, para no encimarse.
     onDrawerChanged: {
+        // La tira de uso de IA (modules/usage) vive en el mismo borde: se
+        // guarda mientras hay un cajón de la derecha abierto en este monitor.
+        FramePanels.setRightDrawer(root.screen.name, root.isRight(root.drawer) ? root.drawer : "");
+
         if (root.isRight(root.drawer)) {
             root.rightShown = root.drawer;
             if (NotificationCenter.isOpenOn(root.screen.name))

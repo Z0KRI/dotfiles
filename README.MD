@@ -289,6 +289,16 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
     `hypr/hosts/<equipo>.lua`. El registro está en la RAM (se borra al apagar)
     y al pasar de 4 MB pasa a `.log.1`: nunca ocupa más de ~8 MB.
 
+- **Uso de IA**: a media altura del borde derecho, una tira angosta con un
+  anillo por cada CLI de IA que tengas **instalado y con sesión iniciada**
+  (Claude Code, Codex, Gemini). El anillo enseña el límite más lleno de ese
+  CLI y su color, qué tan lleno va (verde, amarillo, naranja). Al pasar el
+  cursor sale un globo con todos sus límites y cuándo se reinician. Con un
+  solo CLI lleva debajo cuánto falta; sin ninguno, la tira no existe. Se
+  guarda mientras el Centro de control, las notificaciones o el portapapeles
+  ocupan ese borde. Los números los trae `data/ai/ai-usage.py` cada 5 min.
+  `qs ipc call usage demo` la enseña con datos de ejemplo.
+
 Hyprland deja libre lo que ocupa el marco: `gaps_out` se cuenta desde su borde
 de adentro. Todas las medidas viven en `Theme.frame`; el trazo, en
 `core/utils/FramePath.qml`.

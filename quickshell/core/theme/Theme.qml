@@ -338,6 +338,38 @@ Singleton {
         readonly property color close: root.isDark ? "#80ffffff" : "#66000000"
     }
 
+    // La tira de uso de IA (modules/usage): un anillo por CLI, a media
+    // altura del borde derecho, y un globo con el detalle al pasar el cursor.
+    // Medidas base, escaladas con la pantalla (ui.px).
+    readonly property QtObject usage: QtObject {
+        readonly property int stripWidth: 52
+        readonly property int pad: 16             // arriba y abajo de los anillos
+        readonly property int item: 64            // alto de cada anillo con su %
+        readonly property int itemSingle: 82      // con un solo CLI: lleva el tiempo debajo
+        readonly property int ring: 36
+        readonly property real ringStroke: 3.5
+
+        // Las uniones con el marco: alas largas (bajan mucho, entran poco).
+        readonly property int wingX: 16
+        readonly property int wingY: 40
+        readonly property int corner: 24
+
+        readonly property int bubbleWidth: 240
+        readonly property int bubbleGap: 20       // de la tira al globo
+        readonly property int bubbleCorner: 20
+        readonly property int bubbleTip: 14       // cuánto sale el pico
+
+        // Qué tan lleno va: hasta 50 %, hasta 70 % y de ahí en adelante.
+        readonly property color low: "#2ee88a"
+        readonly property color mid: "#f2f23a"
+        readonly property color high: "#ff5a1f"
+        readonly property color track: Qt.rgba(1, 1, 1, 0.16)
+
+        readonly property int showDuration: 420
+        readonly property int hideDuration: 300
+        readonly property int bubbleFade: 140
+    }
+
     // Redimensionar ventanas flotantes desde las esquinas (modules/resize),
     // como en macOS Tahoe: al acercar el cursor a una esquina sale un arco
     // blanco que la abraza, y arrastrarlo cambia el tamaño.
