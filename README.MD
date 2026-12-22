@@ -267,6 +267,19 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
     hay escrito o dónde está el cursor (muchas de Electron).
   - No alcanza a corregir la última palabra si mandas el mensaje con Enter: el
     cambio se hace con el espacio, porque la shell nunca captura el teclado.
+  - Cada cambio se pide **una sola vez** y luego se mira si quedó bien. Zen
+    (Firefox) cambia la palabra al instante, pero no lo cuenta hasta la
+    tecla siguiente; antes eso se leía como "no lo hizo", se pedía otra vez y
+    se hacía doble («Me ggustaría»). Si el resultado sale dudoso (moviste el
+    cursor, la app no hizo el cambio), no corrige nada hasta que paras de
+    teclear un segundo. Si es un texto que no se explica, en esa app no se
+    vuelve a corregir hasta reiniciar la shell.
+  - Una tecla pegada al espacio (menos de ~10 ms, más rápido de lo que teclea
+    una persona) le llega a Zen antes que el cambio y la palabra sale revuelta.
+    El método de entrada no lo puede evitar: el cambio ya salió.
+  - Para ver qué cuenta cada app: `pkill qs; CAPS_CARET_DEBUG=1 qs -d` y mira
+    `$XDG_RUNTIME_DIR/caps-caret-debug.log`. Ahí queda lo que escribes (solo
+    lo lees tú); reinicia sin la variable al terminar.
 
 Hyprland deja libre lo que ocupa el marco: `gaps_out` se cuenta desde su borde
 de adentro. Todas las medidas viven en `Theme.frame`; el trazo, en

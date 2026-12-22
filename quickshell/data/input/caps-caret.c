@@ -40,8 +40,9 @@
  *   - Nada en contraseñas, terminales, correos ni direcciones web (la app
  *     dice qué clase de campo es), ni donde no se sabe dónde está el cursor:
  *     no se cambia nada sin poder enseñártelo.
- *   - Se comprueba que la app hizo el cambio bien. Si no, se avisa a la shell
- *     (`broken`) y en esa app no se vuelve a tocar nada.
+ *   - El cambio se pide una vez y se comprueba que la app lo hizo bien (sin
+ *     pedirlo de nuevo: ver field_changed). Si sale algo que no se explica,
+ *     se avisa a la shell (`broken`) y en esa app no se vuelve a tocar nada.
  *
  * Si ya hay otro método de entrada (fcitx5, ibus), Hyprland contesta
  * `unavailable` y este se hace a un lado (no hay pastilla ni corrección).
@@ -83,6 +84,15 @@
  *     bubble-bg #…   bubble-border #…   bubble-ink #…   bubble-close #…
  *                            cómo se ve la burbuja
  * Si stdin se cierra (la shell se fue), el programa termina.
+ *
+ * Depuración
+ * ----------
+ * Con CAPS_CARET_DEBUG=1 en el entorno de la shell, cada aviso de la app
+ * (surrounding_text, cause, done…) y cada cambio que se pide quedan, con su
+ * hora, en $XDG_RUNTIME_DIR/caps-caret-debug.log (solo lo lees tú). Apagado por
+ * defecto, porque ahí queda lo que escribes. Sirve para ver qué cuenta cada
+ * app y cuándo: así se encontró que Zen cuenta lo que cambia el método de
+ * entrada hasta la tecla siguiente.
  */
 
 #define _GNU_SOURCE
@@ -91,6 +101,7 @@
 #include <glob.h>
 #include <math.h>
 #include <poll.h>
+#include <stdarg.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -231,6 +242,37 @@ static void emit(const char *json)
 {
     if (printf("%s\n", json) < 0 || fflush(stdout) != 0)
         exit(0);    /* la shell se cerró */
+}
+
+/* Ver "Depuración" arriba. */
+static FILE *debug_log;
+static void debug_open(void)
+{
+    const char *on = getenv("CAPS_CARET_DEBUG"), *dir = getenv("XDG_RUNTIME_DIR");
+    if (!on || strcmp(on, "1") || !dir)
+        return;
+    char path[512];
+    snprintf(path, sizeof path, "%s/caps-caret-debug.log", dir);
+    const int fd = open(path, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0600);
+    if (fd >= 0)
+        debug_log = fdopen(fd, "a");
+}
+__attribute__((format(printf, 1, 2)))
+static void debug(const char *format, ...)
+{
+    if (!debug_log)
+        return;
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    struct tm tm;
+    localtime_r(&ts.tv_sec, &tm);
+    fprintf(debug_log, "%02d:%02d:%02d.%03ld ", tm.tm_hour, tm.tm_min, tm.tm_sec, ts.tv_nsec / 1000000);
+    va_list args;
+    va_start(args, format);
+    vfprintf(debug_log, format, args);
+    va_end(args);
+    fputc('\n', debug_log);
+    fflush(debug_log);
 }
 
 static void say_caret(bool on)
@@ -607,6 +649,7 @@ static struct {
     bool tells_cause;   /* la app dice quién cambió el texto */
     bool renewed;       /* el campo cambió sin que se notara en `active` */
     bool off;           /* aquí no: el cambio no salió como debía */
+    double calm_until;  /* hasta cuándo no corregir (ms; ver `doubt`) */
     uint32_t hint, purpose;
 } field;
 
@@ -614,15 +657,12 @@ static struct {
  * deshacerla con Retroceso. */
 static struct {
     bool pending;       /* falta ver el resultado */
-    int waits;          /* cuántos avisos de antes del cambio se han tolerado */
+    int waits;          /* cuántos avisos raros se han tolerado */
     bool undoable;
     char was[128], now[128];    /* la que escribiste y la buena */
     char tail[KEEP + 1];        /* cómo debe quedar `before` */
-    char stale[KEEP + 1];       /* cómo estaba antes del cambio… */
-    size_t bytes;               /* …y lo que se cambió de su final… */
-    char text[160];             /* …por esto */
-    int tries;
-    double retry_at;            /* cuándo volver a pedirlo (0 = no hace falta) */
+    char stale[KEEP + 1];       /* cómo estaba antes del cambio */
+    char after[64];             /* lo que había después del cursor */
 } fix;
 
 static double offer_at;             /* cuándo enseñar `offer_next` (0 = nada) */
@@ -710,6 +750,8 @@ static size_t raw_bytes(size_t n)
 /* Cambia los últimos `bytes` de lo escrito por `text`. */
 static void replace(size_t bytes, const char *text)
 {
+    debug("replace: borrar %zu bytes antes del cursor y escribir «%s» (cree que antes hay «…%s»)",
+          raw_bytes(bytes), text, field.before + (strlen(field.before) > 40 ? strlen(field.before) - 40 : 0));
     zwp_input_method_v2_delete_surrounding_text(im, raw_bytes(bytes), 0);
     /* En el protocolo viejo (text-input-v1, algunas apps Chromium) Hyprland
      * manda el texto nuevo ANTES de lo que hay que borrar, y la palabra
@@ -723,10 +765,7 @@ static void replace(size_t bytes, const char *text)
 
     const size_t n = strlen(field.before);
     strcpy(fix.stale, field.before);
-    fix.bytes = bytes;
-    if (text != fix.text)
-        snprintf(fix.text, sizeof fix.text, "%s", text);
-    fix.retry_at = 0;
+    strcpy(fix.after, field.after);
     char whole[KEEP * 2];
     snprintf(whole, sizeof whole, "%.*s%s", (int)(n - bytes), field.before, text);
     copy_tail(fix.tail, KEEP, whole, strlen(whole));
@@ -816,31 +855,23 @@ static bool correction_for(size_t end, char *word, char *fixed, size_t size, int
 }
 
 /* Lo tecleado después de pedir el cambio, si el cambio no se hizo: GTK lo
- * descarta (bien hecho) cuando ya escribiste otra letra. NULL si no es eso. */
+ * descarta (bien hecho) cuando ya escribiste otra letra. NULL si no es eso,
+ * o si no tecleaste nada. */
 static const char *typed_since(void)
 {
     const size_t n = strlen(field.before), was = strlen(fix.stale);
-    for (size_t extra = 0; extra <= 24 && extra <= n; extra++)
+    for (size_t extra = 1; extra <= 24 && extra <= n; extra++)
         if (same(field.before, n - extra, fix.stale, was))
             return field.before + n - extra;
     return NULL;
 }
 
-/* Paraste de teclear y el cambio sigue sin hacerse: pedirlo otra vez, ahora
- * con lo que escribiste después. */
-static void fix_retry(void)
+/* Un cambio salió dudoso (ver abajo): ya no se sabe bien qué hay antes del
+ * cursor. Nada de corregir hasta que pares de teclear un segundo. */
+static void doubt(void)
 {
-    fix.retry_at = 0;
-    const char *extra = field_allows() && im && active ? typed_since() : NULL;
-    if (!fix.pending || !extra || ++fix.tries > 3
-        || strlen(fix.text) + strlen(extra) >= sizeof fix.text) {
-        fix.pending = fix.undoable = false;
-        return;
-    }
-    if (*extra)
-        fix.undoable = false;
-    strcat(fix.text, extra);
-    replace(fix.bytes + strlen(extra), fix.text);
+    fix.pending = fix.undoable = false;
+    field.calm_until = now_ms() + 1000;
 }
 
 static void field_changed(void)
@@ -863,39 +894,63 @@ static void field_changed(void)
         return;
     }
 
-    /* ¿Ya hizo la app el cambio que se le pidió? */
+    /* ¿Ya hizo la app el cambio que se le pidió? El cambio se pide UNA vez y
+     * aquí solo se mira qué pasó: nunca se vuelve a pedir. Zen cambia la
+     * palabra al momento, pero sigue contando el texto de antes hasta la
+     * tecla siguiente; eso se leía como "no lo hizo", se pedía otra vez y se
+     * hacía DOS veces: el segundo borraba de más, «Me ggustaría». Mejor una
+     * palabra sin corregir que texto roto. */
     if (fix.pending) {
-        if (same(field.before, strlen(field.before), fix.tail, strlen(fix.tail))) {
+        const size_t n = strlen(field.before), t = strlen(fix.tail), w = strlen(fix.stale);
+        /* Moviste el cursor (cambió lo que hay después): desde aquí no se
+         * puede comprobar. Zen lo aplica igual en su sitio, no donde estás. */
+        if (strcmp(field.after, fix.after)) {
+            debug("check: moviste el cursor, ya no se comprueba");
+            doubt();
+            return;
+        }
+        if (same(field.before, n, fix.tail, t)) {
+            debug("check: el cambio quedó bien");
             fix.pending = false;
-            fix.retry_at = 0;
             return;
         }
-        if (typed_since()) {
-            fix.retry_at = now_ms() + 90;
+        /* Sigue como antes: la app aún no lo hace, o no lo cuenta (Zen). */
+        if (same(field.before, n, fix.stale, w)) {
+            debug("check: todavía el texto de antes, esperando");
             return;
         }
-        fix.retry_at = 0;
-        /* Alcanzaste a teclear algo entre medio: el cambio está, más atrás. */
-        const size_t n = strlen(fix.tail), take = n > 24 ? 24 : n;
-        const char *found = strstr(field.before, fix.tail + n - take);
-        if (found && strlen(found) <= take + 6) {
+        /* Lo hizo y ya escribiste más (Zen lo cuenta junto con esa tecla). */
+        for (size_t extra = 1; extra <= 24 && extra <= n; extra++)
+            if (same(field.before, n - extra, fix.tail, t)) {
+                debug("check: quedó bien y escribiste «%s» después", field.before + n - extra);
+                fix.pending = fix.undoable = false;
+                return;
+            }
+        /* Lo aplicó y borraste justo después: puede ser Retroceso para
+         * deshacerlo, que se mira abajo. */
+        bool erased = false;
+        for (size_t k = 1; k <= 2 && k <= t && !erased; k++)
+            erased = same(field.before, n, fix.tail, t - k);
+        if (erased) {
+            debug("check: quedó bien y borraste después");
             fix.pending = false;
-            fix.undoable = false;
+        } else if (typed_since()) {
+            /* El texto de antes más lo que escribiste: la app lo tiró (GTK lo
+             * hace si ya escribiste otra letra). Se queda sin corregir. */
+            debug("check: la app no lo hizo y ya escribiste «%s»: se deja así", typed_since());
+            doubt();
             return;
-        }
-        /* No se hizo y no paraste de escribir: esa se queda como está. */
-        const size_t w = strlen(fix.stale);
-        if (strstr(field.before, fix.stale + (w > 40 ? w - 40 : 0))) {
+        } else if (++fix.waits <= 3) {
+            debug("check: no coincide (espera %d)", fix.waits);
+            return;     /* el paso de en medio: ya borró y falta escribir */
+        } else {
+            debug("check: BROKEN, se esperaba «…%s»", fix.tail + (t > 40 ? t - 40 : 0));
             fix.pending = fix.undoable = false;
+            field.off = true;
+            offer_clear();
+            emit("{\"broken\": true}");
             return;
         }
-        if (++fix.waits <= 3)
-            return;     /* un aviso de antes, o el paso de en medio */
-        fix.pending = fix.undoable = false;
-        field.off = true;
-        offer_clear();
-        emit("{\"broken\": true}");
-        return;
     }
 
     const size_t n = strlen(field.before), was = strlen(old_before);
@@ -914,11 +969,16 @@ static void field_changed(void)
                 snprintf(back, sizeof back, "%s%s", fix.was, expected + e - 1 - closing);
                 learn(fix.was);
                 offer_clear();
-                fix.tries = 0;
                 replace(strlen(fix.now) + closing, back);
                 return;
             }
         }
+    }
+
+    if (now_ms() < field.calm_until) {
+        field.calm_until = now_ms() + 1000;     /* sigues tecleando */
+        offer_clear();
+        return;
     }
 
     /* Solo cuenta lo que se está escribiendo: ni mover el cursor, ni pegar, ni
@@ -949,7 +1009,6 @@ static void field_changed(void)
             return;
         char text[160];
         snprintf(text, sizeof text, "%s%s", fixed, field.before + end);
-        fix.tries = 0;
         replace(n - start, text);
         strcpy(fix.was, word);
         strcpy(fix.now, fixed);
@@ -989,7 +1048,6 @@ static void offer_accept(void)
     int start;
     const size_t n = strlen(field.before);
     if (im && active && !fix.pending && correction_for(n, word, fixed, sizeof word, &start)) {
-        fix.tries = 0;
         replace(n - start, fixed);
         fix.undoable = false;
     }
@@ -1010,7 +1068,6 @@ static void offer_reject(void)
 
 static void field_changed(void) {}
 static void offer_due(void) { offer_at = 0; }
-static void fix_retry(void) { fix.retry_at = 0; }
 static void offer_accept(void) {}
 static void offer_reject(void) {}
 
@@ -1019,25 +1076,50 @@ static void offer_reject(void) {}
 
 /* ── El método de entrada ── */
 
+/* Solo para la depuración: qué app es, según Hyprland (el método de entrada
+ * no lo sabe). */
+static void debug_window(void)
+{
+    if (!debug_log)
+        return;
+    char line[256] = "";
+    FILE *p = popen("hyprctl activewindow -j 2>/dev/null | grep -m1 '\"class\"'", "r");
+    if (p) {
+        if (!fgets(line, sizeof line, p))
+            line[0] = 0;
+        pclose(p);
+    }
+    line[strcspn(line, "\n")] = 0;
+    debug("activate, ventana:%s", line);
+}
+
 static void im_activate(void *d, struct zwp_input_method_v2 *m)
 {
+    debug_window();
     /* Un campo nuevo: nada de lo que se sabía del anterior vale. */
     active_pending = true;
     field_reset();
     field.renewed = true;
 }
-static void im_deactivate(void *d, struct zwp_input_method_v2 *m) { active_pending = false; }
+static void im_deactivate(void *d, struct zwp_input_method_v2 *m) { debug("deactivate"); active_pending = false; }
 static void im_surrounding(void *d, struct zwp_input_method_v2 *m, const char *t, uint32_t c, uint32_t a)
 {
+    if (debug_log) {
+        const size_t n = strlen(t), at = c > n ? n : c, from = at > 60 ? at - 60 : 0;
+        debug("surrounding cursor=%u anchor=%u len=%zu «%.*s|%.*s»", c, a, n,
+              (int)(at - from), t + from, (int)(n - at > 20 ? 20 : n - at), t + at);
+    }
     field_text(t, c, a);
 }
 static void im_cause(void *d, struct zwp_input_method_v2 *m, uint32_t cause)
 {
+    debug("cause %u", cause);
     if (cause == CAUSE_OTHER)
         field.tells_cause = true;
 }
 static void im_content(void *d, struct zwp_input_method_v2 *m, uint32_t hint, uint32_t purpose)
 {
+    debug("content hint=%#x purpose=%u", hint, purpose);
     field.hint = hint;
     field.purpose = purpose;
 }
@@ -1045,6 +1127,7 @@ static void im_content(void *d, struct zwp_input_method_v2 *m, uint32_t hint, ui
 static void im_done(void *d, struct zwp_input_method_v2 *m)
 {
     serial++;
+    debug("done %u%s", serial, field.fresh ? "" : " (sin texto nuevo)");
     if (active_pending != active) {
         active = active_pending;
         if (!active) {
@@ -1453,6 +1536,8 @@ int main(int argc, char **argv)
 #endif
     emit(spelling ? "{\"spelling\": true}" : "{\"spelling\": false}");
 
+    debug_open();
+    debug("arranca (autocorrección %s)", spelling ? "sí" : "no");
     fcntl(STDIN_FILENO, F_SETFL, fcntl(STDIN_FILENO, F_GETFL) | O_NONBLOCK);
 
     /* La luz de Bloq Mayús, cada 120 ms: es leer un archivo de sysfs. */
@@ -1475,10 +1560,9 @@ int main(int argc, char **argv)
         /* Animando sin ventana visible no llegan cuadros: el cierre se
          * termina a mano. */
         int timeout = phase == CLOSING ? 16 : -1;
-        const double alarms[] = { offer_at, fix.retry_at };
-        for (int i = 0; i < 2; i++) {
-            const int left = (int)fmax(0, alarms[i] - now_ms()) + 1;
-            if (alarms[i] > 0 && (timeout < 0 || left < timeout))
+        if (offer_at > 0) {
+            const int left = (int)fmax(0, offer_at - now_ms()) + 1;
+            if (timeout < 0 || left < timeout)
                 timeout = left;
         }
         if (poll(fds, 3, timeout) < 0 && errno != EINTR) {
@@ -1508,7 +1592,5 @@ int main(int argc, char **argv)
             render();
         if (offer_at > 0 && now_ms() >= offer_at)
             offer_due();
-        if (fix.retry_at > 0 && now_ms() >= fix.retry_at)
-            fix_retry();
     }
 }
