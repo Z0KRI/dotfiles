@@ -35,8 +35,9 @@
  *
  *   - Al escribir una palabra que no existe, sale la burbuja con la buena.
  *   - Con el espacio, se cambia. Con un clic en la burbuja, también.
- *   - Retroceso justo después la regresa a como la escribiste y la aprende:
- *     no se vuelve a corregir. La × de la burbuja también la aprende.
+ *   - Retroceso justo después (3 s) la regresa a como la escribiste, y esa
+ *     no se vuelve a cambiar hasta reiniciar. La × de la burbuja la aprende
+ *     para siempre.
  *   - Nada en contraseñas, terminales, correos ni direcciones web (la app
  *     dice qué clase de campo es), ni donde no se sabe dónde está el cursor:
  *     no se cambia nada sin poder enseñártelo.
@@ -674,6 +675,7 @@ static struct {
     bool pending;       /* falta ver el resultado */
     int waits;          /* cuántos avisos raros se han tolerado */
     bool undoable;
+    double undo_until;          /* Retroceso la deshace hasta esta hora (ms) */
     char was[128], now[128];    /* la que escribiste y la buena */
     char tail[KEEP + 1];        /* cómo debe quedar `before` */
     char stale[KEEP + 1];       /* cómo estaba antes del cambio */
@@ -857,11 +859,35 @@ static size_t skip_closing(const char *text, size_t n)
     }
 }
 
+/* Las que regresaste con Retroceso. No se guardan como aprendidas (eso es la
+ * ×): casi siempre el Retroceso es porque la corrección no era la que
+ * querías («tfos» → «tos», querías «todos»), no porque tu palabra esté bien,
+ * y guardarlas llenaba la lista de erratas que ya nunca se corregían. Solo
+ * se dejan en paz mientras viva el programa, para no volver a cambiarte la
+ * misma palabra al terminar de arreglarla. */
+#define SPARED 32
+static char spared[SPARED][128];
+static int spared_next;
+
+static void spare(const char *word)
+{
+    snprintf(spared[spared_next], sizeof spared[0], "%s", word);
+    spared_next = (spared_next + 1) % SPARED;
+}
+
+static bool is_spared(const char *word)
+{
+    for (int i = 0; i < SPARED; i++)
+        if (spared[i][0] && !strcmp(spared[i], word))
+            return true;
+    return false;
+}
+
 static bool correction_for(size_t end, char *word, char *fixed, size_t size, int *start)
 {
     bool starts;
     *start = last_word(field.before, end, word, size, &starts);
-    if (*start < 0)
+    if (*start < 0 || is_spared(word))
         return false;
     char context[KEEP + 1];
     memcpy(context, field.before, *start);
@@ -970,7 +996,11 @@ static void field_changed(void)
 
     const size_t n = strlen(field.before), was = strlen(old_before);
 
-    /* Retroceso justo después de corregir: devolver la que escribiste. */
+    /* Retroceso justo después de corregir: devolver la que escribiste. Solo
+     * en los primeros segundos: más tarde es que estás editando otra cosa
+     * (se vio un Retroceso 13 s después que deshizo «coordinación»). */
+    if (fix.undoable && now_ms() >= fix.undo_until)
+        fix.undoable = false;
     if (fix.undoable) {
         fix.undoable = false;
         char expected[KEEP + 1];
@@ -982,7 +1012,7 @@ static void field_changed(void)
             if (known && same(field.before, n, expected, e - 1)) {
                 char back[160];
                 snprintf(back, sizeof back, "%s%s", fix.was, expected + e - 1 - closing);
-                learn(fix.was);
+                spare(fix.was);
                 offer_clear();
                 replace(strlen(fix.now) + closing, back);
                 return;
@@ -1028,6 +1058,7 @@ static void field_changed(void)
         strcpy(fix.was, word);
         strcpy(fix.now, fixed);
         fix.undoable = true;
+        fix.undo_until = now_ms() + 3000;
         return;
     }
 
