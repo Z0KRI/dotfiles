@@ -76,6 +76,8 @@ Singleton {
 
     // ── Teclado ─────────────────────────────────────────────
     property alias keyboardSwapCommand: adapter.keyboardSwapCommand
+    property alias autocorrect: adapter.autocorrect
+    property alias autocorrectLearned: adapter.autocorrectLearned
 
     // ── Spotlight ───────────────────────────────────────────
     property alias launcherHistory: adapter.launcherHistory
@@ -165,6 +167,10 @@ Singleton {
 
             // ⌘ y ⌥ cambiadas en los teclados Apple (domain/keyboard/AppleKeyboard).
             property bool keyboardSwapCommand: false
+            // Corregir la ortografía al escribir (domain/input/Autocorrect) y
+            // las palabras cuya corrección rechazaste, en minúsculas.
+            property bool autocorrect: true
+            property var autocorrectLearned: []
 
             property bool launcherHistory: true
             property string launcherSearchEngine: "google" // google | duckduckgo | bing

@@ -10,11 +10,12 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.domain.settings
 import qs.domain.desktop
+import qs.domain.input
 import qs.domain.keyboard
-import qs.domain.system
 import qs.domain.power
+import qs.domain.settings
+import qs.domain.system
 import qs.domain.time
 
 Scope {
@@ -57,9 +58,12 @@ Scope {
     //
     // DateTime: la zona horaria automática (si la encendiste) se revisa al
     // arrancar y cada 2 horas.
+    //
+    // Autocorrect: corrige al escribir desde que arranca la shell.
     readonly property var awake: [Appearance.dark, Brightness.value, NightLight.enabled,
                                   AppleKeyboard.swapCommandOption, SoftwareUpdate.available,
-                                  BatteryHealth.recording, DateTime.autoZone]
+                                  BatteryHealth.recording, DateTime.autoZone,
+                                  Autocorrect.enabled]
 
     LazyLoader {
         active: SettingsControl.shown

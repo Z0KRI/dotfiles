@@ -236,7 +236,7 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
   junto al puntero ni en otro lado: si no se sabe dónde está el cursor, no
   sale. Se sabe de dos formas:
   - `data/input/caps-caret.c` se presenta como método de entrada
-    (input-method-v2) solo mientras Bloq Mayús está activado, y la pastilla
+    (input-method-v2), y la pastilla
     es su ventana emergente, la que Hyprland pega al cursor de las apps que
     usan text-input (GTK, Qt, Ghostty). No toca lo que escribes. Se compila
     solo al arrancar la shell (`caps-caret.sh`, en `~/.cache/dotfiles`).
@@ -251,6 +251,22 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
   ya estaban abiertas la notan al reiniciarlas. Warp no dice dónde está su
   cursor por ninguna de las dos. Si usas fcitx5 o ibus, ellos tienen el
   lugar de método de entrada y solo sale en Code y Zen.
+
+- **Autocorrección**, como la de macOS: al escribir mal una palabra sale debajo
+  del cursor la buena, y con el espacio se cambia (o con un clic en ella).
+  Retroceso justo después deja la tuya y la aprende; la × también. Se apaga, y
+  se olvidan las aprendidas, en Ajustes › Teclado.
+  - La hace el mismo `caps-caret.c`: solo puede haber un método de entrada.
+    Mientras está encendida lo es todo el tiempo, así que fcitx5 o ibus no
+    pueden estar a la vez.
+  - `data/input/autocorrect.c` decide: hunspell dice qué palabras existen (en
+    español y en inglés) y `words/es-en.txt`, cuáles se usan más. Las que
+    escribes seguido y no son de diccionario van en `words/extra.txt`.
+  - No corrige en contraseñas, correos ni direcciones, en terminales y editores
+    de código (`domain/input/Autocorrect`), ni en las apps que no dicen qué
+    hay escrito o dónde está el cursor (muchas de Electron).
+  - No alcanza a corregir la última palabra si mandas el mensaje con Enter: el
+    cambio se hace con el espacio, porque la shell nunca captura el teclado.
 
 Hyprland deja libre lo que ocupa el marco: `gaps_out` se cuenta desde su borde
 de adentro. Todas las medidas viven en `Theme.frame`; el trazo, en

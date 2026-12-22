@@ -4,6 +4,7 @@
 //   - Tus teclados: cuáles hay, por dónde y su batería (los Bluetooth).
 //   - Distribución: cada teclado puede tener la suya. Con varios, eliges en
 //     la lista de cuál estás hablando.
+//   - Entrada de texto: la autocorrección y las palabras que aprendió.
 //   - Teclado Apple: la tecla fn, ⌘ y ⌥, las ° y <, y qué hace su fila de
 //     arriba. Solo aparece con un teclado Apple conectado: al Dell o al ROG
 //     no les cambia nada.
@@ -15,6 +16,7 @@ import qs.core.theme
 import qs.core.components.atoms
 import qs.core.components.molecules
 import qs.core.components.organisms
+import qs.domain.input
 import qs.domain.keyboard
 import qs.domain.settings
 
@@ -143,6 +145,43 @@ SettingsPage {
                     size: root.ui.px(15)
                     color: Theme.colors.accent
                 }
+            }
+        }
+    }
+
+    // ── entrada de texto ──────────────────────────────────────────
+    SettingsGroup {
+        header: "Entrada de texto"
+        footer: Autocorrect.available
+            ? "La corrección sale debajo del cursor y se aplica con el espacio. Retroceso, justo "
+              + "después, deja la palabra como la escribiste. En español y en inglés; no en "
+              + "terminales, editores de código ni contraseñas."
+            : "Faltan los diccionarios. Instálalos con ./install.sh y reinicia la shell."
+
+        ToggleRow {
+            enabled: Autocorrect.available
+            glyph: Theme.systemIcons.languages
+            title: "Corregir ortografía automáticamente"
+            subtitle: "Lo que escribes no sale de esta computadora."
+            checked: Autocorrect.enabled && Autocorrect.available
+            onToggled: Autocorrect.setEnabled(!Autocorrect.enabled)
+        }
+
+        SettingsRow {
+            visible: Autocorrect.learned.length > 0
+            indent: true
+            title: "Palabras aprendidas"
+            subtitle: {
+                // Las últimas primero, y sin desbordar la fila.
+                const recent = Autocorrect.learned.slice(-6).reverse().join(", ");
+                const more = Autocorrect.learned.length - 6;
+                return recent + (more > 0 ? " y " + more + " más" : "");
+            }
+
+            PushButton {
+                text: "Olvidar"
+                destructive: true
+                onClicked: Autocorrect.forgetLearned()
             }
         }
     }

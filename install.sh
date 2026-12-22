@@ -86,6 +86,9 @@ PACKAGES=(
     bluez-utils                   # bluetoothctl, por si quieres emparejar desde la terminal
     python-gobject                # el agente que enseña el código al emparejar (data/bluetooth/pair-agent.py) y caps-focus.py
     at-spi2-core                  # accesibilidad: dónde está el cursor de texto en Code y en los popovers de GTK, para Bloq Mayús (data/input/caps-focus.py)
+    hunspell                      # la autocorrección (data/input/autocorrect.c): qué palabras existen
+    hunspell-es_mx                # su diccionario de español
+    hunspell-en_us                # su diccionario de inglés
     wayland                       # wayland-scanner y libwayland: compilar el indicador de Bloq Mayús (data/input/caps-caret.c)
     cairo                         # dibuja la pastilla de Bloq Mayús bajo el cursor de texto (caps-caret.c)
     pango                         # el glifo ⇪ de esa pastilla, con la fuente de SF Symbols (caps-caret.c)
@@ -1016,6 +1019,15 @@ check() {
         ok "caps-caret se puede compilar (Bloq Mayús bajo el cursor de texto)"
     else
         warn "no se puede compilar caps-caret (base-devel, wayland, cairo, pango): no habrá indicador de Bloq Mayús"
+        problems=$((problems + 1))
+    fi
+
+    # Sin hunspell, caps-caret se compila igual pero no corrige.
+    if pkg-config --exists hunspell 2>/dev/null \
+        && compgen -G "/usr/share/hunspell/es_*.dic" >/dev/null; then
+        ok "hunspell y su diccionario de español (autocorrección)"
+    else
+        warn "falta hunspell o hunspell-es_mx: no habrá autocorrección"
         problems=$((problems + 1))
     fi
 
