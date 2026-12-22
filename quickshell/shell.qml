@@ -48,7 +48,8 @@ ShellRoot {
     // que la barra: así el marco y sus pestañas quedan encima.
     WindowResize {}
 
-    // El indicador de Bloq Mayús, como en macOS Sonoma.
+    // El indicador de Bloq Mayús, como en macOS Sonoma (lo dibuja
+    // caps-caret; este solo lo pone en marcha).
     CapsIndicator {}
     Bar {}
     Island {}

@@ -29,7 +29,7 @@
  * Solo hay un método de entrada a la vez. Para no quitarle el lugar a
  * fcitx5 o ibus, este se registra SOLO mientras Bloq Mayús está encendido; y
  * si ya hay otro, Hyprland contesta `unavailable` y este se hace a un lado
- * (la shell enseña la pastilla junto al puntero). Nunca captura el teclado:
+ * (y no hay pastilla). Nunca captura el teclado:
  * lo que escribes le llega a la app igual que sin él.
  *
  * Mensajes de salida (stdout, una línea JSON cada uno)
@@ -378,7 +378,7 @@ static void im_done(void *d, struct zwp_input_method_v2 *m)
 static void im_unavailable(void *d, struct zwp_input_method_v2 *m)
 {
     /* Ya hay otro método de entrada (fcitx5, ibus…): ese se queda. */
-    emit("{\"error\": \"ya hay otro método de entrada: la pastilla irá junto al puntero\"}");
+    emit("{\"error\": \"ya hay otro método de entrada (fcitx5, ibus): no habrá pastilla\"}");
     blocked = true;
     stop_im();
 }
@@ -614,7 +614,7 @@ int main(void)
         return 1;
     }
     if (!im_manager)
-        emit("{\"error\": \"el compositor no ofrece input-method-v2: la pastilla irá junto al puntero\"}");
+        emit("{\"error\": \"el compositor no ofrece input-method-v2: no habrá pastilla\"}");
 
     fcntl(STDIN_FILENO, F_SETFL, fcntl(STDIN_FILENO, F_GETFL) | O_NONBLOCK);
 

@@ -2,9 +2,9 @@ pragma Singleton
 
 // REPOSITORIO: el único que habla con caps-caret (caps-caret.c, en esta
 // carpeta; su cabecera explica por qué hace falta y qué manda, y
-// caps-caret.sh lo compila la primera vez). Capa de datos: trae Bloq Mayús, si
-// la pastilla ya está debajo del cursor de texto y, cuando se le pide, dónde
-// está el puntero. Qué se enseña y cómo se ve lo decide domain/input/CapsLock.
+// caps-caret.sh lo compila la primera vez). Capa de datos: trae Bloq Mayús y
+// si la pastilla está debajo del cursor de texto. Cómo se ve lo decide
+// domain/input/CapsLock.
 //
 // La pastilla de debajo del cursor de texto la dibuja el propio caps-caret
 // (es la ventana emergente de un método de entrada: solo él puede ponerla
@@ -14,7 +14,8 @@ pragma Singleton
 // El proceso vive lo que la shell: está quieto esperando a Hyprland y lee la
 // luz de Bloq Mayús cada 120 ms. Si se cae, vuelve a arrancar a los pocos
 // segundos; si se cae nada más arrancar varias veces seguidas (no compila,
-// falta un paquete), deja de intentarlo hasta reiniciar la shell.
+// falta un paquete), deja de intentarlo hasta reiniciar la shell: entonces
+// no hay pastilla.
 
 import QtQuick
 import Quickshell
@@ -29,15 +30,6 @@ Singleton {
 
     // La pastilla está debajo del cursor de texto (la app dijo dónde está).
     property bool atCaret: false
-
-    // Dónde está el puntero (en el escritorio, como lo cuenta Hyprland), o
-    // null mientras no se ha preguntado.
-    property var pointer: null
-
-    function askPointer(): void {
-        if (!pointerProbe.running)
-            pointerProbe.running = true;
-    }
 
     // Cómo se ve la pastilla: { width, height, icon, below, color, glyph,
     // font, open, close, overshoot }. Ver la cabecera de caps-caret.c.
@@ -100,7 +92,7 @@ Singleton {
             if (root.quickFailures < 3)
                 restart.start();
             else
-                console.warn("caps-caret: no arranca; el indicador de Bloq Mayús irá junto al puntero");
+                console.warn("caps-caret: no arranca; no habrá indicador de Bloq Mayús");
         }
     }
 
@@ -109,22 +101,5 @@ Singleton {
 
         interval: 3000
         onTriggered: helper.running = true
-    }
-
-    Process {
-        id: pointerProbe
-
-        command: ["hyprctl", "cursorpos", "-j"]
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const p = JSON.parse(this.text);
-                    root.pointer = { x: p.x, y: p.y };
-                } catch (e) {
-                    root.pointer = null;
-                }
-            }
-        }
     }
 }

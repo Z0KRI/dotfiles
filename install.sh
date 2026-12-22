@@ -920,7 +920,7 @@ check() {
         && pkg-config --exists wayland-client cairo pangocairo 2>/dev/null; then
         ok "caps-caret se puede compilar (Bloq Mayús bajo el cursor de texto)"
     else
-        warn "no se puede compilar caps-caret (base-devel, wayland, cairo, pango): Bloq Mayús irá junto al puntero"
+        warn "no se puede compilar caps-caret (base-devel, wayland, cairo, pango): no habrá indicador de Bloq Mayús"
         problems=$((problems + 1))
     fi
 

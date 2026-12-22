@@ -238,12 +238,15 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
   su ventana emergente, la que Hyprland pega al cursor de las apps que usan
   text-input (GTK, Qt, Zen, Ghostty). No toca lo que escribes. Se compila
   solo al arrancar la shell (`caps-caret.sh`, en `~/.cache/dotfiles`).
-  Las apps que no dicen dónde está su cursor (Code, Warp) la ven un
-  momento junto al puntero. Code, aun con `--enable-wayland-ime`, solo
-  manda un cuadro de 500×500 que no es el cursor: se descarta. Si usas
-  fcitx5 o ibus, ellos tienen el lugar de método de entrada y la pastilla
-  sale siempre junto al puntero. En Zen va un paso atrasada: Firefox le
-  cuenta a Hyprland dónde *estaba* el cursor.
+  Si la app no dice dónde está su cursor (Code, Warp), no sale: nunca
+  junto al puntero ni en otro lado. Code, aun con `--enable-wayland-ime`,
+  solo manda un cuadro de 500×500 que no es el cursor, y se descarta. Si
+  usas fcitx5 o ibus, ellos tienen el lugar de método de entrada y no hay
+  pastilla. Fallos que vienen de las apps: en Zen va un paso atrasada
+  (Firefox cuenta dónde *estaba* el cursor), y en los campos dentro de un
+  popover de GTK4 (Renombrar en Archivos) sale fuera de sitio: la posición
+  que llega no es la del cursor, y el método de entrada no tiene cómo saber
+  que el campo está en un popover.
 
 Hyprland deja libre lo que ocupa el marco: `gaps_out` se cuenta desde su borde
 de adentro. Todas las medidas viven en `Theme.frame`; el trazo, en
