@@ -53,7 +53,6 @@ AppWindow {
         network: networkPage,
         battery: batteryPage,
         iphone: phonePage,
-        whatsapp: whatsAppPage,
         taildrop: taildropPage,
         notifications: notificationsPage,
         sound: soundPage,
@@ -359,7 +358,6 @@ AppWindow {
     Component { id: networkPage; NetworkPage {} }
     Component { id: batteryPage; BatteryPage {} }
     Component { id: phonePage; PhonePage {} }
-    Component { id: whatsAppPage; WhatsAppPage {} }
     Component { id: taildropPage; TaildropPage {} }
     Component { id: notificationsPage; NotificationsPage {} }
     Component { id: soundPage; SoundPage {} }

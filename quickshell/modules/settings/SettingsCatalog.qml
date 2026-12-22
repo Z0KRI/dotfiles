@@ -133,11 +133,6 @@ Singleton {
                 id: "iphone", title: "iPhone", tint: Theme.window.tiles.green,
                 icon: Theme.systemIcons.device.phone,
                 keywords: "telefono celular blueferry mensajes llamadas"
-            },
-            {
-                id: "whatsapp", title: "WhatsApp", tint: Theme.window.tiles.green,
-                icon: Theme.systemIcons.send,
-                keywords: "whatsapp wa mensajes responder vincular qr dispositivo whatsmeow chat"
             }
         ]
     ]

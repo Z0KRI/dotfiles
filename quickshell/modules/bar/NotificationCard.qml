@@ -18,7 +18,7 @@ import qs.core.theme
 import qs.core.components.atoms
 import qs.core.components.molecules
 import qs.domain.notifications
-import qs.domain.messaging
+import qs.domain.phone
 
 FloatingSurface {
     id: root
@@ -92,7 +92,7 @@ FloatingSurface {
 
     readonly property string message: root.entry ? String(root.entry.message || "").trim() : ""
 
-    readonly property bool canReply: root.hasEntry && !!root.entry.replyable && Messaging.available(root.entry.replyChannel)
+    readonly property bool canReply: root.hasEntry && !!root.entry.replyable && Phone.available
 
     readonly property int lead: 34   // del borde al texto: el círculo y su aire
 
@@ -254,11 +254,11 @@ FloatingSurface {
 
             function send(): void {
                 const text = field.text.trim();
-                if (text.length === 0 || Messaging.sending)
+                if (text.length === 0 || Phone.sending)
                     return;
 
                 composer.asked = true;
-                Messaging.reply(root.entry.replyChannel, root.entry.title, text);
+                Phone.reply(root.entry.title, text);
             }
 
             Rectangle {
@@ -308,13 +308,13 @@ FloatingSurface {
             GlassCircleButton {
                 id: sendButton
 
-                readonly property bool ready: field.text.trim().length > 0 && !Messaging.sending
+                readonly property bool ready: field.text.trim().length > 0 && !Phone.sending
 
                 anchors.right: parent.right
                 width: root.ui.px(30)
                 height: root.ui.px(30)
                 enabled: sendButton.ready
-                icon: Messaging.sending && composer.asked ? Theme.systemIcons.sending : Theme.systemIcons.send
+                icon: Phone.sending && composer.asked ? Theme.systemIcons.sending : Theme.systemIcons.send
                 iconSize: root.ui.px(14)
                 idleColor: sendButton.ready ? Theme.colors.accent : Theme.glass.tile
                 hoverColor: sendButton.idleColor
@@ -322,7 +322,7 @@ FloatingSurface {
             }
 
             Connections {
-                target: Messaging
+                target: Phone
                 enabled: composer.asked
 
                 // Ya respondiste: la tarjeta sobra, igual que en la isla.
@@ -338,8 +338,8 @@ FloatingSurface {
         Label {
             x: root.lead
             width: parent.width - root.lead
-            visible: composer.visible && composer.asked && !Messaging.sending && Messaging.lastError.length > 0
-            text: Messaging.lastError
+            visible: composer.visible && composer.asked && !Phone.sending && Phone.lastError.length > 0
+            text: Phone.lastError
             color: Theme.glass.destructive
             font.pixelSize: root.ui.text(11)
             wrapMode: Text.Wrap
