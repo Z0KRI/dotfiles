@@ -257,8 +257,10 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
 
 - **Autocorrección**, como la de macOS: al escribir mal una palabra sale debajo
   del cursor la buena, y con el espacio se cambia (o con un clic en ella).
-  Retroceso justo después deja la tuya y la aprende; la × también. Se apaga, y
-  se olvidan las aprendidas, en Ajustes › Teclado.
+  Retroceso justo después (en 3 segundos) deja la tuya, y esa no se vuelve a
+  cambiar hasta reiniciar la shell; no se guarda, porque casi siempre es que
+  la corrección no era la que querías. Para que la aprenda para siempre, la ×
+  de la burbuja. Se apaga, y se olvidan las aprendidas, en Ajustes › Teclado.
   - La hace el mismo `caps-caret.c`: solo puede haber un método de entrada.
     Mientras está encendida lo es todo el tiempo, así que fcitx5 o ibus no
     pueden estar a la vez.
