@@ -153,6 +153,7 @@ HYPRGLASS_FALLBACK=origin/hyprland-0.56
 TAILDROP_PACKAGES=(
     tailscale                     # tailscaled + la CLI (data/taildrop/TaildropRepository.qml, systemd/taildrop.service)
     python-nautilus               # clic derecho › Enviar con Tailscale (nautilus/taildrop.py)
+    libarchive                    # bsdtar: comprime y descomprime las carpetas (data/taildrop/taildrop-*.sh)
 )
 
 
@@ -408,6 +409,9 @@ install_links() {
         link "$wp_conf" "$CONFIG/wireplumber/wireplumber.conf.d/$(basename "$wp_conf")"
     done
     systemctl --user daemon-reload 2>/dev/null || true
+    # Si el receptor de Taildrop ya corría, que tome los cambios (try-restart
+    # no lo arranca si estaba apagado).
+    systemctl --user try-restart taildrop.service 2>/dev/null || true
 
     say "Fuente de íconos (SF Symbols)"
     local font

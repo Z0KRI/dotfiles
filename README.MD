@@ -99,6 +99,9 @@ Con `./install.sh --taildrop` (y `tailscale up` la primera vez):
 - **Enviar:** arrastra archivos al centro de arriba de la pantalla, o clic
   derecho › *Enviar con Tailscale…* en Nautilus. La isla se abre con tus
   dispositivos; suelta o haz clic en uno.
+- **Carpetas:** viajan como `Fotos (carpeta).zip` y la computadora que las
+  recibe las descomprime sola en Descargas. Al iPhone o a Windows les llega
+  el .zip.
 
 Si la terminal dice `client version "…" != tailscaled server version "…"`,
 Tailscale se actualizó y el demonio sigue con la versión vieja:

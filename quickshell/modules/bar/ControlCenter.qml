@@ -484,7 +484,7 @@ FrameDrawer {
             visible: Taildrop.installed
             width: parent.width
             wrapMode: Text.WordWrap
-            text: "Para enviar, arrastra archivos a la isla o usa clic derecho › "
+            text: "Para enviar, arrastra archivos o carpetas a la isla o usa clic derecho › "
                   + "Enviar con Tailscale en Nautilus."
         }
 

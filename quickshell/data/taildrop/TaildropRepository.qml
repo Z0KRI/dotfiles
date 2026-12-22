@@ -12,9 +12,11 @@ pragma Singleton
 //                  dotfiles). Se pregunta si corre, se arranca y se detiene,
 //                  igual que BlueFerryRepository.
 //
-//   2. ¿Llegó algo? El servicio corre `tailscale file get --loop --verbose`,
+//   2. ¿Llegó algo? El servicio corre taildrop-receive.sh (aquí al lado),
 //                  que por cada archivo escribe en el registro de systemd:
-//                      wrote foto.jpg as /home/zokri/Descargas/foto.jpg (48213 bytes)
+//                      wrote foto.jpg as /home/zokri/Downloads/foto.jpg (48213 bytes)
+//                  y por cada CARPETA, ya descomprimida:
+//                      unzipped Fotos as /home/zokri/Downloads/Fotos (1048576 bytes)
 //                  Aquí se sigue ese registro (journalctl -f) y cada línea así
 //                  se vuelve la señal `received`. Si la shell no está abierta,
 //                  el archivo llega igual: solo te pierdes el aviso.
@@ -26,7 +28,9 @@ pragma Singleton
 //                  para lo que --targets no dice: el sistema de cada uno
 //                  (iOS, macOS, windows…) para ponerle su ícono.
 //
-//   4. Mandar      `tailscale file cp <archivos> <ip>:`. La barra de progreso
+//   4. Mandar      taildrop-send.sh <ip> <rutas>: comprime cada carpeta en
+//                  "Fotos (carpeta).zip" (Taildrop no manda carpetas) y
+//                  luego `tailscale file cp <archivos> <ip>:`. La barra de progreso
 //                  de la CLI solo se pinta si su salida es una TERMINAL
 //                  (isatty). Por eso se corre dentro de `script`, que le
 //                  inventa una (una "pseudo-terminal") y nos pasa lo que
@@ -45,6 +49,10 @@ Singleton {
     id: root
 
     readonly property string unit: "taildrop.service"
+
+    // shellPath puede traer file:// (ver AppCatalogRepository).
+    readonly property string sendScript: String(Quickshell.shellPath("data/taildrop/taildrop-send.sh"))
+        .replace(/^file:\/\//, "")
     readonly property string home: Quickshell.env("HOME")
 
     // ── estado ───────────────────────────────────────────────────
@@ -97,6 +105,8 @@ Singleton {
 
     // ── envío en curso ───────────────────────────────────────────
     property bool sending: false
+    // "zip" mientras comprime una carpeta, "send" ya mandando, "" al empezar.
+    property string sendingStage: ""
     property var sendingFiles: []       // los nombres, en orden
     property int sendingIndex: 0        // cuál va
     property real sendingFileProgress: 0  // de 0 a 1, el que va
@@ -107,7 +117,8 @@ Singleton {
         : 0
     property string _sendNote: ""
 
-    signal received(string name, string path, real size)
+    // `folder`: llegó una carpeta (ya descomprimida en `path`).
+    signal received(string name, string path, real size, bool folder)
     signal sendFinished(bool ok, string message)
 
     // ── recibir: encender y apagar ───────────────────────────────
@@ -164,16 +175,15 @@ Singleton {
         if (root.sending || paths.length === 0 || target === "")
             return false;
 
-        // El `--` le dice a la CLI que lo que sigue son archivos aunque
-        // empiecen con guion. Los dos puntos del final son de Taildrop:
-        // "ip:" = mandar a ese dispositivo.
-        const line = "tailscale file cp -- "
-            + paths.map(path => root.quote(path)).join(" ")
-            + " " + root.quote(target + ":");
+        // taildrop-send.sh comprime las carpetas y llama a la CLI. Va con
+        // `bash` delante para no depender del permiso de ejecución.
+        const line = "bash " + root.quote(root.sendScript) + " " + root.quote(target) + " "
+            + paths.map(path => root.quote(path)).join(" ");
 
         root.sendingFiles = paths.map(path => root.basename(path));
         root.sendingIndex = 0;
         root.sendingFileProgress = 0;
+        root.sendingStage = "";
         root._sendNote = "";
         root.sending = true;
 
@@ -198,10 +208,27 @@ Singleton {
         if (text === "")
             return;
 
+        // taildrop-send.sh comprimiendo una carpeta: "# comprimiendo Fotos".
+        const zipping = /^#\s*comprimiendo (.+)$/.exec(text);
+        if (zipping) {
+            root.sendingStage = "zip";
+            const at = root.sendingFiles.indexOf(zipping[1], root.sendingIndex);
+            if (at >= 0)
+                root.sendingIndex = at;
+            root.sendingFileProgress = 0;
+            return;
+        }
+
         // Progreso: "<nombre>    <tamaño>    <velocidad>    45.00%    ETA …"
+        // Una carpeta sale como "Fotos (carpeta).zip": se busca como "Fotos".
         const percent = /(\d+(?:\.\d+)?)%\s+ETA/.exec(text);
         if (percent) {
-            const name = text.split(/\s{4,}/)[0];
+            if (root.sendingStage !== "send") {
+                // Al pasar de comprimir a mandar se empieza por el primero.
+                root.sendingStage = "send";
+                root.sendingIndex = 0;
+            }
+            const name = text.split(/\s{4,}/)[0].replace(/ \(carpeta\)\.zip$/, "");
             const at = root.sendingFiles.indexOf(name, root.sendingIndex);
             if (at > root.sendingIndex) {
                 root.sendingIndex = at;
@@ -343,11 +370,11 @@ Singleton {
                 // A veces viene pegada detrás de "waiting for file...", que
                 // la CLI escribe sin salto de línea: por eso no se ancla al
                 // principio. El nombre es lo más corto posible hasta " as /"
-                // (la ruta siempre empieza con /).
-                const wrote = /wrote (.*?) as (\/.*) \((\d+) bytes\)\s*$/.exec(line);
+                // (la ruta siempre empieza con /). "unzipped" = carpeta.
+                const wrote = /(wrote|unzipped) (.*?) as (\/.*) \((\d+) bytes\)\s*$/.exec(line);
                 if (wrote) {
                     root.receiveError = "";
-                    root.received(wrote[1], wrote[2], Number(wrote[3]));
+                    root.received(wrote[2], wrote[3], Number(wrote[4]), wrote[1] === "unzipped");
                     return;
                 }
 
@@ -385,6 +412,7 @@ Singleton {
             const ok = exitCode === 0;
             const note = root._sendNote;
             root.sending = false;
+            root.sendingStage = "";
             root.sendingFileProgress = ok ? 1 : root.sendingFileProgress;
             root.sendFinished(ok, ok ? "" : note);
         }

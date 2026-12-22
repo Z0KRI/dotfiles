@@ -28,9 +28,9 @@ SettingsPage {
         icon: root.icons.icon
         tint: Theme.window.tiles.blue
         title: "Taildrop"
-        description: "Manda archivos entre tus dispositivos de Tailscale, como AirDrop: "
-                     + "arrástralos a la isla o usa clic derecho › Enviar con Tailscale en "
-                     + "Nautilus. Lo que te manden llega a " + Taildrop.downloadName + "."
+        description: "Manda archivos y carpetas entre tus dispositivos de Tailscale, como "
+                     + "AirDrop: arrástralos a la isla o usa clic derecho › Enviar con Tailscale "
+                     + "en Nautilus. Lo que te manden llega a " + Taildrop.downloadName + "."
         showSwitch: Taildrop.installed
         checked: Taildrop.receiving
         onToggled: Taildrop.toggleReceiving()
@@ -65,6 +65,7 @@ SettingsPage {
             glyph: root.icons.folder
             title: "Carpeta"
             subtitle: Taildrop.downloadDir
+                      + "\nLas carpetas viajan como .zip y aquí se descomprimen solas."
 
             PushButton {
                 text: "Abrir"

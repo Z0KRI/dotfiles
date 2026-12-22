@@ -12,6 +12,8 @@ pragma Singleton
 //     no tres: se espera un momento a que termine de llegar la tanda.
 //
 //   Mandar (dos caminos, una sola hoja: la isla con tus dispositivos)
+//   - Archivos o carpetas. Las carpetas viajan comprimidas y del otro lado
+//     se descomprimen solas (data/taildrop/taildrop-send.sh y -receive.sh).
 //   - Clic derecho en Nautilus › Enviar con Tailscale: llegan los archivos
 //     (`pick`) y la isla se abre para que elijas a quién.
 //   - Arrastrar archivos a la isla: al acercarlos se abre la isla (`dragEnter`)
@@ -185,7 +187,8 @@ Singleton {
         TaildropRepository.unwatch();
     }
 
-    // Una tanda: { paths: [...], names: [...], count, size }.
+    // Una tanda: { paths: [...], names: [...], folders: [bool…], count,
+    // folderCount, size }.
     signal received(var batch)
 
     property var _arriving: []
@@ -193,8 +196,8 @@ Singleton {
     Connections {
         target: TaildropRepository
 
-        function onReceived(name, path, size) {
-            root._arriving = root._arriving.concat([{ name: name, path: path, size: size }]);
+        function onReceived(name, path, size, folder) {
+            root._arriving = root._arriving.concat([{ name: name, path: path, size: size, folder: folder }]);
             settle.restart();
         }
 
@@ -217,7 +220,9 @@ Singleton {
             root.received({
                 paths: files.map(file => file.path),
                 names: files.map(file => file.name),
+                folders: files.map(file => file.folder),
                 count: files.length,
+                folderCount: files.filter(file => file.folder).length,
                 size: files.reduce((total, file) => total + file.size, 0)
             });
         }
@@ -229,6 +234,10 @@ Singleton {
 
     function reveal(path): void {
         OpenerRepository.reveal(path);
+    }
+
+    function openFolder(path): void {
+        OpenerRepository.openFolder(path);
     }
 
     function openDownloads(): void {
@@ -372,6 +381,9 @@ Singleton {
 
     readonly property real progress: TaildropRepository.sendingProgress
 
+    // Comprimiendo una carpeta antes de mandarla (sin porcentaje todavía).
+    readonly property bool compressing: TaildropRepository.sendingStage === "zip"
+
     // { ok, device, count, message } de cada envío que termina.
     signal finished(var result)
 
@@ -445,7 +457,9 @@ Singleton {
         if (/access denied/i.test(text))
             return "Falta permiso: sudo tailscale set --operator=$USER";
         if (/directories not supported/i.test(text))
-            return "Taildrop no manda carpetas: comprímela primero";
+            return "Esa carpeta no se pudo preparar para enviar";
+        if (/bsdtar|no space left/i.test(text))
+            return "No se pudo comprimir la carpeta";
         if (/offline|not replying|timeout|deadline/i.test(text))
             return device.name + " no responde";
         if (/no matching peer|unknown|not found/i.test(text))

@@ -11,8 +11,10 @@
 #
 #   qs ipc call taildrop send "<ruta>\n<ruta>…"
 #
-# Solo aparece con archivos locales: Taildrop no manda carpetas, y lo que está
-# en otra máquina (sftp://, smb://) no tiene ruta que pasarle.
+# Sirve con archivos y con carpetas: las carpetas viajan comprimidas y del
+# otro lado se descomprimen solas (quickshell/data/taildrop/taildrop-send.sh).
+# No aparece con lo que está en otra máquina (sftp://, smb://): no tiene ruta
+# local que pasarle.
 
 import subprocess
 
@@ -35,7 +37,7 @@ class TaildropMenu(GObject.GObject, Nautilus.MenuProvider):
     def get_file_items(self, files):
         paths = []
         for file in files:
-            if file.get_uri_scheme() != "file" or file.is_directory():
+            if file.get_uri_scheme() != "file":
                 return []
             location = file.get_location()
             path = location.get_path() if location else None

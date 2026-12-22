@@ -2,6 +2,8 @@
 //
 //   pick      La hoja de AirDrop. La isla se abre con tus dispositivos en
 //             círculos. Llegas aquí de dos formas:
+//             Archivos o carpetas: las carpetas viajan comprimidas y del
+//             otro lado se descomprimen solas.
 //               - Arrastrando archivos hacia la isla: los sueltas sobre un
 //                 círculo y se mandan. Cada círculo es su propia zona para
 //                 soltar (DropArea) y se pinta de azul al pasar por encima.
@@ -10,10 +12,12 @@
 //             Un clic en la isla fuera de los círculos, o la ×, cancela.
 //
 //   send      Plegada: "Enviando a iPhone" con un aro azul que se llena.
+//             Si hay carpetas, primero dice "Comprimiendo".
 //
-//   received  "Recibiste foto.jpg", unos segundos. Pasa el ratón y se abre
-//             con la miniatura (si es imagen) y los botones Abrir y Mostrar
-//             en carpeta, como el aviso de AirDrop en la Mac.
+//   received  "Recibiste foto.jpg" (o la carpeta "Fotos"), unos segundos.
+//             Pasa el ratón y se abre con la miniatura (si es imagen) y los
+//             botones Abrir y Mostrar en carpeta, como el aviso de AirDrop en
+//             la Mac.
 //
 //   sent / failed   "Enviado a iPhone" con una palomita, o lo que falló.
 //
@@ -119,6 +123,19 @@ IslandOccupant {
         return count === 1 ? "1 archivo" : count + " archivos";
     }
 
+    // Lo recibido, en palabras: "3 archivos", "2 carpetas",
+    // "1 carpeta y 2 archivos".
+    function itemsText(batch): string {
+        const folders = batch.folderCount ?? 0;
+        const files = batch.count - folders;
+        const folderText = folders === 1 ? "1 carpeta" : folders + " carpetas";
+        if (folders === 0)
+            return root.countText(files);
+        if (files === 0)
+            return folderText;
+        return folderText + " y " + root.countText(files);
+    }
+
     // "48 KB", "2,3 MB".
     function sizeText(bytes): string {
         const units = ["bytes", "KB", "MB", "GB", "TB"];
@@ -161,7 +178,7 @@ IslandOccupant {
         case "received":
             if (!root.batch)
                 return "";
-            return root.batch.count === 1 ? root.batch.names[0] : "Recibiste " + root.countText(root.batch.count);
+            return root.batch.count === 1 ? root.batch.names[0] : "Recibiste " + root.itemsText(root.batch);
         case "sent":
             return root.result ? "Enviado a " + root.result.device : "";
         case "failed":
@@ -173,9 +190,11 @@ IslandOccupant {
     readonly property string peekDetail: {
         switch (root.phase) {
         case "send":
-            return Math.round(Taildrop.progress * 100) + "%";
+            return Taildrop.compressing ? "Comprimiendo" : Math.round(Taildrop.progress * 100) + "%";
         case "received":
-            return root.batch && root.batch.count === 1 ? "Recibido" : "";
+            if (!root.batch || root.batch.count !== 1)
+                return "";
+            return root.batch.folders[0] ? "Carpeta" : "Recibido";
         case "sent":
             return root.result && root.result.count > 1 ? root.countText(root.result.count) : "";
         }
@@ -188,8 +207,8 @@ IslandOccupant {
         id: measure
         ui: root.ui
         title: root.peekTitle
-        detailText: root.phase === "send" ? "100%" : root.peekDetail
-        detailRing: root.phase === "send"
+        detailText: root.phase === "send" && !Taildrop.compressing ? "100%" : root.peekDetail
+        detailRing: root.phase === "send" && !Taildrop.compressing
     }
 
     contentWidth: measure.width
@@ -246,7 +265,7 @@ IslandOccupant {
 
                 RingMeter {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: root.phase === "send"
+                    visible: root.phase === "send" && !Taildrop.compressing
                     level: Taildrop.progress
                     tint: root.blue
                     fontSize: root.ui.island.peekText
@@ -518,7 +537,8 @@ IslandOccupant {
 
     readonly property bool single: root.batch !== null && root.batch.count === 1
     readonly property string firstPath: root.batch ? root.batch.paths[0] : ""
-    readonly property bool isImage: root.single
+    readonly property bool singleFolder: root.single && root.batch.folders[0] === true
+    readonly property bool isImage: root.single && !root.singleFolder
         && /\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i.test(root.firstPath)
 
     Component {
@@ -548,7 +568,9 @@ IslandOccupant {
                 Icon {
                     anchors.centerIn: parent
                     visible: thumbnail.status !== Image.Ready
-                    icon: root.single ? root.icons.file : root.icons.files
+                    icon: root.singleFolder ? root.icons.folder
+                        : root.single ? root.icons.file
+                        : root.icons.files
                     size: root.ui.px(30)
                     color: Theme.island.fg
                 }
@@ -580,7 +602,7 @@ IslandOccupant {
                 Label {
                     width: parent.width
                     text: root.batch
-                        ? (root.single ? root.batch.names[0] : "Recibiste " + root.countText(root.batch.count))
+                        ? (root.single ? root.batch.names[0] : "Recibiste " + root.itemsText(root.batch))
                         : ""
                     elide: Text.ElideMiddle
                     color: Theme.island.fg
@@ -591,7 +613,8 @@ IslandOccupant {
                 Label {
                     width: parent.width
                     text: root.batch
-                        ? "En " + Taildrop.downloadName + " · " + root.sizeText(root.batch.size)
+                        ? (root.singleFolder ? "Carpeta en " : "En ") + Taildrop.downloadName
+                          + " · " + root.sizeText(root.batch.size)
                         : ""
                     elide: Text.ElideRight
                     color: Theme.island.muted
@@ -612,7 +635,9 @@ IslandOccupant {
                     fontSize: root.ui.text(12)
                     bold: true
                     onTapped: {
-                        if (root.single)
+                        if (root.singleFolder)
+                            Taildrop.openFolder(root.firstPath);
+                        else if (root.single)
                             Taildrop.open(root.firstPath);
                         else
                             Taildrop.openDownloads();
