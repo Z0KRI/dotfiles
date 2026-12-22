@@ -90,7 +90,9 @@
  * Con CAPS_CARET_DEBUG=1 en el entorno de la shell, cada aviso de la app
  * (surrounding_text, cause, done…) y cada cambio que se pide quedan, con su
  * hora, en $XDG_RUNTIME_DIR/caps-caret-debug.log (solo lo lees tú). Apagado por
- * defecto, porque ahí queda lo que escribes. Sirve para ver qué cuenta cada
+ * defecto, porque ahí queda lo que escribes. Al pasar de 4 MB pasa a
+ * caps-caret-debug.log.1 (el anterior se borra): nunca hay más de ~8 MB, y
+ * los dos están en la RAM, así que se van al apagar. Sirve para ver qué cuenta cada
  * app y cuándo: así se encontró que Zen cuenta lo que cambia el método de
  * entrada hasta la tecla siguiente.
  */
@@ -246,6 +248,7 @@ static void emit(const char *json)
 
 /* Ver "Depuración" arriba. */
 static FILE *debug_log;
+#define DEBUG_MAX (4 << 20)
 static void debug_open(void)
 {
     const char *on = getenv("CAPS_CARET_DEBUG"), *dir = getenv("XDG_RUNTIME_DIR");
@@ -273,6 +276,18 @@ static void debug(const char *format, ...)
     va_end(args);
     fputc('\n', debug_log);
     fflush(debug_log);
+
+    /* Encendida siempre, crecería sin parar con todo lo que escribes. */
+    if (ftell(debug_log) > DEBUG_MAX) {
+        const char *dir = getenv("XDG_RUNTIME_DIR");
+        char path[512], old[520];
+        snprintf(path, sizeof path, "%s/caps-caret-debug.log", dir);
+        snprintf(old, sizeof old, "%s.1", path);
+        fclose(debug_log);
+        debug_log = NULL;
+        rename(path, old);
+        debug_open();
+    }
 }
 
 static void say_caret(bool on)

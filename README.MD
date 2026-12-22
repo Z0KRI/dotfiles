@@ -279,7 +279,10 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
     El método de entrada no lo puede evitar: el cambio ya salió.
   - Para ver qué cuenta cada app: `pkill qs; CAPS_CARET_DEBUG=1 qs -d` y mira
     `$XDG_RUNTIME_DIR/caps-caret-debug.log`. Ahí queda lo que escribes (solo
-    lo lees tú); reinicia sin la variable al terminar.
+    lo lees tú); reinicia sin la variable al terminar. Para dejarla siempre
+    encendida en una máquina: `hl.env("CAPS_CARET_DEBUG", "1")` en su
+    `hypr/hosts/<equipo>.lua`. El registro está en la RAM (se borra al apagar)
+    y al pasar de 4 MB pasa a `.log.1`: nunca ocupa más de ~8 MB.
 
 Hyprland deja libre lo que ocupa el marco: `gaps_out` se cuenta desde su borde
 de adentro. Todas las medidas viven en `Theme.frame`; el trazo, en
