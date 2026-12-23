@@ -38,6 +38,25 @@ Solo añade los codepoints que falten; no toca los que ya están. Necesita
 Edita `manifest.json` (o solo corre el script si ya está), regenera, y vuelve a
 generar `glyphmap.json`/`reference.html` si quieres el buscador al día.
 
+## Logos de marca (Claude, ChatGPT, Gemini, Perplexity…)
+
+SF Symbols no trae logos de otras empresas, así que estos no salen del `.fig`.
+Viven en `brand-icons.json` (trazo SVG de 24x24) y los mete `brandicons.py`:
+
+```sh
+python3 brandicons.py ../sf-symbols.ttf brand-icons.json
+```
+
+Córrelo DESPUÉS de `figfont.py` (una reconstrucción desde cero vuelve a
+necesitarlo). Codepoints en el bloque `F30x`. Los trazos de Claude, Gemini,
+Perplexity, Anthropic y Claude Code son de [simple-icons](https://simpleicons.org)
+(CC0); el de ChatGPT está dibujado a mano, porque OpenAI no está en ese set
+(pidió que lo quitaran). Para cambiarlo por el oficial, reemplaza su `path` en
+`brand-icons.json` por el del SVG de OpenAI (mismo lienzo de 24x24) y regenera.
+
+Son marcas de sus dueños; van aquí solo para identificar cada CLI en tu propia
+shell.
+
 ## El archivo .fig
 
 No está en el repo (pesa ~2 MB y son recursos de Apple). Guarda tu

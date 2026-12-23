@@ -606,6 +606,16 @@ Singleton {
             family: root.font.iconNerd
         })
 
+        // Logos de los CLI de IA (no son de SF Symbols; los inyecta
+        // fonts/tools/brandicons.py). El de ChatGPT está dibujado a mano
+        // (OpenAI no está en simple-icons).
+        readonly property string aiClaude: "\uf300"
+        readonly property string aiChatGpt: "\uf301"
+        readonly property string aiGemini: "\uf302"
+        readonly property string aiPerplexity: "\uf303"
+        readonly property string anthropic: "\uf304"
+        readonly property string claudeCode: "\uf305"
+
         readonly property string squirrel: "\ue966"          // SF: hare.fill
         readonly property string search: "\ue900"          // SF: magnifyingglass
         readonly property string calendar: "\ue901"          // SF: calendar
