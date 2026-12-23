@@ -194,7 +194,7 @@ IslandOccupant {
         case "received":
             if (!root.batch || root.batch.count !== 1)
                 return "";
-            return root.batch.folders[0] ? "Carpeta" : "Recibido";
+            return root.batch.folders[0] ? "Carpeta recibida" : "Recibido";
         case "sent":
             return root.result && root.result.count > 1 ? root.countText(root.result.count) : "";
         }
@@ -613,7 +613,7 @@ IslandOccupant {
                 Label {
                     width: parent.width
                     text: root.batch
-                        ? (root.singleFolder ? "Carpeta en " : "En ") + Taildrop.downloadName
+                        ? (root.singleFolder ? "Carpeta recibida en " : "En ") + Taildrop.downloadName
                           + " · " + root.sizeText(root.batch.size)
                         : ""
                     elide: Text.ElideRight
