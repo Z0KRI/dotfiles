@@ -58,6 +58,8 @@ Singleton {
         // Optimista: "Esperando tu contraseña…" ya, sin esperar al script.
         root.state = { state: auth ? "authorizing" : "fetching", at: String(Math.floor(Date.now() / 1000)) };
 
+        settle.restart();
+
         // El script la pide con pkexec, que no dice para qué: se avisa aquí.
         if (auth)
             PolkitRepository.expect("Actualización de software", "instalar la actualización de tus dotfiles");
@@ -75,6 +77,7 @@ Singleton {
             return;
 
         root.state = { state: "authorizing", at: String(Math.floor(Date.now() / 1000)) };
+        settle.restart();
         PolkitRepository.expect("Actualización de software", "instalar los paquetes que faltan");
         Quickshell.execDetached(["setsid", "-f", "bash", repo + "/update.sh", "--packages"]
                                 .concat(reopen ? ["--reopen"] : []));
@@ -125,6 +128,16 @@ Singleton {
         }
     }
 
+    // Lo optimista dura poco: a los 4 s manda lo que diga el archivo. Si el
+    // script salió sin escribir nada (ya había otro corriendo), la página no
+    // se queda esperando una contraseña que nadie va a pedir.
+    Timer {
+        id: settle
+
+        interval: 4000
+        onTriggered: stateView.reload()
+    }
+
     // El archivo puede no existir (nunca has actualizado): entonces `state`
     // queda vacío. Al escribirse a medias puede leerse vacío un instante; eso
     // se ignora, y llega el texto completo en el siguiente aviso.
@@ -136,6 +149,7 @@ Singleton {
         printErrors: false
 
         onFileChanged: stateView.reload()
+        onLoadFailed: root.state = {}
         onLoaded: {
             const parsed = root.parse(stateView.text());
             if (parsed.state !== undefined)

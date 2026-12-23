@@ -323,9 +323,15 @@ authorize() {
 
 # Un update a la vez: si ya hay uno (dos clics, o la terminal y Ajustes), el
 # segundo se va sin tocar nada.
+#
+# El candado dura lo que siga abierto el descriptor 9, y los programas que
+# arrancan desde aquí lo heredan: los que se quedan vivos (la shell, el
+# vigilante del portapapeles) van con 9>&-. El archivo se llamaba "lock"; tiene
+# otro nombre porque las shells que arrancó el update.sh de antes aún lo tienen
+# tomado, y con el mismo nombre no se podría actualizar hasta reiniciarlas.
 lock_update() {
     mkdir -p "$STATE_DIR"
-    exec 9>"$STATE_DIR/lock"
+    exec 9>"$STATE_DIR/update.lock"
     if ! flock -n 9; then
         fail "ya hay una actualización en curso"
         exit 3
@@ -438,7 +444,7 @@ apply() {
     local watch="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/data/clipboard/watch.sh"
     if [[ -n "${WAYLAND_DISPLAY:-}" && -f "$watch" ]]; then
         local said
-        if said="$(sh "$watch" 2>&1)"; then ok "$said"; else warn "$said"; fi
+        if said="$(sh "$watch" 2>&1 9>&-)"; then ok "$said"; else warn "$said"; fi
     fi
 
     local lines=("state=done" "from=$from" "to=$to" "count=$behind" "at=$(date +%s)" "reopen=$REOPEN")
