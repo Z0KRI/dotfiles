@@ -352,10 +352,13 @@ Singleton {
         readonly property real ringStroke: 2.5
         readonly property int logo: 17            // el logo dentro del anillo
 
-        // La pestaña de Ajustes, bajo la tira: el círculo mide esto del
-        // ancho de la tira; el arquito de reposo, este grosor.
-        readonly property real gearScale: 0.94
-        readonly property real gearHintStroke: 2.6
+        // La pestaña de Ajustes, bajo la tira. Con estas medidas queda a
+        // unos 4 px de la tira y del ala por igual.
+        readonly property int gearSize: 22        // el círculo
+        readonly property int gearX: 15           // su centro, desde la orilla izquierda de la tira
+        readonly property int gearY: 15           // y desde el final de la tira
+        readonly property int gearIcon: 14
+        readonly property real gearHintStroke: 2.5   // el arquito de reposo
         readonly property int gearOpen: 260
         readonly property int gearClose: 180
 

@@ -18,16 +18,14 @@
 // vidrio con foto es para cajones que se abren un momento, y en una tira que
 // está siempre la foto se quedaría vieja.
 //
+// Debajo, en el hueco de su ala, está la pestaña de Ajustes: en reposo, un
+// arquito; al acercar el cursor, un círculo suelto con el engrane.
+//
 // En pantalla completa no hay marco: se esconde y, si hay algún CLI en uso,
 // se asoma al llevar el cursor a su lugar en el borde, como la isla.
 //
 // Se guarda cuando algo más ocupa el borde derecho: el Centro de control, la batería, las
 // notificaciones o el portapapeles.
-//
-// Debajo de la tira, en el hueco de su ala de abajo, vive la pestaña de
-// Ajustes: en reposo es un arquito blanco; al acercar el cursor, del negro de
-// la tira brota un círculo con el engrane, fundido con ella y con el ala.
-// Un clic abre Ajustes. No cambia el alto ni el ancho de la tira.
 //
 // Por IPC:
 //   qs ipc call usage demo      datos de ejemplo de los tres CLI (alterna)
@@ -207,104 +205,14 @@ Scope {
                 width: win.touchWidth
                 height: win.stripHeight
 
-                // La pestaña de Ajustes, debajo. Siempre el mismo cuadro (el
-                // del círculo ya crecido): si siguiera al círculo, el cursor
-                // lo perdería al encogerse.
+                // La pestaña de Ajustes. Siempre el mismo cuadro, brote o no:
+                // si siguiera al círculo, el cursor lo perdería al encogerse.
                 Region {
                     x: Math.floor(gearZone.x)
                     y: Math.floor(gearZone.y)
                     width: win.wanted ? Math.ceil(gearZone.width) : 0
                     height: win.wanted ? Math.ceil(gearZone.height) : 0
                 }
-            }
-
-            // ── la pestaña de Ajustes ──
-            //
-            // Un círculo casi del ancho de la tira, metido en el hueco del
-            // ala de abajo: asoma un poco a la izquierda de la tira y cuelga
-            // bajo ella. `gear` va de 0 (solo el arquito) a 1 (el círculo).
-            readonly property real gearSize: Math.round(win.stripWidth * Theme.usage.gearScale)
-            readonly property real gearX: win.stripLeft + win.gearSize * 0.32
-            readonly property real gearY: win.stripBottom + win.gearSize * 0.22
-
-            property real gear: gearArea.containsMouse && win.wanted ? 1 : 0
-
-            Behavior on gear {
-                NumberAnimation {
-                    duration: gearArea.containsMouse ? Theme.usage.gearOpen : Theme.usage.gearClose
-                    easing.type: gearArea.containsMouse ? Easing.OutBack : Easing.OutCubic
-                    easing.overshoot: 1.2
-                }
-            }
-
-            // Lo que se funde con la tira: el círculo, la unión cóncava con
-            // la orilla izquierda de la tira y el relleno del hueco contra el
-            // ala. Van en el MISMO trazo que la tira (ver stripPath) para que
-            // con vidrio no se oscurezca dos veces donde se enciman; todos
-            // giran igual que ella, que así se suman (WindingFill).
-            function gearPath(r, x0, b, jx, jy) {
-                const g = win.gear;
-                if (g < 0.05 || win.out < win.stripWidth * 0.9)
-                    return "";
-                const n = win.n;
-                const D = win.gearSize;
-                const R = D / 2 * g;
-                const cx = x0 + D * 0.32;
-                const cy = b + D * 0.22;
-                const f = D * 0.3;
-
-                let d = ` M${n(cx)} ${n(cy - R)} A${n(R)} ${n(R)} 0 1 0 ${n(cx)} ${n(cy + R)} `
-                      + `A${n(R)} ${n(R)} 0 1 0 ${n(cx)} ${n(cy - R)} Z`;
-
-                // Con la orilla izquierda de la tira.
-                const dx = x0 - cx;
-                if (R > Math.abs(dx) + 0.5) {
-                    const py = cy - Math.sqrt(R * R - dx * dx);
-                    const a = Math.atan2(py - cy, dx) - f / R;
-                    d += ` M${n(x0)} ${n(py - f)} Q${n(x0)} ${n(py)} ${n(cx + R * Math.cos(a))} ${n(cy + R * Math.sin(a))} `
-                       + `L${n(x0)} ${n(py)} Z`;
-                }
-
-                // Con el ala: se rellena el hueco entre el círculo y ella, con
-                // la orilla de abajo tangente a los dos.
-                if (g > 0.8) {
-                    const p0 = [r - jx, b], p1 = [r - jx * 0.35, b], p2 = [r, b + jy * 0.3], p3 = [r, b + jy];
-                    const at = u => {
-                        const m = 1 - u;
-                        return [m * m * m * p0[0] + 3 * m * m * u * p1[0] + 3 * m * u * u * p2[0] + u * u * u * p3[0],
-                                m * m * m * p0[1] + 3 * m * m * u * p1[1] + 3 * m * u * u * p2[1] + u * u * u * p3[1]];
-                    };
-                    const slope = u => {
-                        const m = 1 - u;
-                        return [3 * m * m * (p1[0] - p0[0]) + 6 * m * u * (p2[0] - p1[0]) + 3 * u * u * (p3[0] - p2[0]),
-                                3 * m * m * (p1[1] - p0[1]) + 6 * m * u * (p2[1] - p1[1]) + 3 * u * u * (p3[1] - p2[1])];
-                    };
-                    const th = 58 * Math.PI / 180;
-                    const t = [cx + R * Math.cos(th), cy + R * Math.sin(th)];
-                    const d1 = [Math.sin(th), -Math.cos(th)];
-                    let u = 0;
-                    while (u < 1 && at(u)[1] < cy + R * 1.05)
-                        u += 1 / 80;
-                    const w = at(u);
-                    const d2 = slope(u);
-                    const den = d1[0] * d2[1] - d1[1] * d2[0];
-                    if (Math.abs(den) > 1e-6) {
-                        const q = ((w[0] - t[0]) * d2[1] - (w[1] - t[1]) * d2[0]) / den;
-                        d += ` M${n(t[0])} ${n(t[1])} Q${n(t[0] + d1[0] * q)} ${n(t[1] + d1[1] * q)} ${n(w[0])} ${n(w[1])} `
-                           + `L${n(r + 1)} ${n(w[1])} L${n(r + 1)} ${n(b)} L${n(p0[0])} ${n(b - 1)} L${n(cx)} ${n(cy)} Z`;
-                    }
-                }
-                return d;
-            }
-
-            // El arquito de reposo: un cuarto de círculo bajo la esquina de
-            // la tira, donde va a brotar el círculo.
-            readonly property string gearHintPath: {
-                const n = win.n;
-                const ra = win.gearSize * 0.4;
-                const ax = win.stripLeft + win.ui.px(2);
-                const ay = win.stripBottom + win.ui.px(7);
-                return `M${n(ax)} ${n(ay)} A${n(ra)} ${n(ra)} 0 0 1 ${n(ax + ra)} ${n(ay + ra)}`;
             }
 
             function n(v) {
@@ -325,9 +233,6 @@ Scope {
                 const jx = win.ui.px(Theme.usage.wingX) * k;
                 const jy = win.wingY * k;
                 const c = win.ui.frame.corner * k;
-                // La esquina de abajo se endereza al brotar el círculo: la
-                // orilla baja recta hasta fundirse con él.
-                const cb = c * (1 - Math.min(1, win.gear));
                 const r = win.innerRight;
                 const x0 = win.stripLeft;
                 const t = win.stripTop;
@@ -336,10 +241,9 @@ Scope {
                 return `M${n(w)} ${n(t - jy)} L${n(r)} ${n(t - jy)} `
                      + `C${n(r)} ${n(t - jy * 0.3)} ${n(r - jx * 0.35)} ${n(t)} ${n(r - jx)} ${n(t)} `
                      + `L${n(x0 + c)} ${n(t)} Q${n(x0)} ${n(t)} ${n(x0)} ${n(t + c)} `
-                     + `L${n(x0)} ${n(b - cb)} Q${n(x0)} ${n(b)} ${n(x0 + cb)} ${n(b)} `
+                     + `L${n(x0)} ${n(b - c)} Q${n(x0)} ${n(b)} ${n(x0 + c)} ${n(b)} `
                      + `L${n(r - jx)} ${n(b)} C${n(r - jx * 0.35)} ${n(b)} ${n(r)} ${n(b + jy * 0.3)} ${n(r)} ${n(b + jy)} `
-                     + `L${n(w)} ${n(b + jy)} Z`
-                     + win.gearPath(r, x0, b, jx, jy);
+                     + `L${n(w)} ${n(b + jy)} Z`;
             }
 
             Shape {
@@ -358,45 +262,91 @@ Scope {
                     }
                     strokeColor: "transparent"
                     strokeWidth: 0
-                    // La tira y el círculo de Ajustes se SUMAN (por defecto
-                    // un trazo encima de otro se resta).
-                    fillRule: ShapePath.WindingFill
 
                     PathSvg {
                         path: win.stripPath
                     }
                 }
-
-                // El arquito de Ajustes: se apaga al brotar el círculo.
-                ShapePath {
-                    fillColor: "transparent"
-                    strokeColor: Qt.rgba(1, 1, 1, win.contentOpacity * Math.max(0, 1 - win.gear * 2))
-                    strokeWidth: win.ui.px(Theme.usage.gearHintStroke * 10) / 10
-                    capStyle: ShapePath.RoundCap
-
-                    PathSvg {
-                        path: win.gearHintPath
-                    }
-                }
             }
 
-            // El engrane y la zona que lo despierta.
+            // ── la pestaña de Ajustes ──
+            //
+            // Una pieza SUELTA, metida en el hueco del ala de abajo con la
+            // misma separación por arriba y por la derecha. El arquito de
+            // reposo es el contorno de ese mismo círculo, del lado de la
+            // tira: al acercar el cursor, el círculo se completa.
             Item {
                 id: gearZone
 
-                x: win.innerRight - win.stripWidth - win.gearSize * 0.24
-                y: win.stripBottom - win.gearSize * 0.12
-                width: win.gearSize * 1.16
-                height: win.gearSize * 0.9
+                readonly property real size: win.ui.px(Theme.usage.gearSize)
+                readonly property real cx: win.ui.px(Theme.usage.gearX)
+                readonly property real cy: win.ui.px(Theme.usage.gearY)
+                readonly property real stroke: win.ui.px(Theme.usage.gearHintStroke * 10) / 10
+                readonly property bool lit: gearArea.containsMouse && win.wanted
 
-                Icon {
-                    x: win.gearX - gearZone.x - width / 2
-                    y: win.gearY - gearZone.y - height / 2
-                    icon: Theme.systemIcons.settings
-                    size: Math.round(win.gearSize * 0.5)
-                    color: Theme.glass.content
-                    opacity: Math.max(0, Math.min(1, (win.gear - 0.4) / 0.5))
-                    scale: 0.6 + 0.4 * Math.min(1, win.gear)
+                // 0 el arquito, 1 el círculo.
+                property real grown: gearZone.lit ? 1 : 0
+
+                Behavior on grown {
+                    NumberAnimation {
+                        duration: gearZone.lit ? Theme.usage.gearOpen : Theme.usage.gearClose
+                        easing.type: gearZone.lit ? Easing.OutBack : Easing.OutCubic
+                        easing.overshoot: 1.2
+                    }
+                }
+
+                // Lo que siente al cursor: del final de la tira (pegado a
+                // ella: al pasar de una al otro no hay hueco) a pasado el
+                // círculo.
+                x: win.stripLeft
+                y: win.stripBottom
+                width: win.stripWidth
+                height: gearZone.cy + gearZone.size / 2 + win.ui.px(3)
+                opacity: win.contentOpacity
+
+                Shape {
+                    anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
+                    opacity: Math.max(0, Math.min(1, 1 - gearZone.grown))
+
+                    ShapePath {
+                        fillColor: "transparent"
+                        // Blanco: en negro se perdía sobre ventanas oscuras.
+                        strokeColor: Theme.glass.content
+                        strokeWidth: gearZone.stroke
+                        capStyle: ShapePath.RoundCap
+
+                        PathAngleArc {
+                            centerX: gearZone.cx
+                            centerY: gearZone.cy
+                            radiusX: (gearZone.size - gearZone.stroke) / 2
+                            radiusY: radiusX
+                            startAngle: -100
+                            sweepAngle: 110
+                        }
+                    }
+                }
+
+                // Negro entero, sin vidrio: es chico, y el engrane tiene que
+                // leerse sobre cualquier fondo.
+                Rectangle {
+                    x: gearZone.cx - width / 2
+                    y: gearZone.cy - height / 2
+                    width: gearZone.size
+                    height: gearZone.size
+                    radius: width / 2
+                    color: Theme.frame.fill
+                    opacity: Math.max(0, Math.min(1, gearZone.grown * 2))
+                    scale: 0.5 + 0.5 * gearZone.grown
+
+                    Icon {
+                        anchors.centerIn: parent
+                        anchors.alignWhenCentered: false
+                        icon: Theme.systemIcons.settings
+                        size: win.ui.px(Theme.usage.gearIcon)
+                        renderType: Text.CurveRendering   // nítido, como los logos
+                        color: Theme.glass.content
+                    }
                 }
 
                 MouseArea {
