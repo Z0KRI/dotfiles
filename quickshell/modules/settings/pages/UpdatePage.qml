@@ -5,14 +5,18 @@ pragma ComponentBehavior: Bound
 // con su id: `fila.modelData`, no `modelData` a secas desde un hijo.)
 
 // Ajustes › General › Actualización de software, como en macOS, pero para
-// tus dotfiles:
-//   - arriba, buscar solo y de qué rama se actualiza;
-//   - en medio, lo que pasa ahora: al día, hay cambios (con "Actualizar
-//     ahora" y "Más información…"), instalando, o por qué no se puede;
-//   - abajo, los paquetes que falten y de dónde viene todo.
+// tus dotfiles. Una tarjeta por cosa:
+//   - lo que pasa ahora: hay cambios (qué traen, "Actualizar esta noche",
+//     "Actualizar ahora" y la ⓘ), instalando con su barra, al día, o por qué
+//     no se puede;
+//   - la versión instalada (solo si hay otra más nueva: si no, ya lo dice la
+//     primera tarjeta);
+//   - las actualizaciones automáticas, con su ⓘ;
+//   - los paquetes que falten, de dónde viene todo, y el "?" de ayuda.
 //
 // La página solo pinta y avisa: qué se puede y qué no lo decide
-// SoftwareUpdate. La hoja de "Más información…" la pone la ventana.
+// SoftwareUpdate. Las hojas las pone la ventana, y la contraseña la pide la
+// shell (modules/polkit).
 
 import QtQuick
 import qs.core.theme
@@ -44,24 +48,6 @@ SettingsPage {
         color: Theme.window.textMuted
     }
 
-    // ── Cómo y de dónde ──────────────────────────────────────
-    SettingsGroup {
-        ToggleRow {
-            title: "Buscar actualizaciones automáticamente"
-            subtitle: "Al arrancar la shell y cada 6 horas. Instalar siempre lo decides tú."
-            checked: SoftwareUpdate.autoCheck
-            onToggled: SoftwareUpdate.setAutoCheck(!SoftwareUpdate.autoCheck)
-        }
-
-        SettingsRow {
-            visible: SoftwareUpdate.branch !== ""
-            glyph: Theme.systemIcons.gitBranch
-            title: "Rama"
-            value: SoftwareUpdate.branch + (SoftwareUpdate.upstream !== ""
-                                            ? " · sigue a " + SoftwareUpdate.upstream : "")
-        }
-    }
-
     // ── Buscando por primera vez ─────────────────────────────
     SettingsGroup {
         visible: root.view === "checking"
@@ -85,38 +71,79 @@ SettingsPage {
     }
 
     // ── Instalando ───────────────────────────────────────────
+    //
+    // La misma tarjeta, con la barra en lugar del botón.
     SettingsGroup {
         visible: root.view === "busy"
         footer: "La shell se cierra y vuelve sola en unos segundos; tus ventanas no se tocan. "
                 + "Al terminar, Ajustes se abre de nuevo aquí."
 
-        SettingsRow {
-            icon: Theme.systemIcons.softwareUpdate
-            tint: Theme.window.tiles.gray
-            title: SoftwareUpdate.busyText
+        Item {
+            width: parent.width
+            height: root.ui.px(60)
 
-            RowSpinner {}
+            SymbolTile {
+                id: busyTile
+
+                anchors.left: parent.left
+                anchors.leftMargin: root.ui.px(12)
+                anchors.verticalCenter: parent.verticalCenter
+                size: root.ui.px(36)
+                icon: Theme.systemIcons.softwareUpdate
+                tint: Theme.window.tiles.blue
+            }
+
+            Column {
+                anchors.left: busyTile.right
+                anchors.leftMargin: root.ui.px(12)
+                anchors.right: parent.right
+                anchors.rightMargin: root.ui.px(14)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: root.ui.px(7)
+
+                Label {
+                    width: parent.width
+                    text: SoftwareUpdate.busyText
+                    color: Theme.window.text
+                    font.pixelSize: root.ui.window.fontBody
+                    elide: Text.ElideRight
+                }
+
+                ProgressBar {
+                    width: parent.width
+                    value: SoftwareUpdate.busyProgress
+                }
+            }
         }
     }
 
     // ── Hay cambios ──────────────────────────────────────────
     SettingsGroup {
         visible: root.view === "available"
-        footer: SoftwareUpdate.effects.join(" ")
 
-        SettingsRow {
+        SettingsStatus {
             icon: Theme.systemIcons.softwareUpdate
-            tint: Theme.window.tiles.blue
-            title: "Dotfiles · " + SoftwareUpdate.plural(SoftwareUpdate.behind, "cambio nuevo", "cambios nuevos")
-            subtitle: SoftwareUpdate.current + " → " + SoftwareUpdate.latest
+            title: "Dotfiles " + SoftwareUpdate.latest
+            subtitle: SoftwareUpdate.plural(SoftwareUpdate.behind, "cambio", "cambios")
                       + (SoftwareUpdate.commits.length > 0
-                         ? " · el más reciente " + SoftwareUpdate.ago(SoftwareUpdate.commits[0].date) : "")
+                         ? " — " + SoftwareUpdate.ago(SoftwareUpdate.commits[0].date) : "")
 
             PushButton {
-                primary: true
+                visible: !SoftwareUpdate.tonight
+                enabled: SoftwareUpdate.canInstall
+                text: "Actualizar esta noche"
+                onClicked: SoftwareUpdate.installTonight()
+            }
+
+            PushButton {
                 enabled: SoftwareUpdate.canInstall
                 text: "Actualizar ahora"
                 onClicked: SoftwareUpdate.install()
+            }
+
+            CircleButton {
+                text: "i"
+                onClicked: SoftwareUpdate.openDetails()
             }
         }
 
@@ -136,62 +163,83 @@ SettingsPage {
             subtitle: SoftwareUpdate.failureText
         }
 
-        SettingsRow {
-            title: "Más información…"
-            navigates: true
-            onActivated: SoftwareUpdate.openDetails()
+        // Qué trae, por temas.
+        Item {
+            visible: SoftwareUpdate.news.length > 0
+            width: parent.width
+            height: news.implicitHeight + root.ui.px(26)
+
+            Rectangle {
+                x: root.ui.px(12)
+                width: parent.width - root.ui.px(24)
+                height: 1
+                color: Theme.window.separator
+            }
+
+            Column {
+                id: news
+
+                x: root.ui.px(12)
+                y: root.ui.px(13)
+                width: parent.width - root.ui.px(24)
+                spacing: root.ui.px(10)
+
+                Repeater {
+                    model: SoftwareUpdate.news
+
+                    Column {
+                        id: topic
+
+                        required property var modelData
+
+                        width: news.width
+                        spacing: root.ui.px(2)
+
+                        Label {
+                            width: parent.width
+                            text: topic.modelData.title
+                            color: Theme.window.text
+                            font.pixelSize: root.ui.window.fontCaption + 1
+                            font.weight: Font.Bold
+                        }
+
+                        Label {
+                            width: parent.width
+                            wrapMode: Text.WordWrap
+                            textFormat: Text.PlainText
+                            text: topic.modelData.text
+                            color: Theme.window.textMuted
+                            font.pixelSize: root.ui.window.fontCaption + 1
+                        }
+                    }
+                }
+            }
+        }
+
+        // Cuánto tarda, o para cuándo quedó.
+        SettingsNote {
+            text: SoftwareUpdate.tonight
+                ? "Se instalará esta noche, entre las " + SoftwareUpdate.nightFrom + ":00 y las "
+                  + SoftwareUpdate.nightTo + ":00, si el equipo está encendido. "
+                  + "<a href=\"cancel\">Cancelar</a>"
+                : "Una vez descargada, la actualización tarda unos segundos en instalarse y la shell "
+                  + "se reinicia sola. <a href=\"details\">Más información…</a>"
+            onLinkActivated: link => link === "cancel" ? SoftwareUpdate.cancelTonight()
+                                                       : SoftwareUpdate.openDetails()
         }
     }
 
     // ── Al día ───────────────────────────────────────────────
-    Rectangle {
+    SettingsGroup {
         visible: root.view === "current"
-        width: parent.width
-        height: current.implicitHeight + root.ui.px(48)
-        radius: root.ui.window.radius
-        color: Theme.window.group
-        border.width: 1
-        border.color: Theme.window.groupBorder
 
-        Column {
-            id: current
-
-            anchors.centerIn: parent
-            width: parent.width - root.ui.px(48)
-            spacing: root.ui.px(8)
-
-            Icon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                icon: Theme.systemIcons.upToDate
-                size: root.ui.px(44)
-                color: Theme.colors.success
-            }
-
-            Label {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: "Tus dotfiles están al día"
-                color: Theme.window.text
-                font.pixelSize: root.ui.window.fontTitle
-                font.weight: Font.Bold
-            }
-
-            Label {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                text: SoftwareUpdate.current + " · " + SoftwareUpdate.currentSubject
-                color: Theme.window.textMuted
-                font.pixelSize: root.ui.window.fontBody
-            }
-
-            Item {
-                width: 1
-                height: root.ui.px(4)
-            }
+        SettingsStatus {
+            icon: Theme.systemIcons.upToDate
+            tint: Theme.window.tiles.green
+            title: "Tus dotfiles están actualizados."
+            subtitle: "Dotfiles " + SoftwareUpdate.current
 
             PushButton {
-                anchors.horizontalCenter: parent.horizontalCenter
                 enabled: !SoftwareUpdate.checking
                 text: SoftwareUpdate.checking ? "Buscando…" : "Buscar actualizaciones"
                 onClicked: SoftwareUpdate.check()
@@ -213,12 +261,35 @@ SettingsPage {
         font.pixelSize: root.ui.window.fontCaption
     }
 
+    // ── Instalada ────────────────────────────────────────────
+    SettingsGroup {
+        visible: SoftwareUpdate.current !== "" && root.view !== "current"
+
+        SettingsRow {
+            title: "Instalada"
+            value: "Dotfiles " + SoftwareUpdate.current
+        }
+    }
+
+    // ── Automáticas ──────────────────────────────────────────
+    SettingsGroup {
+        SettingsRow {
+            title: "Actualizaciones automáticas"
+            value: SoftwareUpdate.autoCheck ? "Activadas" : "Desactivadas"
+
+            CircleButton {
+                text: "i"
+                onClicked: SoftwareUpdate.openAutomatic()
+            }
+        }
+    }
+
     // ── Paquetes que faltan ──────────────────────────────────
     SettingsGroup {
         visible: SoftwareUpdate.missing.length > 0
         header: "Paquetes que faltan"
-        footer: "Los pide install.sh y no están instalados. Instalarlos pide tu contraseña "
-                + "(sudo), por eso va en una terminal y no aquí."
+        footer: "Los pide install.sh y no están instalados. Se instalan desde una terminal, "
+                + "donde ves y confirmas lo que cambia en tu sistema."
 
         SettingsRow {
             glyph: Theme.systemIcons.warning
@@ -238,39 +309,21 @@ SettingsPage {
     }
 
     // ── De dónde viene ───────────────────────────────────────
-    Column {
+    SettingsGroup {
         visible: SoftwareUpdate.source !== ""
-        width: parent.width
-        spacing: root.ui.px(4)
 
-        Label {
-            width: parent.width
-            leftPadding: root.ui.px(4)
-            rightPadding: root.ui.px(4)
-            wrapMode: Text.WordWrap
-            color: Theme.window.textMuted
-            font.pixelSize: root.ui.window.fontCaption
-            text: {
-                const parts = ["Se actualiza desde " + SoftwareUpdate.source + "."];
-                if (SoftwareUpdate.checkedAt > 0)
-                    parts.push("Última búsqueda: " + SoftwareUpdate.ago(SoftwareUpdate.checkedAt) + ".");
-                const last = SoftwareUpdate.lastInstall;
-                if (last)
-                    parts.push("Última actualización: " + SoftwareUpdate.ago(last.at) + ", "
-                               + SoftwareUpdate.plural(last.count, "cambio", "cambios")
-                               + " (" + last.from + " → " + last.to + ").");
-                return parts.join(" ");
-            }
+        SettingsNote {
+            text: "Tus dotfiles se actualizan desde " + SoftwareUpdate.source
+                  + ". <a href=\"source\">Obtén detalles…</a>"
+            onLinkActivated: SoftwareUpdate.openSource()
         }
+    }
 
-        Label {
-            width: parent.width
-            leftPadding: root.ui.px(4)
-            rightPadding: root.ui.px(4)
-            wrapMode: Text.WordWrap
-            color: Theme.window.textMuted
-            font.pixelSize: root.ui.window.fontCaption
-            text: "En otro equipo, o desde una terminal: ./update.sh en la carpeta de tus dotfiles."
-        }
+    // ── Ayuda ────────────────────────────────────────────────
+    CircleButton {
+        visible: SoftwareUpdate.source !== ""
+        anchors.right: parent.right
+        text: "?"
+        onClicked: SoftwareUpdate.openHelp()
     }
 }

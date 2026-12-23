@@ -8,7 +8,9 @@
 #   ./update.sh --status   solo busca; contesta clave=valor (lo lee la shell)
 #   ./update.sh --apply    instala sin preguntar (lo usa Ajustes)
 #
-# Instalar son cuatro pasos:
+# Instalar son cuatro pasos (y uno antes, si lo pides desde Ajustes: tu
+# contraseña, por la ventana de la shell. Con ese permiso se instalan ahí mismo
+# los paquetes de los repos que el update necesite):
 #   1. git merge --ff-only con tu rama de GitHub. "Fast-forward" quiere decir
 #      que solo avanza: nunca mezcla ni reescribe. Si tu copia tiene commits
 #      que GitHub no tiene, o cambios sin guardar en un archivo que llega
@@ -21,8 +23,8 @@
 #      sola al ver archivos nuevos, pero a medias (lo que ya estaba vivo se
 #      queda vivo) y de ahí salen errores raros. Reiniciarla es lo seguro.
 #
-# Los paquetes nuevos que pida install.sh NO se instalan aquí, porque piden
-# sudo: se avisa cuáles faltan y tú corres ./install.sh.
+# Desde la terminal, los paquetes nuevos NO se instalan (piden sudo), y los del
+# AUR nunca: se avisa cuáles faltan y tú corres ./install.sh.
 #
 # El avance se escribe en ~/.local/state/dotfiles/update (clave=valor). La
 # shell lo vigila; como el paso 4 la cierra, la shell nueva lo lee al
@@ -94,6 +96,27 @@ fetch() {
     [[ -n "$FETCH_ERROR" ]] || FETCH_ERROR="$(printf '%s\n' "$output" | grep -v '^\s*$' | tail -n1)"
     [[ -n "$FETCH_ERROR" ]] || FETCH_ERROR="git fetch no contestó en 60 segundos"
     return 1
+}
+
+# Lo mismo que fetch, contando cuánto lleva: git escribe "Receiving objects:
+# 45% (9/20)" en una línea que se reescribe con \r. Va del 10 al 40 de la barra.
+fetch_with_progress() {
+    local raw code
+    raw="$(mktemp)"
+    timeout 300 git -C "$REPO" fetch --progress --no-tags "$REMOTE" 2>&1 \
+        | while IFS= read -r -d $'\r' line || [[ -n "$line" ]]; do
+            printf '%s\n' "$line" >> "$raw"
+            if [[ "$line" =~ Receiving\ objects:\ +([0-9]+)% ]]; then
+                step fetching $((10 + BASH_REMATCH[1] * 30 / 100))
+            fi
+        done
+    code="${PIPESTATUS[0]}"
+    if (( code != 0 )); then
+        FETCH_ERROR="$(grep -m1 -E '^(fatal|error):' "$raw" | sed -E 's/^(fatal|error): //')"
+        [[ -n "$FETCH_ERROR" ]] || FETCH_ERROR="git fetch no terminó"
+    fi
+    rm -f -- "$raw"
+    return "$code"
 }
 
 # Los archivos con cambios sin guardar que el update también cambia: con
@@ -174,6 +197,13 @@ write_state() {
     printf '%s\n' "$@" > "$STATE_FILE"
 }
 
+# Un paso del avance: en qué va y qué tan llena va la barra (0 a 100). Son
+# pasos de verdad, no un reloj: si uno tarda, la barra espera ahí.
+FROM="" COUNT=0
+step() {
+    write_state "state=$1" "progress=$2" "from=$FROM" "count=$COUNT" "at=$(date +%s)" "reopen=$REOPEN"
+}
+
 # Se queda en "failed" con el motivo (una palabra) y la explicación.
 abort() {
     local reason="$1" text="$2"
@@ -214,6 +244,60 @@ restart_shell() {
 }
 
 REOPEN=0
+AUTH=0
+
+# Los paquetes de los repos que va a necesitar la versión que llega y no tienes.
+# Se le pregunta al install.sh de GitHub, no al de ahora: así basta con pedir la
+# contraseña una vez, al principio.
+incoming_packages() {
+    local tmp
+    tmp="$(mktemp -d)" || return 0
+    if git_ show '@{u}:install.sh' > "$tmp/install.sh" 2>/dev/null; then
+        bash "$tmp/install.sh" --missing 2>/dev/null \
+            | sed -nE 's/^repo ([A-Za-z0-9][A-Za-z0-9@._+-]*)$/\1/p'
+    fi
+    rm -rf -- "$tmp"
+}
+
+# Tu contraseña, como en macOS antes de instalar. La pide polkit (pkexec) y la
+# ventana es la de la shell: este script nunca la ve.
+#
+# Git no necesita ser root, así que sin paquetes por instalar solo confirma que
+# eres tú: se autoriza `true`, que no hace nada. Con paquetes, el permiso es
+# para pacman y nada más.
+#
+# pacman va SIN -y ni -u: actualizar todo Arch sin que lo veas no es cosa de
+# este botón. Si la base de datos está vieja y falla, los paquetes salen en
+# Ajustes como pendientes y el update sigue.
+authorize() {
+    local packages=() code
+    mapfile -t packages < <(incoming_packages)
+    step authorizing 0
+
+    if (( ${#packages[@]} == 0 )); then
+        pkexec /usr/bin/true
+        code=$?
+    else
+        say "Paquetes nuevos: ${packages[*]}"
+        # Sin límite de tiempo: cortar a pacman a la mitad rompe cosas.
+        pkexec /usr/bin/pacman -S --needed --noconfirm --noprogressbar -- "${packages[@]}" 2>&1 \
+            | while IFS= read -r line; do
+                printf '%s\n' "$line"
+                step packages 5
+            done
+        code="${PIPESTATUS[0]}"
+    fi
+
+    # 126: cerraste la ventana. 127: contraseña mal, o no hay quien la pida.
+    case "$code" in
+        0)   ok "autorizado" ;;
+        126) write_state "state=cancelled" "at=$(date +%s)" "reopen=0"
+             warn "cancelado: no se cambió nada"
+             exit 4 ;;
+        127) abort auth "No se pudo comprobar tu contraseña. No se cambió nada." ;;
+        *)   warn "pacman no pudo instalar: ${packages[*]} (corre ./install.sh)" ;;
+    esac
+}
 
 apply() {
     mkdir -p "$STATE_DIR"
@@ -226,11 +310,19 @@ apply() {
         exit 3
     fi
 
-    write_state "state=fetching" "at=$(date +%s)" "reopen=$REOPEN"
+    (( AUTH )) && step authorizing 0 || step fetching 10
     locate || abort "$ERROR" "$ERROR_TEXT"
+    FROM="$(git_ rev-parse --short HEAD)"
+    COUNT="$(git_ rev-list --count 'HEAD..@{u}')"
 
+    # No se pide la contraseña para algo que de todos modos no se puede.
+    if (( AUTH && COUNT > 0 )) && [[ -z "$(conflicts)" && "$(git_ rev-list --count '@{u}..HEAD')" == 0 ]]; then
+        authorize
+    fi
+
+    step fetching 10
     say "Buscando en $REMOTE ($UPSTREAM)"
-    fetch || abort fetch "No se pudo conectar con GitHub: $FETCH_ERROR"
+    fetch_with_progress || abort fetch "No se pudo conectar con GitHub: $FETCH_ERROR"
 
     local behind ahead
     behind="$(git_ rev-list --count 'HEAD..@{u}')"
@@ -254,7 +346,8 @@ apply() {
 
     local from to
     from="$(git_ rev-parse --short HEAD)"
-    write_state "state=installing" "from=$from" "count=$behind" "at=$(date +%s)" "reopen=$REOPEN"
+    COUNT="$behind"
+    step installing 45
 
     say "Instalando $behind cambio(s)"
     local output
@@ -263,6 +356,7 @@ apply() {
     fi
     to="$(git_ rev-parse --short HEAD)"
     ok "$from → $to"
+    step installing 60
 
     local areas
     areas="$(areas_of "$from" "$to")"
@@ -273,6 +367,7 @@ apply() {
     else
         warn "install.sh --links falló: córrelo a mano para ver por qué"
     fi
+    step installing 80
 
     local missing=()
     mapfile -t missing < <("$DOTFILES/install.sh" --missing 2>/dev/null)
@@ -296,7 +391,7 @@ apply() {
     for entry in "${missing[@]}"; do lines+=("missing=$entry"); done
 
     # "restarting" primero: es lo último que ve la shell vieja.
-    write_state "state=restarting" "${lines[@]:1}"
+    write_state "state=restarting" "progress=95" "${lines[@]:1}"
     restart_shell
     write_state "${lines[@]}"
     ok "listo"
@@ -338,6 +433,7 @@ main() {
             --status)  mode=status ;;
             --apply)   mode=apply ;;
             --reopen)  REOPEN=1 ;;     # lo pone Ajustes: reabrirse al terminar
+            --auth)    AUTH=1 ;;       # también: pedir tu contraseña antes
             --yes|-y)  yes=true ;;
             -h|--help) sed -n '3,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
             *)         fail "opción desconocida: $arg"; exit 2 ;;

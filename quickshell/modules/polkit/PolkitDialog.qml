@@ -111,6 +111,7 @@ Item {
                     anchors.centerIn: parent
                     size: root.ui.px(56)
                     icon: Authentication.app === "Ajustes del Sistema" ? Theme.systemIcons.settings
+                        : Authentication.app === "Actualización de software" ? Theme.systemIcons.softwareUpdate
                         : Authentication.app === "Archivos" ? Theme.systemIcons.storage.other
                         : Theme.systemIcons.lock
                     tint: Authentication.app === "Archivos" ? Theme.window.tiles.blue : Theme.window.tiles.gray

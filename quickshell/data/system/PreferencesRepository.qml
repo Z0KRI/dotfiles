@@ -90,6 +90,7 @@ Singleton {
     // ── Actualización de software ───────────────────────────
     property alias updateAutoCheck: adapter.updateAutoCheck
     property alias updateSeenAt: adapter.updateSeenAt
+    property alias updateTonightAt: adapter.updateTonightAt
 
     FileView {
         id: file
@@ -185,6 +186,9 @@ Singleton {
             // El `at` (hora unix) del último resultado de update.sh que ya te
             // enseñó Ajustes: para reabrirse una sola vez tras reiniciar la shell.
             property real updateSeenAt: 0
+            // "Actualizar esta noche": desde qué hora (unix) se puede instalar.
+            // 0 = no hay nada programado.
+            property real updateTonightAt: 0
         }
     }
 

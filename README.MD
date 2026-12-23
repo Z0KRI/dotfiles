@@ -54,8 +54,16 @@ Arch), o desde una terminal:
 Solo avanza (`git merge --ff-only`): si tu copia tiene commits sin subir, o
 cambios sin guardar en archivos que llegan nuevos, se detiene y dice por qué.
 Después corre `./install.sh --links`, recarga Hyprland si cambió `hypr/` y
-reinicia la shell (`pkill qs; qs -d`). Los paquetes nuevos piden `sudo`, así
-que no los instala: Ajustes te dice cuáles faltan y te copia el comando.
+reinicia la shell (`pkill qs; qs -d`).
+
+**Actualizar esta noche** lo deja para la madrugada (entre las 2:00 y las 5:00,
+si el equipo está encendido; si no, la noche siguiente). No pide contraseña, así
+que los paquetes nuevos quedan pendientes.
+
+Con **Actualizar ahora**, Ajustes te pide antes tu contraseña, como macOS, y una barra enseña en
+qué paso va. Con ese permiso instala los paquetes nuevos de los repos oficiales
+(`pacman -S --needed`, sin actualizar el resto del sistema). Los del AUR, y
+todos si actualizas desde la terminal, los instalas tú con `./install.sh`.
 
 ## Estructura
 

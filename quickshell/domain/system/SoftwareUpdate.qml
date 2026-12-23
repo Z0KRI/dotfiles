@@ -12,9 +12,20 @@
 //     "Buscar actualizaciones automáticamente" está encendido. Abrir la
 //     página busca otra vez si lo último tiene más de un minuto.
 //   - Un avance que lleva más de 5 minutos sin terminar es de un script que
-//     se cortó: ya no cuenta como "instalando".
-//   - Los paquetes nuevos (piden sudo) no se instalan desde aquí: se dicen
-//     cuáles faltan y el comando para instalarlos.
+//     se cortó: ya no cuenta como "instalando". Los paquetes tienen media
+//     hora: pacman puede pasar un buen rato descargando sin decir nada.
+//   - Antes de instalar se pide tu contraseña, como en macOS. Con ella se
+//     instalan los paquetes de los repos que el update necesite. Los del AUR
+//     no: se dicen cuáles faltan y el comando para instalarlos.
+//   - Cancelar la contraseña no es un error: todo queda como estaba.
+//   - "Actualizar esta noche" lo deja para la madrugada (de 2:00 a 5:00), si
+//     el equipo está encendido; si no, para la noche siguiente. No pide la
+//     contraseña: git no la necesita y a esa hora no hay quien la escriba. Los
+//     paquetes nuevos quedan como pendientes. Si la pantalla está bloqueada,
+//     la shell nueva vuelve bloqueada (LockScreen).
+//   - Se intenta una sola vez: si falla, la página dice por qué.
+//   - Las novedades salen de los commits que llegan, agrupados por su tipo
+//     (Feat, Fix…). Las fusiones no cuentan: no dicen nada nuevo.
 
 pragma Singleton
 
@@ -59,6 +70,32 @@ Singleton {
         const [hash, date, author, ...subject] = line.split("\t");
         return { hash: hash, date: parseInt(date) || 0, author: author ?? "", subject: subject.join("\t") };
     })
+
+    // Lo que llega, contado como en macOS: [{ title, text }]. De cada grupo se
+    // dicen los tres más recientes; todos están en "Obtén detalles".
+    readonly property var news: {
+        const groups = [
+            { title: "Novedades", match: /^feat\b/i, items: [] },
+            { title: "Correcciones", match: /^(fix|revert)\b/i, items: [] },
+            { title: "Diseño", match: /^(style|icon|ui|copy)\b/i, items: [] },
+            { title: "Otros cambios", match: /^/, items: [] }
+        ];
+        for (const commit of root.commits) {
+            // "✨ Feat: la tira…" → "Feat: la tira…" (sin el emoji). Las letras
+            // van a mano: el motor de QML no entiende \p{L}.
+            const subject = commit.subject.replace(/^[^A-Za-zÀ-ÿ0-9]+/, "");
+            if (/^merge\b/i.test(subject))
+                continue;
+            const text = subject.replace(/^[a-z]+(\([^)]*\))?: */i, "");
+            groups.find(group => group.match.test(subject)).items
+                .push(text.charAt(0).toUpperCase() + text.slice(1).replace(/\.$/, ""));
+        }
+        return groups.filter(group => group.items.length > 0).map(group => ({
+            title: group.title,
+            text: group.items.slice(0, 3).join(". ") + "."
+                  + (group.items.length > 3 ? " Y " + (group.items.length - 3) + " más." : "")
+        }));
+    }
 
     readonly property var conflicts: root.status.conflict ?? []
 
@@ -123,11 +160,19 @@ Singleton {
 
     property real now: Date.now() / 1000
 
-    readonly property bool busy: ["fetching", "installing", "restarting"].indexOf(root.phase) >= 0
-                                 && root.now - root.phaseAt < 300
+    readonly property bool busy: ["authorizing", "packages", "fetching", "installing", "restarting"].indexOf(root.phase) >= 0
+                                 && root.now - root.phaseAt < (root.phase === "packages" ? 1800 : 300)
+
+    // De 0 a 1, para la barra. Lo dice update.sh, paso por paso.
+    readonly property real busyProgress: Math.min(1, (parseInt(root.progress.progress ?? "0") || 0) / 100)
+
+    // Todavía no empieza: falta tu contraseña.
+    readonly property bool authorizing: root.busy && root.phase === "authorizing"
 
     readonly property string busyText: ({
-        fetching: "Buscando en GitHub…",
+        authorizing: "Esperando tu contraseña…",
+        packages: "Instalando paquetes…",
+        fetching: "Descargando actualización…",
         installing: "Instalando " + root.plural(parseInt(root.progress.count ?? "0") || root.behind,
                                                 "cambio", "cambios") + "…",
         restarting: "Reiniciando la shell…"
@@ -159,8 +204,54 @@ Singleton {
 
     function install(): void {
         root.detailsShown = false;
+        if (!root.canInstall)
+            return;
+        root.cancelTonight();
+        UpdateRepository.apply(SettingsControl.shown, true);
+    }
+
+    // ── Esta noche ──────────────────────────────────────────
+    readonly property int nightFrom: 2
+    readonly property int nightTo: 5
+
+    readonly property bool tonight: PreferencesRepository.updateTonightAt > 0
+
+    // Las próximas 2:00 después de `date`, en hora unix.
+    function nextNight(date: date): real {
+        const at = new Date(date.getTime());
+        at.setHours(root.nightFrom, 0, 0, 0);
+        if (at <= date)
+            at.setDate(at.getDate() + 1);
+        return Math.floor(at.getTime() / 1000);
+    }
+
+    // ¿Ya toca? Pasó la hora programada Y es de madrugada: si el equipo estaba
+    // apagado, no se instala al encenderlo a media mañana.
+    function isNight(date: date, from: real): bool {
+        return from > 0 && date.getTime() / 1000 >= from
+               && date.getHours() >= root.nightFrom && date.getHours() < root.nightTo;
+    }
+
+    function installTonight(): void {
         if (root.canInstall)
-            UpdateRepository.apply(SettingsControl.shown);
+            PreferencesRepository.updateTonightAt = root.nextNight(new Date());
+    }
+
+    function cancelTonight(): void {
+        PreferencesRepository.updateTonightAt = 0;
+    }
+
+    function installIfNight(): void {
+        if (root.busy || !root.isNight(new Date(), PreferencesRepository.updateTonightAt))
+            return;
+        // Recién arrancada, la shell aún no sabe dónde está el repo.
+        if (!root.loaded) {
+            root.check();
+            return;
+        }
+        root.cancelTonight();
+        if (root.available)
+            UpdateRepository.apply(false, false);
     }
 
     // La hoja de "Más información…": qué commits llegan y qué pasará.
@@ -172,6 +263,30 @@ Singleton {
 
     function closeDetails(): void {
         root.detailsShown = false;
+    }
+
+    // La hoja de la ⓘ de "Actualizaciones automáticas".
+    property bool automaticShown: false
+
+    function openAutomatic(): void {
+        root.automaticShown = true;
+    }
+
+    function closeAutomatic(): void {
+        root.automaticShown = false;
+    }
+
+    // Tu repo en el navegador, y la ayuda: la parte "Actualizar" del README,
+    // en la misma rama de la que te actualizas.
+    function openSource(): void {
+        if (root.source !== "")
+            OpenerRepository.openUri("https://" + root.source);
+    }
+
+    function openHelp(): void {
+        if (root.source !== "")
+            OpenerRepository.openUri("https://" + root.source + "/blob/"
+                                     + root.upstream.replace(/^[^\/]+\//, "") + "/README.MD#actualizar");
     }
 
     function copyInstallCommand(): void {
@@ -230,7 +345,10 @@ Singleton {
         interval: 30 * 1000
         repeat: true
         running: true
-        onTriggered: root.now = Date.now() / 1000
+        onTriggered: {
+            root.now = Date.now() / 1000;
+            root.installIfNight();
+        }
     }
 
     // Cuando update.sh termina (bien o mal) sin reiniciar la shell — ya

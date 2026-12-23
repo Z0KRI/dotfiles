@@ -267,6 +267,11 @@ AppWindow {
             anchors.fill: parent
         },
 
+        // La ⓘ de "Actualizaciones automáticas".
+        UpdateAutomaticSheet {
+            anchors.fill: parent
+        },
+
         // El (i) de "Salud de la batería".
         BatteryHealthSheet {
             anchors.fill: parent

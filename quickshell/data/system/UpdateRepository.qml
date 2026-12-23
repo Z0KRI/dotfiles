@@ -19,6 +19,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.data.session
 
 Singleton {
     id: root
@@ -48,15 +49,21 @@ Singleton {
 
     // reopen: que Ajustes se vuelva a abrir en Actualización de software
     // cuando la shell nueva arranque.
-    function apply(reopen: bool): void {
+    // auth: pedir antes tu contraseña (de noche no hay quien la escriba).
+    function apply(reopen: bool, auth: bool): void {
         const repo = root.status.repo ?? "";
         if (repo === "")
             return;
 
-        // Optimista: "Descargando…" ya, sin esperar a que el script escriba.
-        root.state = { state: "fetching", at: String(Math.floor(Date.now() / 1000)) };
+        // Optimista: "Esperando tu contraseña…" ya, sin esperar al script.
+        root.state = { state: auth ? "authorizing" : "fetching", at: String(Math.floor(Date.now() / 1000)) };
+
+        // El script la pide con pkexec, que no dice para qué: se avisa aquí.
+        if (auth)
+            PolkitRepository.expect("Actualización de software", "instalar la actualización de tus dotfiles");
 
         Quickshell.execDetached(["setsid", "-f", "bash", repo + "/update.sh", "--apply"]
+                                .concat(auth ? ["--auth"] : [])
                                 .concat(reopen ? ["--reopen"] : []));
     }
 
