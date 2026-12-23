@@ -2474,5 +2474,11 @@
 "zl.rectangle.roundedtop": "F2A8",
 "zl.rectangle.roundedtop.fill": "F2A9",
 "zr.rectangle.roundedtop": "F2AA",
-"zr.rectangle.roundedtop.fill": "F2AB"
+"zr.rectangle.roundedtop.fill": "F2AB",
+"brand.claude": "F300",
+"brand.chatgpt": "F301",
+"brand.gemini": "F302",
+"brand.perplexity": "F303",
+"brand.anthropic": "F304",
+"brand.claude-code": "F305"
 }
