@@ -10,8 +10,8 @@
 #   ./install.sh --blueferry   además instala o actualiza BlueFerry (iPhone)
 #   ./install.sh --calls       además prepara las llamadas del iPhone (oFono)
 #   ./install.sh --airpods     además LibrePods (AirPods); te pregunta por el modo Apple
-#   ./install.sh --taildrop    además Tailscale y Taildrop (tu AirDrop): recibir y enviar archivos
-#   ./install.sh --gdrive      además Google Drive como carpeta (~/GoogleDrive), al estilo de iCloud
+#   ./install.sh --taildrop    además enciende Taildrop (tu AirDrop) e inicia sesión en Tailscale
+#   ./install.sh --gdrive      además conecta tu Google Drive como carpeta (~/GoogleDrive), al estilo de iCloud
 #
 # Las opciones se combinan: ./install.sh --blueferry --airpods --taildrop
 #
@@ -167,6 +167,13 @@ GDRIVE_PACKAGES=(
     libsecret                     # secret-tool: la contraseña de rclone.conf, si lo cifras (data/gdrive/gdrive-mount.sh)
     gnome-keyring                 # el llavero que guarda esa contraseña; GDM lo abre al iniciar sesión
 )
+
+# Los dos van también en la lista principal: así llegan solos al actualizar, y
+# lo que la shell enseña (Cuentas de internet, Enviar con Tailscale) funciona en
+# cualquier equipo. --taildrop y --gdrive hacen lo que no puede hacer un
+# paquete: encender el servicio e iniciar sesión con tu cuenta.
+PACKAGES+=("${TAILDROP_PACKAGES[@]}" "${GDRIVE_PACKAGES[@]}")
+
 # La primera cuenta: su remoto en rclone.conf, su servicio y la carpeta que
 # abres (la que calcula data/gdrive/gdrive-mount.sh para ese nombre).
 GDRIVE_REMOTE=gdrive

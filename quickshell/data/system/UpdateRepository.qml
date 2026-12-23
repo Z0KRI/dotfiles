@@ -67,6 +67,19 @@ Singleton {
                                 .concat(reopen ? ["--reopen"] : []));
     }
 
+    // Solo los paquetes que faltan: `update.sh --packages`, suelto igual que
+    // apply() y por lo mismo (también reinicia la shell).
+    function installPackages(reopen: bool): void {
+        const repo = root.status.repo ?? "";
+        if (repo === "")
+            return;
+
+        root.state = { state: "authorizing", at: String(Math.floor(Date.now() / 1000)) };
+        PolkitRepository.expect("Actualización de software", "instalar los paquetes que faltan");
+        Quickshell.execDetached(["setsid", "-f", "bash", repo + "/update.sh", "--packages"]
+                                .concat(reopen ? ["--reopen"] : []));
+    }
+
     // Copia un texto al portapapeles (el comando para instalar paquetes).
     function copy(text: string): void {
         Quickshell.execDetached(["wl-copy", "--", text]);

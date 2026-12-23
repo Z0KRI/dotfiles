@@ -105,6 +105,16 @@ Singleton {
         return { source: source, name: name ?? source };
     })
 
+    // Los de los repos los instala Ajustes. Los del AUR no: son recetas que
+    // escribe cualquiera y corren en tu equipo, así que se revisan en la
+    // terminal antes de instalarlos.
+    readonly property var missingRepo: root.missing.filter(p => p.source === "repo").map(p => p.name)
+    readonly property var missingAur: root.missing.filter(p => p.source !== "repo").map(p => p.name)
+
+    // Por qué falló el último "Instalar" (vacío si no falló).
+    readonly property string packagesFailure: root.phase === "failed" && root.progress.reason === "packages"
+                                              ? (root.progress.text ?? "") : ""
+
     readonly property string installCommand: root.repo !== "" ? "cd " + root.repo + " && ./install.sh" : "./install.sh"
 
     // ── Qué pasa ────────────────────────────────────────────
@@ -179,7 +189,7 @@ Singleton {
     })[root.phase] ?? ""
 
     // El último intento falló y sigue habiendo algo que instalar.
-    readonly property string failureText: root.phase === "failed" && root.available
+    readonly property string failureText: root.phase === "failed" && root.available && root.packagesFailure === ""
                                           ? (root.progress.text ?? "") : ""
 
     // La última instalación que terminó bien (null si no hay).
@@ -208,6 +218,11 @@ Singleton {
             return;
         root.cancelTonight();
         UpdateRepository.apply(SettingsControl.shown, true);
+    }
+
+    function installPackages(): void {
+        if (!root.busy && root.missingRepo.length > 0)
+            UpdateRepository.installPackages(SettingsControl.shown);
     }
 
     // ── Esta noche ──────────────────────────────────────────

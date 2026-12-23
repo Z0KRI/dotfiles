@@ -7,6 +7,7 @@
 #   ./update.sh --yes      igual, sin preguntar
 #   ./update.sh --status   solo busca; contesta clave=valor (lo lee la shell)
 #   ./update.sh --apply    instala sin preguntar (lo usa Ajustes)
+#   ./update.sh --packages instala solo los paquetes que falten (Ajustes › Instalar)
 #
 # Instalar son cuatro pasos (y uno antes, si lo pides desde Ajustes: tu
 # contraseña, por la ventana de la shell. Con ese permiso se instalan ahí mismo
@@ -199,9 +200,11 @@ write_state() {
 
 # Un paso del avance: en qué va y qué tan llena va la barra (0 a 100). Son
 # pasos de verdad, no un reloj: si uno tarda, la barra espera ahí.
-FROM="" COUNT=0
+# Sin el número, la barra se queda donde iba.
+FROM="" COUNT=0 PROGRESS=0
 step() {
-    write_state "state=$1" "progress=$2" "from=$FROM" "count=$COUNT" "at=$(date +%s)" "reopen=$REOPEN"
+    PROGRESS="${2:-$PROGRESS}"
+    write_state "state=$1" "progress=$PROGRESS" "from=$FROM" "count=$COUNT" "at=$(date +%s)" "reopen=$REOPEN"
 }
 
 # Se queda en "failed" con el motivo (una palabra) y la explicación.
@@ -236,7 +239,9 @@ restart_shell() {
         sleep 0.3
     fi
 
-    if qs -d >/dev/null 2>&1; then
+    # 9>&-: el candado (lock_update) no se hereda, o la shell nueva se quedaría
+    # con él y ya no se podría volver a actualizar.
+    if qs -d >/dev/null 2>&1 9>&-; then
         ok "shell reiniciada"
     else
         warn "qs -d falló: arráncala a mano con qs -d"
@@ -259,6 +264,30 @@ incoming_packages() {
     rm -rf -- "$tmp"
 }
 
+# Instala paquetes de los repos con tu contraseña. $1 y $2: de dónde a dónde va
+# la barra mientras tanto. Devuelve lo que diga pkexec o pacman.
+#
+# pacman va SIN -y ni -u: actualizar todo Arch sin que lo veas no es cosa de un
+# botón. Si la base de datos está vieja y falla, se dice, y ./install.sh sí lo
+# hace, enseñándote la lista antes.
+pacman_with_password() {
+    local from="$1" to="$2"
+    shift 2
+    say "Paquetes: $*"
+    # Sin límite de tiempo: cortar a pacman a la mitad rompe cosas.
+    pkexec /usr/bin/pacman -S --needed --noconfirm --noprogressbar -- "$@" 2>&1 \
+        | while IFS= read -r line; do
+            printf '%s\n' "$line"
+            # "(2/4) installing fuse3..."
+            if [[ "$line" =~ ^\(([0-9]+)/([0-9]+)\)\ installing ]]; then
+                step packages $((from + (to - from) * BASH_REMATCH[1] / BASH_REMATCH[2]))
+            else
+                step packages
+            fi
+        done
+    return "${PIPESTATUS[0]}"
+}
+
 # Tu contraseña, como en macOS antes de instalar. La pide polkit (pkexec) y la
 # ventana es la de la shell: este script nunca la ve.
 #
@@ -266,9 +295,8 @@ incoming_packages() {
 # eres tú: se autoriza `true`, que no hace nada. Con paquetes, el permiso es
 # para pacman y nada más.
 #
-# pacman va SIN -y ni -u: actualizar todo Arch sin que lo veas no es cosa de
-# este botón. Si la base de datos está vieja y falla, los paquetes salen en
-# Ajustes como pendientes y el update sigue.
+# Si pacman falla, los paquetes salen en Ajustes como pendientes y el update
+# sigue.
 authorize() {
     local packages=() code
     mapfile -t packages < <(incoming_packages)
@@ -278,14 +306,8 @@ authorize() {
         pkexec /usr/bin/true
         code=$?
     else
-        say "Paquetes nuevos: ${packages[*]}"
-        # Sin límite de tiempo: cortar a pacman a la mitad rompe cosas.
-        pkexec /usr/bin/pacman -S --needed --noconfirm --noprogressbar -- "${packages[@]}" 2>&1 \
-            | while IFS= read -r line; do
-                printf '%s\n' "$line"
-                step packages 5
-            done
-        code="${PIPESTATUS[0]}"
+        pacman_with_password 2 10 "${packages[@]}"
+        code=$?
     fi
 
     # 126: cerraste la ventana. 127: contraseña mal, o no hay quien la pida.
@@ -299,16 +321,50 @@ authorize() {
     esac
 }
 
-apply() {
+# Un update a la vez: si ya hay uno (dos clics, o la terminal y Ajustes), el
+# segundo se va sin tocar nada.
+lock_update() {
     mkdir -p "$STATE_DIR"
-
-    # Un update a la vez: si ya hay uno (dos clics, o la terminal y Ajustes),
-    # el segundo se va sin tocar nada.
     exec 9>"$STATE_DIR/lock"
     if ! flock -n 9; then
         fail "ya hay una actualización en curso"
         exit 3
     fi
+}
+
+# ── --packages ────────────────────────────────────────────────────────
+#
+# Los paquetes de los repos que pide install.sh y no tienes, sin esperar a que
+# haya un update: por si se instaló de noche, desde la terminal, o pacman falló.
+# Al final se reinicia la shell: varios programas los busca solo al arrancar.
+packages() {
+    lock_update
+    step authorizing 0
+
+    local missing=() code
+    mapfile -t missing < <("$DOTFILES/install.sh" --missing 2>/dev/null | sed -n 's/^repo //p')
+
+    if (( ${#missing[@]} )); then
+        pacman_with_password 5 90 "${missing[@]}"
+        code=$?
+        case "$code" in
+            0)   ok "instalados" ;;
+            126) write_state "state=cancelled" "at=$(date +%s)" "reopen=0"
+                 warn "cancelado: no se instaló nada"
+                 exit 4 ;;
+            127) abort packages "No se pudo comprobar tu contraseña. No se instaló nada." ;;
+            *)   abort packages "pacman no pudo instalarlos. Casi siempre es porque tu lista de paquetes está vieja: corre ./install.sh, que la pone al día y te enseña qué cambia." ;;
+        esac
+        step restarting 95
+        restart_shell
+    fi
+
+    write_state "state=current" "at=$(date +%s)" "reopen=$REOPEN"
+    ok "listo"
+}
+
+apply() {
+    lock_update
 
     (( AUTH )) && step authorizing 0 || step fetching 10
     locate || abort "$ERROR" "$ERROR_TEXT"
@@ -432,10 +488,11 @@ main() {
         case "$arg" in
             --status)  mode=status ;;
             --apply)   mode=apply ;;
+            --packages) mode=packages ;;
             --reopen)  REOPEN=1 ;;     # lo pone Ajustes: reabrirse al terminar
             --auth)    AUTH=1 ;;       # también: pedir tu contraseña antes
             --yes|-y)  yes=true ;;
-            -h|--help) sed -n '3,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+            -h|--help) sed -n '3,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
             *)         fail "opción desconocida: $arg"; exit 2 ;;
         esac
     done
@@ -444,7 +501,7 @@ main() {
         status)
             status
             ;;
-        apply)
+        apply|packages)
             # Sin terminal (lo lanzó la shell), todo va a un log: la shell se
             # cierra a medio camino, y escribir en su tubo ya cerrado mataría
             # este script con SIGPIPE.
@@ -454,7 +511,7 @@ main() {
                 echo "── $(date '+%F %T')"
             fi
             trap '' HUP PIPE
-            apply
+            "$mode"
             ;;
         *)
             interactive "$yes"

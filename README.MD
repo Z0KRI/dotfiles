@@ -18,8 +18,8 @@ cd ~/Projects/dotfiles
 ./install.sh --blueferry     # opcional: iPhone (notificaciones y mensajes); también lo actualiza
 ./install.sh --calls         # opcional: contestar llamadas del iPhone (oFono)
 ./install.sh --airpods       # opcional: AirPods (control de ruido y batería)
-./install.sh --taildrop      # opcional: Taildrop, tu AirDrop con Tailscale (recibir y enviar)
-./install.sh --gdrive        # opcional: Google Drive como carpeta, tu iCloud Drive
+./install.sh --taildrop      # opcional: enciende Taildrop, tu AirDrop con Tailscale (recibir y enviar)
+./install.sh --gdrive        # opcional: conecta tu Google Drive como carpeta, tu iCloud Drive
 ./install.sh --check         # revisar qué falta, sin cambiar nada
 ```
 
@@ -56,14 +56,17 @@ cambios sin guardar en archivos que llegan nuevos, se detiene y dice por qué.
 Después corre `./install.sh --links`, recarga Hyprland si cambió `hypr/` y
 reinicia la shell (`pkill qs; qs -d`).
 
+Con **Actualizar ahora**, Ajustes te pide antes tu contraseña, como macOS, y
+una barra enseña en qué paso va. Con ese permiso instala los paquetes de los
+repos oficiales que falten, también los de Drive y Taildrop (`pacman -S
+--needed`, sin actualizar el resto del sistema).
+
 **Actualizar esta noche** lo deja para la madrugada (entre las 2:00 y las 5:00,
 si el equipo está encendido; si no, la noche siguiente). No pide contraseña, así
-que los paquetes nuevos quedan pendientes.
+que no instala paquetes; `./update.sh` desde la terminal, tampoco.
 
-Con **Actualizar ahora**, Ajustes te pide antes tu contraseña, como macOS, y una barra enseña en
-qué paso va. Con ese permiso instala los paquetes nuevos de los repos oficiales
-(`pacman -S --needed`, sin actualizar el resto del sistema). Los del AUR, y
-todos si actualizas desde la terminal, los instalas tú con `./install.sh`.
+Si falta alguno, la misma página lo dice y lo instala con **Instalar**. Los del
+AUR van siempre desde la terminal, con `./install.sh`, para que los revises.
 
 ## Estructura
 

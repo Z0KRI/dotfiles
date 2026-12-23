@@ -43,7 +43,7 @@ SettingsPage {
     SettingsGroup {
         header: "Google Drive"
         footer: GDrive.locked ? "Tu llavero está cerrado: ábrelo para ver tus cuentas."
-            : !GDrive.installed ? "Falta rclone: corre ./install.sh --gdrive desde tus dotfiles." : ""
+            : !GDrive.installed ? "Falta rclone, el programa que conecta con Drive." : ""
 
         SettingsRow {
             visible: GDrive.accounts.length === 0
@@ -76,7 +76,16 @@ SettingsPage {
         anchors.right: parent.right
         spacing: root.ui.px(10)
 
+        // Sin rclone no hay cuentas que añadir: primero se instala.
         PushButton {
+            visible: !GDrive.installed
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Instalar…"
+            onClicked: SettingsControl.go("update")
+        }
+
+        PushButton {
+            visible: GDrive.installed
             anchors.verticalCenter: parent.verticalCenter
             // Hasta saber qué cuentas hay, no se sabe qué pedir en la hoja.
             enabled: GDrive.loaded && GDrive.installed && !GDrive.locked && !GDrive.busy

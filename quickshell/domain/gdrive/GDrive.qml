@@ -195,7 +195,7 @@ Singleton {
         case "locked":
             return "Tu llavero está cerrado: ábrelo y vuelve a intentarlo.";
         case "missing":
-            return "Falta rclone: corre ./install.sh --gdrive desde tus dotfiles.";
+            return "Falta rclone. Instálalo en General › Actualización de software.";
         }
         return "Algo salió mal. Inténtalo otra vez.";
     }

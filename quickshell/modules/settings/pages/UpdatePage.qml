@@ -12,7 +12,8 @@ pragma ComponentBehavior: Bound
 //   - la versión instalada (solo si hay otra más nueva: si no, ya lo dice la
 //     primera tarjeta);
 //   - las actualizaciones automáticas, con su ⓘ;
-//   - los paquetes que falten, de dónde viene todo, y el "?" de ayuda.
+//   - los paquetes que falten, con "Instalar";
+//   - de dónde viene todo, y el "?" de ayuda.
 //
 // La página solo pinta y avisa: qué se puede y qué no lo decide
 // SoftwareUpdate. Las hojas las pone la ventana, y la contraseña la pide la
@@ -247,6 +248,51 @@ SettingsPage {
         }
     }
 
+    // ── Paquetes que faltan ──────────────────────────────────
+    //
+    // Pegado a la tarjeta de arriba: sin ellos algo de la shell no funciona.
+    SettingsGroup {
+        visible: SoftwareUpdate.missing.length > 0 && root.view !== "busy"
+
+        SettingsRow {
+            visible: SoftwareUpdate.missingRepo.length > 0
+            glyph: Theme.systemIcons.warning
+            title: SoftwareUpdate.missingRepo.length === 1 ? "Falta un paquete"
+                                                           : "Faltan " + SoftwareUpdate.missingRepo.length + " paquetes"
+            subtitle: SoftwareUpdate.missingRepo.join(", ")
+
+            PushButton {
+                primary: true
+                text: "Instalar"
+                onClicked: SoftwareUpdate.installPackages()
+            }
+        }
+
+        SettingsRow {
+            visible: SoftwareUpdate.packagesFailure !== ""
+            glyph: Theme.systemIcons.warning
+            title: "No se pudieron instalar"
+            subtitle: SoftwareUpdate.packagesFailure
+
+            PushButton {
+                text: "Copiar comando"
+                onClicked: SoftwareUpdate.copyInstallCommand()
+            }
+        }
+
+        SettingsRow {
+            visible: SoftwareUpdate.missingAur.length > 0
+            glyph: Theme.systemIcons.warning
+            title: "Del AUR: " + SoftwareUpdate.missingAur.join(", ")
+            subtitle: "Se instalan desde una terminal, para que los revises antes: " + SoftwareUpdate.installCommand
+
+            PushButton {
+                text: "Copiar comando"
+                onClicked: SoftwareUpdate.copyInstallCommand()
+            }
+        }
+    }
+
     // ── Sin conexión ─────────────────────────────────────────
     Label {
         visible: SoftwareUpdate.offline && root.view !== "error" && root.view !== "busy"
@@ -280,30 +326,6 @@ SettingsPage {
             CircleButton {
                 text: "i"
                 onClicked: SoftwareUpdate.openAutomatic()
-            }
-        }
-    }
-
-    // ── Paquetes que faltan ──────────────────────────────────
-    SettingsGroup {
-        visible: SoftwareUpdate.missing.length > 0
-        header: "Paquetes que faltan"
-        footer: "Los pide install.sh y no están instalados. Se instalan desde una terminal, "
-                + "donde ves y confirmas lo que cambia en tu sistema."
-
-        SettingsRow {
-            glyph: Theme.systemIcons.warning
-            title: SoftwareUpdate.missing.map(p => p.name).join(", ")
-            subtitle: SoftwareUpdate.missing.some(p => p.source === "aur")
-                ? "Algunos son del AUR: install.sh los instala con paru o yay." : ""
-        }
-
-        SettingsRow {
-            title: SoftwareUpdate.installCommand
-
-            PushButton {
-                text: "Copiar comando"
-                onClicked: SoftwareUpdate.copyInstallCommand()
             }
         }
     }
