@@ -15,6 +15,7 @@ import qs.core.components.organisms
 import qs.core.components.templates
 import qs.domain.settings
 import qs.domain.desktop
+import qs.domain.gdrive
 import qs.domain.network
 import qs.domain.power
 import qs.domain.system
@@ -54,6 +55,8 @@ AppWindow {
         battery: batteryPage,
         iphone: phonePage,
         taildrop: taildropPage,
+        accounts: accountsPage,
+        gdrive: gdrivePage,
         notifications: notificationsPage,
         sound: soundPage,
         appearance: appearancePage,
@@ -228,6 +231,37 @@ AppWindow {
             onRejected: WifiControl.cancelForget()
         },
 
+        AddDriveSheet {
+            anchors.fill: parent
+        },
+
+        ConfirmSheet {
+            id: unlinkSheet
+
+            anchors.fill: parent
+
+            // Se recuerda para que no se borre del texto al desvanecerse.
+            property string account: ""
+
+            shown: GDrive.removing !== null
+            onShownChanged: {
+                if (unlinkSheet.shown)
+                    unlinkSheet.account = GDrive.removing.name;
+            }
+            Component.onDestruction: GDrive.cancelRemove()
+
+            icon: Theme.systemIcons.externalDrive
+            tint: Theme.window.tiles.green
+            title: "¿Desvincular «" + unlinkSheet.account + "»?"
+            message: "Su carpeta y las copias descargadas se quitan de este equipo. Tus archivos "
+                     + "siguen en Google Drive, y tus otros equipos no cambian."
+            rejectText: "Cancelar"
+            acceptText: "Desvincular"
+            destructive: true
+            onAccepted: GDrive.confirmRemove()
+            onRejected: GDrive.cancelRemove()
+        },
+
         // "Más información…" de Actualización de software.
         UpdateDetailsSheet {
             anchors.fill: parent
@@ -359,6 +393,8 @@ AppWindow {
     Component { id: batteryPage; BatteryPage {} }
     Component { id: phonePage; PhonePage {} }
     Component { id: taildropPage; TaildropPage {} }
+    Component { id: accountsPage; AccountsPage {} }
+    Component { id: gdrivePage; GDrivePage {} }
     Component { id: notificationsPage; NotificationsPage {} }
     Component { id: soundPage; SoundPage {} }
     Component { id: appearancePage; AppearancePage {} }

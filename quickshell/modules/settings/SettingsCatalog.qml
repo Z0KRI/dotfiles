@@ -123,6 +123,12 @@ Singleton {
         ],
         [
             {
+                id: "accounts", title: "Cuentas de internet", tint: Theme.window.tiles.blue,
+                icon: Theme.systemIcons.user,
+                keywords: "cuenta cuentas google drive gmail correo tailscale claude chatgpt gemini "
+                          + "vincular sesion nube"
+            },
+            {
                 id: "keyboard", title: "Teclado", tint: Theme.window.tiles.gray,
                 icon: Theme.systemIcons.device.keyboard,
                 keywords: "teclado teclados magic apple mac dell rog asus logitech fn funcion f1 f12 "
@@ -138,8 +144,14 @@ Singleton {
         ]
     ]
 
-    // Las que viven dentro de General, en el orden de sus filas.
+    // Las que viven dentro de otra (`parent`): las de General, en el orden de
+    // sus filas, y el detalle de una cuenta de Cuentas de internet.
     readonly property var inside: [
+        {
+            id: "gdrive", title: "Google Drive", tint: Theme.window.tiles.green, parent: "accounts",
+            icon: Theme.systemIcons.externalDrive,
+            keywords: "nube archivos carpeta rclone montar espacio"
+        },
         {
             id: "about", title: "Acerca de", tint: Theme.window.tiles.gray, parent: "general",
             icon: Theme.systemIcons.laptop,

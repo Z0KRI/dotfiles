@@ -67,11 +67,22 @@ Singleton {
         return root.clis.filter(cli => running.indexOf(cli.id) >= 0 || cli.id === page);
     }
 
+    // Ajustes › Cuentas de internet abierto: también hacen falta los datos.
+    property int watchers: 0
+
+    function watch(): void {
+        root.watchers++;
+    }
+
+    function unwatch(): void {
+        root.watchers = Math.max(0, root.watchers - 1);
+    }
+
     // Sin nada que enseñar en ningún monitor, no se consulta el uso.
     Binding {
         target: AiUsageRepository
         property: "wanted"
-        value: root.demo || AiProcessRepository.running.length > 0
+        value: root.demo || root.watchers > 0 || AiProcessRepository.running.length > 0
                || Quickshell.screens.some(screen => root.pageOn(screen) !== "")
     }
 

@@ -72,6 +72,9 @@ Singleton {
     // Este equipo, como lo ven tus otros dispositivos.
     property string selfName: ""
 
+    // La cuenta con la que este equipo entró a Tailscale (su correo).
+    property string loginName: ""
+
     // La versión de tailscaled (el demonio). Si es distinta de la del
     // comando, te faltó reiniciarlo después de actualizar.
     property string daemonVersion: ""
@@ -308,6 +311,7 @@ Singleton {
 
             const self = data.Self ?? {};
             root.selfName = self.HostName ?? "";
+            root.loginName = data.User?.[self.UserID]?.LoginName ?? "";
 
             const byIp = {};
             const peers = data.Peer ?? {};

@@ -44,6 +44,7 @@ Singleton {
     readonly property bool connected: root.backendState === "Running" || root.backendState === ""
 
     readonly property string selfName: TaildropRepository.selfName
+    readonly property string accountName: TaildropRepository.loginName
     readonly property string daemonVersion: TaildropRepository.daemonVersion
     readonly property string downloadDir: TaildropRepository.downloadDir
 
