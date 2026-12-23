@@ -1,0 +1,53 @@
+# Google Drive como carpeta, al estilo de iCloud Drive: los archivos se bajan
+# al abrirlos, lo abierto queda en caché y lo que guardas se sube solo.
+#
+# Es una PLANTILLA (la @): cada cuenta es una copia con su nombre, que es el de
+# su remoto en rclone.conf (%i):
+#     gdrive@gdrive.service           ~/GoogleDrive
+#     gdrive@gdrive-trabajo.service   ~/GoogleDrive-trabajo
+# Así, si una cuenta falla o la apagas, las demás siguen.
+#
+# Servicio de USUARIO (como taildrop.service): corre contigo, no como root,
+# así que la carpeta y la caché son tuyas y el token de Google se queda en tu
+# ~/.config/rclone/rclone.conf (que no va en los dotfiles).
+#
+# No corre rclone directo: va por gdrive-mount.sh, que revisa que tu cuenta
+# esté conectada, limpia un montaje que haya quedado muerto y explica en el
+# registro qué falta. Vive junto a la shell; %h es tu $HOME y
+# ~/.config/quickshell es el enlace a tus dotfiles.
+#
+# Lo habilita ./install.sh --gdrive. Para ver qué hace:
+#     journalctl --user -u gdrive@gdrive -f
+
+[Unit]
+Description=Google Drive (%i) como carpeta, con rclone
+Documentation=https://rclone.org/commands/rclone_mount/
+
+[Service]
+# notify: rclone le avisa a systemd cuando la carpeta YA está montada. Con
+# "simple", systemd lo daría por listo al arrancar el proceso, antes de que
+# se pueda usar.
+Type=notify
+ExecStart=/usr/bin/bash %h/.config/quickshell/data/gdrive/gdrive-mount.sh %i mount
+# El enlace ~/GoogleDrive solo existe mientras está montado. Si quedara puesto,
+# verías una carpeta vacía, y lo que guardaras ahí nunca se subiría.
+ExecStartPost=/usr/bin/bash %h/.config/quickshell/data/gdrive/gdrive-mount.sh %i link
+# Al parar, se desmonta. El "-" de adelante: si ya no estaba montado, no es
+# un error. rclone termina de subir lo pendiente la próxima vez que arranque
+# (lo que no alcanzó a subir sigue en la caché).
+ExecStop=-/usr/bin/fusermount3 -u %h/.local/share/gdrive/%i
+ExecStopPost=-/usr/bin/bash %h/.config/quickshell/data/gdrive/gdrive-mount.sh %i unlink
+# always y no on-failure: si algo desmonta la carpeta por fuera, rclone sale
+# "bien" (código 0) y con on-failure se quedaría apagado hasta tu próxima
+# sesión. `systemctl stop` sí lo apaga de verdad. También cubre el arranque
+# sin WiFi: rclone falla y se reintenta.
+Restart=always
+RestartSec=10
+# 78 = gdrive-mount.sh dice "falta configurar" (no hay cuenta, falta un
+# paquete). Reintentar no lo arregla, así que no se insiste.
+RestartPreventExitStatus=78
+# Conectarse la primera vez puede tardar con una red lenta.
+TimeoutStartSec=90
+
+[Install]
+WantedBy=default.target

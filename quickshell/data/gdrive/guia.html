@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<!-- La guía para conectar Google Drive. La abren el botón «?» de Ajustes ›
+     Cuentas de internet y ./install.sh --gdrive. Un solo archivo, sin nada de
+     internet: se lee igual sin conexión. Si Google cambia sus pantallas, los
+     pasos se corrigen aquí. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conectar Google Drive</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f5f5f7; --card:#fff; --line:#d9d9de; --text:#1d1d1f; --mute:#62626a; --blue:#0066d6; --code:#f0f0f3; --warn:#fff5dc; --warnline:#e6c766; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1c1c1e; --card:#2a2a2d; --line:#414146; --text:#f5f5f7; --mute:#a6a6ad; --blue:#4da3ff; --code:#1c1c1e; --warn:#3a3220; --warnline:#7a6632; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 Inter, "Adwaita Sans", system-ui, sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:48px 20px 80px; }
+  h1 { font-size:32px; line-height:1.2; margin:0 0 8px; }
+  h2 { font-size:19px; margin:0 0 8px; }
+  p { margin:0 0 12px; } .mute { color:var(--mute); }
+  a { color:var(--blue); }
+  ol.steps { list-style:none; counter-reset:n; margin:28px 0; padding:0; }
+  ol.steps > li { counter-increment:n; position:relative; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 20px 12px 64px; margin-bottom:12px; }
+  ol.steps > li::before { content:counter(n); position:absolute; left:20px; top:18px; width:28px; height:28px; border-radius:50%; background:var(--blue); color:var(--card); font-weight:700; display:grid; place-items:center; }
+  ul { margin:0 0 12px; padding-left:20px; } li { margin-bottom:4px; }
+  code { background:var(--code); border-radius:5px; padding:1px 5px; font:14px/1.5 "JetBrains Mono", ui-monospace, monospace; overflow-wrap:anywhere; }
+  .copy { position:relative; margin:0 0 12px; }
+  .copy pre { margin:0; background:var(--code); border:1px solid var(--line); border-radius:8px; padding:12px 92px 12px 12px; white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.5 "JetBrains Mono", ui-monospace, monospace; }
+  .copy button { position:absolute; top:8px; right:8px; font:600 13px Inter, system-ui, sans-serif; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:14px; padding:4px 12px; cursor:pointer; }
+  button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  .note { background:var(--warn); border:1px solid var(--warnline); border-radius:8px; padding:10px 14px; margin:0 0 12px; }
+  details { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 20px; margin-bottom:8px; }
+  summary { cursor:pointer; font-weight:600; } details p { margin:10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Conectar Google Drive</h1>
+  <p class="mute">Unos diez minutos, una sola vez. Es gratis y no pide tarjeta.</p>
+  <p>Google necesita saber qué app le pide permiso para entrar a tu Drive. Vas a registrar la tuya: al final tendrás un <b>ID de cliente</b> y un <b>secreto</b>, y con eso inicias sesión. Tu contraseña de Google nunca pasa por este equipo.</p>
+  <p class="mute">Si ya conectaste otra cuenta aquí, no repitas esto: pulsa <b>Añadir cuenta…</b> y se usa la misma app.</p>
+
+  <ol class="steps">
+    <li>
+      <h2>Crea un proyecto</h2>
+      <p>Abre <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Crear proyecto</a>, ponle <code>rclone-drive</code> y créalo. Comprueba que quede <b>seleccionado arriba a la izquierda</b>: los demás pasos se aplican al proyecto que esté ahí.</p>
+    </li>
+    <li>
+      <h2>Activa la API de Drive</h2>
+      <p>Abre <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Drive API</a> y pulsa <b>Habilitar</b>.</p>
+    </li>
+    <li>
+      <h2>Configura la pantalla de permiso</h2>
+      <p>En <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> pulsa <b>Comenzar</b>:</p>
+      <ul>
+        <li><b>Nombre de la app:</b> <code>Mi rclone</code> (sin la palabra «Google»)</li>
+        <li><b>Correos:</b> el tuyo</li>
+        <li><b>Público:</b> <b>Usuarios externos</b>. Nadie más entra a tu Drive por eso.</li>
+      </ul>
+    </li>
+    <li>
+      <h2>Agrega los permisos</h2>
+      <p>En <a href="https://console.cloud.google.com/auth/scopes" target="_blank" rel="noopener">Acceso a los datos</a>, pulsa <b>Agregar o quitar permisos</b>, pega esto en el cuadro para agregarlos a mano y guarda:</p>
+      <div class="copy"><pre>https://www.googleapis.com/auth/docs,https://www.googleapis.com/auth/drive,https://www.googleapis.com/auth/drive.metadata.readonly</pre><button type="button">Copiar</button></div>
+    </li>
+    <li>
+      <h2>Escribe una política de privacidad</h2>
+      <p>Google la pide aunque la app sea solo tuya. Abre <a href="https://gist.github.com" target="_blank" rel="noopener">gist.github.com</a>, nombra el archivo <code>privacidad.md</code>, pega esto y elige <b>Create public gist</b>:</p>
+      <div class="copy"><pre># Política de privacidad de Mi rclone
+
+App de uso personal: solo la uso yo para acceder a mi propio Google Drive
+desde mi computadora con rclone. No recopila, comparte ni vende datos.
+El permiso se guarda solo en mi equipo y puede retirarse en
+https://myaccount.google.com/permissions</pre><button type="button">Copiar</button></div>
+      <p>Después, en <a href="https://console.cloud.google.com/auth/branding" target="_blank" rel="noopener">Desarrollo de la marca</a>:</p>
+      <ul>
+        <li><b>Página principal:</b> tu perfil de GitHub, <code>https://github.com/tu-usuario</code></li>
+        <li><b>Política de privacidad:</b> la dirección del gist, sin <code>.js</code> al final</li>
+        <li><b>Dominio autorizado:</b> <code>github.com</code></li>
+        <li><b>Logotipo:</b> vacío</li>
+      </ul>
+    </li>
+    <li>
+      <h2>Publica la app</h2>
+      <p>En <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">Público</a> pulsa <b>Publicar aplicación</b>. Debe decir <b>En producción</b>.</p>
+      <p class="note">Si se queda en <b>Prueba</b>, tendrás que iniciar sesión otra vez cada semana. Google dirá que falta verificarla: para uso personal no hace falta.</p>
+    </li>
+    <li>
+      <h2>Crea el cliente</h2>
+      <p>En <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Clientes</a>, pulsa <b>Crear cliente</b> y elige <b>App de escritorio</b>. Copia el <b>ID</b> (termina en <code>.apps.googleusercontent.com</code>) y el <b>secreto</b> antes de cerrar la ventana, y guárdalos en tu gestor de contraseñas.</p>
+    </li>
+    <li>
+      <h2>Conecta tu cuenta</h2>
+      <p>En <b>Ajustes › Cuentas de internet</b> pulsa <b>Añadir cuenta…</b>, pega los dos datos y se abre el navegador:</p>
+      <ul>
+        <li>Elige la cuenta de tu Drive.</li>
+        <li>En «Google no ha verificado esta app», entra en <b>Configuración avanzada › Ir a Mi rclone</b>.</li>
+        <li>Acepta el acceso.</li>
+      </ul>
+      <p class="note">Ese aviso es normal porque la app es tuya. Acéptalo solo cuando lo hayas pedido tú.</p>
+    </li>
+  </ol>
+
+  <h2>Si algo falla</h2>
+  <details><summary>«Publicar aplicación» no me deja</summary><p>Falta algo en <a href="https://console.cloud.google.com/auth/branding" target="_blank" rel="noopener">Desarrollo de la marca</a>: la página principal, la política de privacidad o el dominio. Guarda, vuelve a Público y recarga.</p></details>
+  <details><summary>Cerré la ventana sin copiar el secreto</summary><p>En Clientes, abre el tuyo y agrega un secreto nuevo, o crea otro cliente.</p></details>
+  <details><summary>¿Cómo le quito el acceso?</summary><p><b>Desvincular</b>, en Ajustes, lo quita de este equipo. Para quitarlo de todos, usa <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">los permisos de tu cuenta de Google</a>.</p></details>
+</main>
+<script>
+  for (const button of document.querySelectorAll(".copy button")) {
+    button.addEventListener("click", async () => {
+      const pre = button.previousElementSibling;
+      try {
+        await navigator.clipboard.writeText(pre.textContent);
+        button.textContent = "Copiado";
+      } catch (error) {
+        // Sin permiso para copiar: se deja seleccionado para Ctrl+C.
+        getSelection().selectAllChildren(pre);
+        button.textContent = "Ctrl+C";
+      }
+      setTimeout(() => button.textContent = "Copiar", 1600);
+    });
+  }
+</script>
+</body>
+</html>

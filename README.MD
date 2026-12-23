@@ -19,6 +19,7 @@ cd ~/Projects/dotfiles
 ./install.sh --calls         # opcional: contestar llamadas del iPhone (oFono)
 ./install.sh --airpods       # opcional: AirPods (control de ruido y batería)
 ./install.sh --taildrop      # opcional: Taildrop, tu AirDrop con Tailscale (recibir y enviar)
+./install.sh --gdrive        # opcional: Google Drive como carpeta, tu iCloud Drive
 ./install.sh --check         # revisar qué falta, sin cambiar nada
 ```
 
@@ -34,6 +35,7 @@ hace falta y se puede correr las veces que quieras. Lo que encuentra en
 | `~/.local/share/fonts/dotfiles/*.ttf` | `fonts/` |
 | `~/.config/systemd/user/taildrop.service` | `systemd/` |
 | `~/.local/share/nautilus-python/extensions/taildrop.py` | `nautilus/` |
+| `~/.config/systemd/user/gdrive@.service` | `systemd/` |
 
 Cada paquete de `install.sh` lleva al lado el archivo que lo usa. Si quitas algo
 de la config, quita su paquete.
@@ -106,6 +108,68 @@ Con `./install.sh --taildrop` (y `tailscale up` la primera vez):
 Si la terminal dice `client version "…" != tailscaled server version "…"`,
 Tailscale se actualizó y el demonio sigue con la versión vieja:
 `sudo systemctl restart tailscaled` (`./install.sh --check` también lo avisa).
+
+## Google Drive (tu iCloud Drive)
+
+Con `./install.sh --gdrive` tu Drive queda en `~/GoogleDrive` y en la barra
+lateral de Archivos. Funciona como iCloud Drive con "optimizar almacenamiento":
+
+- **Abrir** un archivo lo descarga; la segunda vez ya es local.
+- **Guardar** escribe en local y se sube solo unos segundos después.
+- Lo que no has abierto **no ocupa disco**. La caché (`~/.cache/rclone`) tiene
+  un tope de 10 GB y suelta lo que menos usas.
+- Los Documentos, Hojas y Presentaciones de Google se ven como `.docx`,
+  `.xlsx` y `.pptx`.
+- **Sin internet** solo se abre lo que ya está en la caché.
+
+Por dentro es [rclone](https://rclone.org/drive/) montado con FUSE:
+`systemd/gdrive@.service` (uno por cuenta) corre `quickshell/data/gdrive/gdrive-mount.sh`.
+
+**Conectar tu cuenta.** Google pide registrar tu propia app (gratis, una sola
+vez): de ahí salen un ID de cliente y un secreto. La que rclone comparte entre
+todos sus usuarios se está retirando. `--gdrive` te enseña los pasos y te
+conecta. Si dices que no, lo haces cuando quieras en **Ajustes › Cuentas de
+internet › Añadir cuenta…**; el botón **?** abre la guía completa
+(`quickshell/data/gdrive/guia.html`).
+
+**Credenciales.** Tu contraseña de Google nunca pasa por aquí: inicias sesión
+en el navegador y Google le da a rclone un token, que queda en
+`~/.config/rclone/rclone.conf` (solo tú lo lees, y `.gitignore` lo excluye por
+si acaso). Cada equipo inicia sesión por su cuenta. Quien copie ese archivo
+entra a tu Drive hasta que le quites el acceso en
+<https://myaccount.google.com/permissions>.
+
+**Cifrar el token (opcional).** `--gdrive` te lo pregunta; conviene en una
+laptop o si el disco no tiene LUKS. La contraseña se crea al azar en cada equipo
+y se guarda en el llavero, que GDM abre cuando entras con tu contraseña (con
+huella no: Drive se monta cuando lo desbloquees). No cifra los archivos que ya
+abriste, que están en `~/.cache/rclone`. Para quitarlo:
+
+```bash
+systemctl --user stop gdrive@gdrive
+RCLONE_PASSWORD_COMMAND="secret-tool lookup service rclone-config" rclone config encryption remove
+systemctl --user start gdrive@gdrive
+```
+
+```bash
+systemctl --user status gdrive@gdrive        # ¿está montado?
+journalctl --user -u gdrive@gdrive -f        # qué sube y qué baja
+systemctl --user edit gdrive@gdrive          # Environment=GDRIVE_CACHE_SIZE=20G
+```
+
+**En Ajustes › Cuentas de internet** están las cuentas vinculadas a este equipo:
+Google Drive, Tailscale y los CLI de IA con sesión. Ahí agregas más cuentas de
+Drive (la segunda reusa tu app; cada una tiene su carpeta, como
+`~/GoogleDrive-trabajo`) y las desvinculas. Desvincular quita el token y las
+copias de este equipo, no borra nada de tu Drive, y se niega si queda algo por
+subir. Una cuenta conectada está siempre montada: no hay interruptor.
+
+`~/GoogleDrive` es un enlace a `~/.local/share/gdrive/gdrive` y solo existe
+mientras está montado. Si se montara directo ahí, Nautilus lo trataría como una
+USB, con un botón de expulsar que la deja vacía. Cada cuenta es una copia de
+`gdrive@.service` con el nombre de su remoto.
+
+Falta: ver qué se está subiendo y "mantener siempre en este equipo".
 
 ## Una máquina nueva
 

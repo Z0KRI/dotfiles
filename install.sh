@@ -11,6 +11,7 @@
 #   ./install.sh --calls       además prepara las llamadas del iPhone (oFono)
 #   ./install.sh --airpods     además LibrePods (AirPods); te pregunta por el modo Apple
 #   ./install.sh --taildrop    además Tailscale y Taildrop (tu AirDrop): recibir y enviar archivos
+#   ./install.sh --gdrive      además Google Drive como carpeta (~/GoogleDrive), al estilo de iCloud
 #
 # Las opciones se combinan: ./install.sh --blueferry --airpods --taildrop
 #
@@ -158,6 +159,21 @@ TAILDROP_PACKAGES=(
     python-nautilus               # clic derecho › Enviar con Tailscale (nautilus/taildrop.py)
     libarchive                    # bsdtar: comprime y descomprime las carpetas (data/taildrop/taildrop-*.sh)
 )
+
+# Google Drive (--gdrive): tu Drive montado como carpeta, al estilo de iCloud.
+GDRIVE_PACKAGES=(
+    rclone                        # habla con Drive y lo monta (data/gdrive/gdrive-mount.sh, systemd/gdrive@.service)
+    fuse3                         # fusermount3: montar sin ser root (data/gdrive/gdrive-mount.sh)
+    libsecret                     # secret-tool: la contraseña de rclone.conf, si lo cifras (data/gdrive/gdrive-mount.sh)
+    gnome-keyring                 # el llavero que guarda esa contraseña; GDM lo abre al iniciar sesión
+)
+# La primera cuenta: su remoto en rclone.conf, su servicio y la carpeta que
+# abres (la que calcula data/gdrive/gdrive-mount.sh para ese nombre).
+GDRIVE_REMOTE=gdrive
+GDRIVE_UNIT="gdrive@$GDRIVE_REMOTE.service"
+GDRIVE_MOUNT="$HOME/GoogleDrive"
+GDRIVE_ACCOUNTS="$DOTFILES/quickshell/data/gdrive/gdrive-accounts.sh"
+GDRIVE_GUIDE="$DOTFILES/quickshell/data/gdrive/guia.html"
 
 
 # ── Utilidades ────────────────────────────────────────────────────────
@@ -400,6 +416,13 @@ install_links() {
     # Se enlazan siempre —no estorban—; los enciende ./install.sh --taildrop.
     link "$DOTFILES/systemd/taildrop.service" "$CONFIG/systemd/user/taildrop.service"
     link "$DOTFILES/nautilus/taildrop.py"     "$DATA/nautilus-python/extensions/taildrop.py"
+
+    # Google Drive: igual, se enlaza siempre y lo enciende ./install.sh --gdrive.
+    # A diferencia de taildrop.service, aquí NO se reinicia al enlazar:
+    # reiniciarlo desmonta la carpeta, y eso le cierra los archivos a lo que
+    # los tenga abiertos. Los cambios al servicio entran en tu próxima sesión.
+    gdrive_migrate
+    link "$DOTFILES/systemd/gdrive@.service"  "$CONFIG/systemd/user/gdrive@.service"
 
     # Audio. PipeWire es todo nuestro: la carpeta completa (quantum fijo).
     # WirePlumber no: BlueFerry deja sus fragmentos (51-bluez-ofono.conf,
@@ -797,6 +820,198 @@ taildrop_user_service() {
     fi
 }
 
+# ── Google Drive ──────────────────────────────────────────────────────
+
+# Antes era un solo gdrive.service; ahora hay uno por cuenta (gdrive@.service).
+# Se apaga y se quita el viejo: los dos montarían la misma cuenta.
+gdrive_migrate() {
+    local old="$CONFIG/systemd/user/gdrive.service"
+    [[ -L "$old" ]] || return 0
+    systemctl --user disable --now gdrive.service 2>/dev/null || true
+    rm -f -- "$old"
+    ok "gdrive.service (el de una sola cuenta) retirado"
+}
+
+# Dónde guarda rclone su configuración (ahí vive el token de Google).
+gdrive_conf() {
+    rclone config file 2>/dev/null | tail -n1
+}
+
+# ¿Está cifrado rclone.conf? (rclone config encryption set)
+gdrive_conf_encrypted() {
+    local conf
+    conf="$(gdrive_conf)"
+    [[ -f "$conf" && "$(head -n1 "$conf")" == "# Encrypted rclone configuration File" ]]
+}
+
+# ¿Ya conectaste tu cuenta? Se mira el archivo en vez de preguntarle a rclone
+# (`rclone listremotes`): si está cifrado, rclone pediría la contraseña, y
+# --check no debe preguntar nada. Cifrado = alguien ya lo configuró.
+#
+# No basta con que exista "[gdrive]": rclone lo escribe ANTES de abrir el
+# navegador, así que si cancelas el inicio de sesión queda ahí sin token.
+gdrive_has_remote() {
+    local conf
+    conf="$(gdrive_conf)"
+    [[ -f "$conf" ]] || return 1
+    gdrive_conf_encrypted && return 0
+    gdrive_conf_has token
+}
+
+# ¿Tiene valor la opción $1 en la sección [gdrive]? Solo contesta sí o no: el
+# valor (el token, el secreto) no se imprime nunca.
+gdrive_conf_has() {
+    awk -v section="[$GDRIVE_REMOTE]" -v key="$1" '
+        /^\[/ { inside = ($0 == section); next }
+        inside && $1 == key && $2 == "=" && NF > 2 { found = 1 }
+        END { exit !found }
+    ' "$(gdrive_conf)"
+}
+
+# Los pasos para conseguir el client_id. Los mismos, con enlaces y botones de
+# copiar, están en la guía: la abre también el «?» de Ajustes.
+gdrive_steps() {
+    say "Google pide registrar tu propia app para entrar a tu Drive (gratis, una vez):"
+    printf '     1. Crea un proyecto             https://console.cloud.google.com/projectcreate\n'
+    printf '     2. Activa Google Drive API      https://console.cloud.google.com/apis/library/drive.googleapis.com\n'
+    printf '     3. Pantalla de permiso: Externo https://console.cloud.google.com/auth/overview\n'
+    printf '     4. Agrega los permisos          https://console.cloud.google.com/auth/scopes\n'
+    printf '     5. Política de privacidad       https://console.cloud.google.com/auth/branding\n'
+    printf '     6. Publica la app               https://console.cloud.google.com/auth/audience\n'
+    printf '     7. Cliente «App de escritorio»  https://console.cloud.google.com/auth/clients\n'
+    say "La guía completa: $GDRIVE_GUIDE"
+}
+
+# Conecta la primera cuenta. Lo hace el mismo script que usa Ajustes: valida el
+# ID, abre el navegador, monta la carpeta y la pone en la barra de Archivos.
+gdrive_connect() {
+    local id="" secret="" answer
+
+    gdrive_steps
+    if ask "¿Abrir la guía en el navegador?"; then
+        xdg-open "$GDRIVE_GUIDE" >/dev/null 2>&1 &
+    fi
+    read -rp "    ID de cliente (vacío = después): " id
+    [[ -n "$id" ]] || return 1
+    # -s: no se ve al escribirlo ni queda en la terminal.
+    read -rsp "    Secreto (no se ve al pegarlo): " secret
+    echo
+
+    answer="$(printf '%s\n%s\n' "$id" "$secret" | bash "$GDRIVE_ACCOUNTS" add "$GDRIVE_REMOTE")"
+    [[ "$answer" == ok ]] && return 0
+    case "$answer" in
+        *client) warn "eso no parece un ID de cliente: termina en .apps.googleusercontent.com" ;;
+        *secret) warn "falta el secreto" ;;
+        *mount)  warn "la cuenta quedó conectada, pero no se montó: journalctl --user -u $GDRIVE_UNIT -n 30"; return 0 ;;
+        *)       warn "no se terminó de iniciar sesión en Google" ;;
+    esac
+    return 1
+}
+
+# Que salga en la barra lateral de Nautilus, junto a Documentos y Descargas.
+# GTK lee sus marcadores de este archivo: una línea "file://ruta Nombre".
+gdrive_bookmark() {
+    local file="$CONFIG/gtk-3.0/bookmarks" line="file://$GDRIVE_MOUNT Google Drive"
+    mkdir -p "$(dirname "$file")"
+    if grep -qF "file://$GDRIVE_MOUNT" "$file" 2>/dev/null; then
+        ok "Google Drive ya está en la barra lateral de Archivos"
+    else
+        printf '%s\n' "$line" >> "$file"
+        ok "Google Drive agregado a la barra lateral de Archivos"
+    fi
+}
+
+# Opcional: cifrar rclone.conf, para que quien se lleve el disco no se lleve
+# también la llave de tu Drive. Vale la pena en una laptop o en un disco sin
+# LUKS. Los archivos que ya abriste siguen sin cifrar en ~/.cache/rclone.
+#
+# La contraseña es al azar, distinta en cada equipo, y va directo al llavero:
+# nunca se imprime ni pasa como argumento (los argumentos se ven con `ps`). No
+# hay que recordarla. Si se pierde, se conecta la cuenta otra vez y ya.
+gdrive_encrypt() {
+    local lookup="secret-tool lookup service rclone-config" was_active=false done=false
+
+    # Si ya había una guardada se usa esa: podría ser tuya, no se pisa.
+    if ! $lookup >/dev/null 2>&1; then
+        head -c 32 /dev/urandom | base64 -w0 \
+            | secret-tool store --label="rclone (Google Drive)" service rclone-config 2>/dev/null
+        # Se comprueba ANTES de cifrar: sin contraseña guardada, el archivo
+        # quedaría cerrado para siempre.
+        if ! $lookup >/dev/null 2>&1; then
+            warn "el llavero no guardó la contraseña: rclone.conf se queda sin cifrar"
+            return 1
+        fi
+    fi
+
+    # El rclone que ya está montado recuerda la configuración sin contraseña, y
+    # al renovar el token podría reescribirla sin cifrar. Se para antes.
+    if systemctl --user is-active --quiet "$GDRIVE_UNIT"; then
+        was_active=true
+        systemctl --user stop "$GDRIVE_UNIT"
+    fi
+
+    if RCLONE_PASSWORD_COMMAND="$lookup" rclone config encryption set >/dev/null </dev/null \
+        && gdrive_conf_encrypted; then
+        ok "rclone.conf cifrado; su contraseña está en tu llavero"
+        done=true
+    else
+        warn "no se pudo cifrar rclone.conf: se queda como estaba"
+    fi
+
+    if $was_active; then
+        systemctl --user start "$GDRIVE_UNIT" || warn "$GDRIVE_UNIT no volvió a montar: journalctl --user -u $GDRIVE_UNIT -n 30"
+    fi
+    $done
+}
+
+install_gdrive() {
+    say "Google Drive (rclone)"
+
+    local missing
+    mapfile -t missing < <(missing_packages "${GDRIVE_PACKAGES[@]}")
+    if (( ${#missing[@]} )); then
+        pacman_install "${missing[@]}"
+    else
+        ok "rclone, fuse3 y el llavero"
+    fi
+
+    # Conectar la cuenta: rclone abre el navegador, inicias sesión EN GOOGLE y
+    # Google le entrega un token a rclone. Tu contraseña no pasa por aquí.
+    if gdrive_has_remote; then
+        ok "cuenta de Google conectada (remoto «$GDRIVE_REMOTE»)"
+    elif [[ -t 0 ]] && ask "¿Conectar tu cuenta de Google ahora? Se abre el navegador"; then
+        if gdrive_connect; then
+            ok "cuenta conectada: el token quedó en $(gdrive_conf)"
+        else
+            warn "tu cuenta no quedó conectada. Cuando quieras: Ajustes › Cuentas de internet › Añadir cuenta…"
+            return 0
+        fi
+    else
+        ok "listo para después: Ajustes › Cuentas de internet › Añadir cuenta… (el «?» trae los pasos)"
+        return 0
+    fi
+
+    # El token es la llave de tu Drive: que solo tú puedas leerlo.
+    chmod 600 "$(gdrive_conf)" 2>/dev/null || true
+
+    if gdrive_conf_encrypted; then
+        ok "rclone.conf está cifrado"
+    elif ask "¿Cifrar el token de Google? Útil en laptops (si Drive está montado, se vuelve a montar)"; then
+        gdrive_encrypt || true
+    fi
+
+    gdrive_bookmark
+
+    systemctl --user daemon-reload
+    if systemctl --user is-active --quiet "$GDRIVE_UNIT"; then
+        ok "$GDRIVE_UNIT ya está montado en $GDRIVE_MOUNT"
+    elif systemctl --user enable --now "$GDRIVE_UNIT"; then
+        ok "$GDRIVE_UNIT habilitado: tu Drive está en $GDRIVE_MOUNT"
+    else
+        warn "$GDRIVE_UNIT no arrancó: journalctl --user -u $GDRIVE_UNIT -n 30"
+    fi
+}
+
 # ¿Ya está el DeviceID de Apple, activo (sin comentar)?
 apple_mode_on() {
     grep -qiE '^[[:space:]]*DeviceID[[:space:]]*=[[:space:]]*bluetooth:004c:' "$BT_CONF" 2>/dev/null
@@ -1127,6 +1342,33 @@ check() {
         warn "Tailscale no está: sin Taildrop (./install.sh --taildrop)"
     fi
 
+    say "Google Drive"
+    if command -v rclone >/dev/null; then
+        if ! gdrive_has_remote; then
+            warn "rclone está, pero falta conectar tu cuenta de Google (Ajustes › Cuentas de internet)"
+        elif ! systemctl --user is-enabled --quiet "$GDRIVE_UNIT" 2>/dev/null; then
+            warn "$GDRIVE_UNIT no está habilitado: tu Drive no se monta solo (./install.sh --gdrive)"
+        elif mountpoint -q "$GDRIVE_MOUNT" 2>/dev/null; then
+            ok "Google Drive montado en $GDRIVE_MOUNT ($(gdrive_conf_encrypted && echo "token cifrado" || echo "token sin cifrar"))"
+        else
+            warn "Google Drive no está montado: journalctl --user -u $GDRIVE_UNIT -n 30"
+            problems=$((problems + 1))
+        fi
+        if gdrive_has_remote && ! gdrive_conf_encrypted && ! gdrive_conf_has client_id; then
+            warn "Google Drive usa el client_id compartido de rclone, que van a retirar: crea el tuyo (README)"
+            problems=$((problems + 1))
+        fi
+        # El token da acceso a tu Drive: si otros usuarios pueden leerlo, es un problema.
+        local gconf
+        gconf="$(gdrive_conf)"
+        if [[ -f "$gconf" && "$(stat -c %a "$gconf")" != 600 ]]; then
+            warn "$gconf lo pueden leer otros usuarios: chmod 600 \"$gconf\""
+            problems=$((problems + 1))
+        fi
+    else
+        warn "rclone no está: sin Google Drive como carpeta (./install.sh --gdrive)"
+    fi
+
     if (( problems == 0 )); then
         ok "todo en orden"
     else
@@ -1135,7 +1377,7 @@ check() {
 }
 
 usage() {
-    sed -n '3,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 
@@ -1143,7 +1385,7 @@ usage() {
 
 main() {
     local only_links=false only_check=false only_missing=false with_blueferry=false with_calls=false
-    local with_airpods=false with_taildrop=false arg
+    local with_airpods=false with_taildrop=false with_gdrive=false arg
     for arg in "$@"; do
         case "$arg" in
             --links)     only_links=true ;;
@@ -1153,6 +1395,7 @@ main() {
             --calls)     with_calls=true ;;
             --airpods)   with_airpods=true ;;
             --taildrop)  with_taildrop=true ;;
+            --gdrive)    with_gdrive=true ;;
             -h|--help)   usage; exit 0 ;;
             *)           usage; die "opción desconocida: $arg" ;;
         esac
@@ -1185,6 +1428,7 @@ main() {
     $with_calls && "$DOTFILES/blueferry/install.sh"
     $with_airpods && install_airpods
     $with_taildrop && install_taildrop
+    $with_gdrive && install_gdrive
 
     echo
     check
