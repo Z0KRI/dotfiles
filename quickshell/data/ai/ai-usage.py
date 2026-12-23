@@ -6,7 +6,7 @@ de JSON y termina. La shell enseña un anillo por cada CLI que venga aquí
 (modules/usage).
 
 Un CLI solo sale si las dos cosas son ciertas:
-  - está instalado (su comando está en el PATH), y
+  - está instalado (su comando está en el PATH o en USER_BINS), y
   - tiene sesión iniciada (existe su archivo de credenciales).
 
 Y solo se dibuja si además se pudo leer su uso (`limits` no vacío).
@@ -61,6 +61,13 @@ from datetime import datetime
 
 HOME = os.path.expanduser("~")
 
+# Dónde dejan su comando los instaladores que no usan pacman. Al encender, la
+# shell la arranca la sesión, con un PATH corto (/usr/local/bin:/usr/bin): el de
+# tu terminal lo arma zsh, y ahí no se ha leído. Sin esto, la tira solo salía si
+# reiniciabas la shell desde una terminal.
+USER_BINS = [os.path.join(HOME, folder)
+             for folder in (".local/bin", ".npm-global/bin", ".bun/bin")]
+
 CLAUDE_USAGE = "https://api.anthropic.com/api/oauth/usage"
 CODEX_USAGE = "https://chatgpt.com/backend-api/wham/usage"
 GEMINI_API = "https://cloudcode-pa.googleapis.com/v1internal:"
@@ -76,9 +83,10 @@ TIMEOUT = 6  # segundos: sin red, mejor quedarse sin datos que colgarse
 
 
 def has_session(command, credentials):
-    """¿Instalado y con sesión? El comando en el PATH y su archivo de
-    credenciales con algo dentro."""
-    if shutil.which(command) is None:
+    """¿Instalado y con sesión? El comando en el PATH (o en USER_BINS) y su
+    archivo de credenciales con algo dentro."""
+    folders = [os.environ.get("PATH", os.defpath), *USER_BINS]
+    if shutil.which(command, path=os.pathsep.join(folders)) is None:
         return False
     path = os.path.join(HOME, credentials)
     try:
