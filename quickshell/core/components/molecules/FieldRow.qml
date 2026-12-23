@@ -3,6 +3,9 @@
 //   - `editable: false` lo deja como un valor en gris que no se puede tocar.
 //   - Avisa con edited(text) en cada tecla; quién la usa guarda el texto y
 //     se lo devuelve por `text`.
+//   - `secret: true` para contraseñas: se ven puntos.
+//   - Enter y Escape avisan con accepted() y escaped(): dentro de una hoja, el
+//     campo tiene el teclado y la hoja no se entera.
 //
 // Es una SettingsRow: título, subtítulo y divisoria se heredan.
 
@@ -19,7 +22,15 @@ SettingsRow {
     property bool editable: true
     property int fieldWidth: root.ui.px(200)
 
+    property bool secret: false
+
     signal edited(string text)
+    signal accepted()
+    signal escaped()
+
+    function focusField(): void {
+        field.forceActiveFocus();
+    }
 
     TextField {
         id: field
@@ -35,6 +46,10 @@ SettingsRow {
         font.pixelSize: root.ui.window.fontBody
         horizontalAlignment: TextInput.AlignRight
 
+        echoMode: root.secret ? TextInput.Password : TextInput.Normal
+
         onTextEdited: root.edited(field.text)
+        onAccepted: root.accepted()
+        Keys.onEscapePressed: root.escaped()
     }
 }

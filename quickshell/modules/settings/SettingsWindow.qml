@@ -16,6 +16,7 @@ import qs.core.components.templates
 import qs.domain.settings
 import qs.domain.desktop
 import qs.domain.gdrive
+import qs.domain.users
 import qs.domain.network
 import qs.domain.power
 import qs.domain.system
@@ -55,6 +56,7 @@ AppWindow {
         battery: batteryPage,
         iphone: phonePage,
         taildrop: taildropPage,
+        users: usersPage,
         accounts: accountsPage,
         gdrive: gdrivePage,
         notifications: notificationsPage,
@@ -235,6 +237,56 @@ AppWindow {
             anchors.fill: parent
         },
 
+        // Usuarios y grupos. Solo hay una abierta a la vez (Users.sheet).
+        UserDetailsSheet {
+            anchors.fill: parent
+        },
+
+        AddUserSheet {
+            anchors.fill: parent
+        },
+
+        UserPasswordSheet {
+            anchors.fill: parent
+        },
+
+        DeleteUserSheet {
+            anchors.fill: parent
+        },
+
+        AddGroupSheet {
+            anchors.fill: parent
+        },
+
+        GroupDetailsSheet {
+            anchors.fill: parent
+        },
+
+        ConfirmSheet {
+            id: deleteGroupSheet
+
+            anchors.fill: parent
+
+            // Se recuerda para que no se borre del texto al desvanecerse.
+            property string group: ""
+
+            shown: Users.sheet === "group-delete"
+            onShownChanged: {
+                if (deleteGroupSheet.shown)
+                    deleteGroupSheet.group = Users.selectedGroup;
+            }
+
+            icon: Theme.systemIcons.users
+            tint: Theme.window.tiles.gray
+            title: "¿Eliminar el grupo «" + deleteGroupSheet.group + "»?"
+            message: Users.error !== "" ? Users.error
+                : "Las cuentas que están en él no se borran, pero pierden lo que el grupo les permitía."
+            acceptText: Users.busy ? "Esperando…" : "Eliminar grupo"
+            destructive: true
+            onAccepted: Users.deleteGroup()
+            onRejected: Users.back()
+        },
+
         ConfirmSheet {
             id: unlinkSheet
 
@@ -398,6 +450,7 @@ AppWindow {
     Component { id: batteryPage; BatteryPage {} }
     Component { id: phonePage; PhonePage {} }
     Component { id: taildropPage; TaildropPage {} }
+    Component { id: usersPage; UsersPage {} }
     Component { id: accountsPage; AccountsPage {} }
     Component { id: gdrivePage; GDrivePage {} }
     Component { id: notificationsPage; NotificationsPage {} }

@@ -8,7 +8,12 @@
 //   - Instalar siempre reinicia la shell (pkill qs; qs -d), por eso se avisa
 //     antes. Si lo pides desde Ajustes, Ajustes se vuelve a abrir aquí al
 //     terminar, para que veas cómo salió.
-//   - Se busca solo al arrancar (con un minuto de calma) y cada 6 horas, si
+//   - Al encender el equipo se busca, y si hay algo llega una notificación;
+//     tocarla abre esta página. Se avisa una vez por encendido de cada
+//     versión, y no si ya la programaste para esta noche o estás en la página.
+//   - Sin internet (el Wi-Fi puede tardar más que la shell) se reintenta cada
+//     minuto, hasta diez veces.
+//   - Se busca solo al arrancar (con 20 s de calma) y cada 6 horas, si
 //     "Buscar actualizaciones automáticamente" está encendido. Abrir la
 //     página busca otra vez si lo último tiene más de un minuto.
 //   - Un avance que lleva más de 5 minutos sin terminar es de un script que
@@ -299,9 +304,14 @@ Singleton {
     }
 
     function openHelp(): void {
+        root.openReadme("actualizar");
+    }
+
+    // Una sección del README (el "?" de cada página que lo tenga).
+    function openReadme(section: string): void {
         if (root.source !== "")
             OpenerRepository.openUri("https://" + root.source + "/blob/"
-                                     + root.upstream.replace(/^[^\/]+\//, "") + "/README.MD#actualizar");
+                                     + root.upstream.replace(/^[^\/]+\//, "") + "/README.MD#" + section);
     }
 
     function copyInstallCommand(): void {
@@ -341,12 +351,49 @@ Singleton {
 
     // ── Solo ────────────────────────────────────────────────
     //
-    // Un minuto después de arrancar (que la sesión termine de subir y haya
-    // red) y luego cada 6 horas. El reloj de `now` mantiene los "hace X".
+    // 20 s después de arrancar (que la sesión termine de subir) y luego cada 6
+    // horas. El reloj de `now` mantiene los "hace X".
     Timer {
-        interval: 60 * 1000
+        interval: 20 * 1000
         running: root.autoCheck
         onTriggered: root.check()
+    }
+
+    property int retries: 0
+
+    Timer {
+        interval: 60 * 1000
+        repeat: true
+        running: root.autoCheck && root.offline && root.retries < 10
+        onTriggered: {
+            root.retries++;
+            root.check();
+        }
+    }
+
+    Connections {
+        target: UpdateRepository
+
+        function onStatusChanged() {
+            if (!root.offline)
+                root.retries = 0;
+            // Después: `available` y compañía aún se están recalculando.
+            Qt.callLater(root.announce);
+        }
+
+        function onNotificationOpened() {
+            SettingsControl.open("update");
+        }
+    }
+
+    // Avisa de lo que se encontró. Repetirlo no molesta: el repositorio
+    // recuerda de qué versión ya avisó.
+    function announce(): void {
+        const looking = SettingsControl.shown && SettingsControl.section === "update";
+        if (!root.autoCheck || !root.available || root.offline || root.busy || root.tonight || looking)
+            return;
+        UpdateRepository.notify(root.latest, "Actualización disponible",
+                                root.plural(root.behind, "cambio nuevo", "cambios nuevos") + " para tus dotfiles.");
     }
 
     Timer {

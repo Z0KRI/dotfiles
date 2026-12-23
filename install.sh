@@ -57,6 +57,7 @@ PACKAGES=(
     plocate                       # Spotlight › Archivos (FileRepository)
     xdg-utils                     # xdg-open: Spotlight abre páginas y archivos (OpenerRepository)
     hyprpicker                    # selector de color (Centro de control)
+    libnotify                     # notify-send: el aviso de que hay actualización (UpdateRepository)
     glib2                         # gsettings (modo oscuro, ColorSchemeRepository) y gdbus (CallsRepository)
     gsettings-desktop-schemas     # el esquema org.gnome.desktop.interface que usa gsettings
     pciutils                      # lspci: la gráfica en "Acerca de" (SystemInfoRepository)
@@ -94,6 +95,7 @@ PACKAGES=(
     cairo                         # dibuja la pastilla de Bloq Mayús bajo el cursor de texto (caps-caret.c)
     pango                         # el glifo ⇪ de esa pastilla, con la fuente de SF Symbols (caps-caret.c)
     upower                        # batería del teclado y del mouse Bluetooth (UPowerRepository)
+    accountsservice               # Ajustes › Usuarios y grupos: crear, borrar y contraseñas (data/users/users.py)
     polkit                        # pkexec: Ajustes › Teclado cambia las opciones de hid_apple
     power-profiles-daemon         # powerprofilesctl: Ajustes › Batería › Modo de bajo consumo
 

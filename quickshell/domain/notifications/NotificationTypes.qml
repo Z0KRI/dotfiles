@@ -191,6 +191,7 @@ Singleton {
 
     // De lo más específico a lo más genérico: el primero que encaje gana.
     readonly property var namedGlyphs: [
+        { match: /^software-update/, glyph: Theme.systemIcons.softwareUpdate },
         { match: /^media-eject/, key: "eject" },
         { match: /^(media-flash|media-memory|drive-removable-media-sd)/, key: "card" },
         { match: /^(drive-optical|media-optical)/, key: "optical" },
@@ -202,7 +203,7 @@ Singleton {
     function glyphForIcon(name) {
         for (let i = 0; i < root.namedGlyphs.length; ++i) {
             if (root.namedGlyphs[i].match.test(name))
-                return Theme.systemIcons.drives[root.namedGlyphs[i].key];
+                return root.namedGlyphs[i].glyph ?? Theme.systemIcons.drives[root.namedGlyphs[i].key];
         }
         return "";
     }

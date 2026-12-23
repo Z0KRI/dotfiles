@@ -6,6 +6,9 @@
 //   - apply():  `update.sh --apply`, SUELTO de la shell (setsid). Tiene que
 //               ir suelto porque su último paso es `pkill qs; qs -d`: si
 //               fuera hijo de esta shell, moriría con ella a medio camino.
+//   - notify(): la notificación de que hay actualización. Va por notify-send,
+//               como la de cualquier app, y así le tocan las mismas reglas (No
+//               molestar, apagarla en Ajustes, el historial).
 //   - `state`:  el archivo donde update.sh va escribiendo su avance
 //               (~/.local/state/dotfiles/update). Como la shell se reinicia,
 //               la nueva lo lee al arrancar y así sabe cómo terminó.
@@ -83,6 +86,28 @@ Singleton {
                                 .concat(reopen ? ["--reopen"] : []));
     }
 
+    // La tocaste (o su botón).
+    signal notificationOpened()
+
+    // `version` se apunta en $XDG_RUNTIME_DIR, que se vacía al apagar: de cada
+    // versión se avisa una vez por encendido, aunque la shell se reinicie.
+    function notify(version: string, title: string, body: string): void {
+        if (notifier.running)
+            return;
+        notifier.command = ["bash", "-c",
+            'command -v notify-send >/dev/null || exit 0\n'
+            + 'seen="${XDG_RUNTIME_DIR:-/tmp}/z0-update-notified"\n'
+            + '[ "$(cat "$seen" 2>/dev/null)" = "$1" ] && exit 0\n'
+            + 'printf %s "$1" > "$seen"\n'
+            // Con acciones, notify-send espera a que la toques o la cierres, y
+            // escribe cuál fue. El ícono lo cambia NotificationTypes por el
+            // símbolo de la shell.
+            + 'exec notify-send -a "Actualización de software" -h string:image-path:software-update-available '
+            + '-A default=Abrir -A open="Ver actualización" -- "$2" "$3"',
+            "notify", version, title, body];
+        notifier.running = true;
+    }
+
     // Copia un texto al portapapeles (el comando para instalar paquetes).
     function copy(text: string): void {
         Quickshell.execDetached(["wl-copy", "--", text]);
@@ -125,6 +150,17 @@ Singleton {
 
         stdout: StdioCollector {
             onStreamFinished: root.status = root.parse(this.text)
+        }
+    }
+
+    Process {
+        id: notifier
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (this.text.trim() !== "")
+                    root.notificationOpened();
+            }
         }
     }
 

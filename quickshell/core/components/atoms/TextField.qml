@@ -36,6 +36,8 @@ TextInput {
         // Con ancho, el elide tiene contra qué medir.
         width: parent.width
         visible: root.text === ""
+        // Del mismo lado por el que se va a escribir.
+        horizontalAlignment: root.horizontalAlignment
         text: root.placeholder
         color: root.placeholderColor
         font: root.font

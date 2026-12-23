@@ -707,6 +707,7 @@ Singleton {
         readonly property string gpu: "\ue92d"          // SF: cpu.fill
         readonly property string clock: "\ue92e"          // SF: clock
         readonly property string user: "\ue92f"          // SF: person.crop.circle
+        readonly property string users: "\uf04a"         // SF: person.2.fill
         readonly property string monitorCheck: "\ue930"          // SF: checkmark.rectangle
         readonly property string monitorOff: "\ue931"          // SF: rectangle.slash
         readonly property string rotate: "\ue91d"          // SF: arrow.clockwise

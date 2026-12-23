@@ -56,6 +56,9 @@ cambios sin guardar en archivos que llegan nuevos, se detiene y dice por qué.
 Después corre `./install.sh --links`, recarga Hyprland si cambió `hypr/` y
 reinicia la shell (`pkill qs; qs -d`).
 
+Al encender el equipo se busca solo, y si hay algo nuevo llega una notificación;
+tócala para ver qué trae. Se apaga en la ⓘ de «Actualizaciones automáticas».
+
 Con **Actualizar ahora**, Ajustes te pide antes tu contraseña, como macOS, y
 una barra enseña en qué paso va. Con ese permiso instala los paquetes de los
 repos oficiales que falten, también los de Drive y Taildrop (`pacman -S
@@ -101,6 +104,23 @@ fonts/                           SF Symbols (íconos de la shell, SFShellSymbols
 
 Regla de dependencias de la shell: `modules → domain → data`, y todos pueden
 usar `core`. `core` no conoce a nadie.
+
+## Usuarios y grupos
+
+**Ajustes › Usuarios y grupos**: las cuentas de este equipo, como en macOS. La
+**ⓘ** de cada una cambia su contraseña, la hace administradora (el grupo
+`wheel`) o la elimina. También se crean grupos y se elige quién está en ellos.
+
+Los cambios piden la contraseña de un administrador. Los hace AccountsService,
+el servicio que usan GDM y GNOME; `quickshell/data/users/users.py` es lo único
+que habla con él.
+
+- **Tu contraseña** pide la actual, y cambia también la del llavero.
+- **Al eliminar** una cuenta puedes guardar su carpeta en
+  `/home/Usuarios eliminados` (solo la abre root), dejarla o borrarla.
+- **Iniciar sesión automáticamente** deja entrar sin contraseña a quien encienda
+  el equipo, y el llavero se queda cerrado hasta que escribas la tuya.
+- Una cuenta nueva entra a una sesión limpia: estos dotfiles son por usuario.
 
 ## Taildrop (tu AirDrop)
 

@@ -123,6 +123,12 @@ Singleton {
         ],
         [
             {
+                id: "users", title: "Usuarios y grupos", tint: Theme.window.tiles.blue,
+                icon: Theme.systemIcons.users,
+                keywords: "usuario usuarios cuenta contraseña clave administrador admin grupo grupos "
+                          + "inicio sesion automatico gdm crear eliminar borrar persona"
+            },
+            {
                 id: "accounts", title: "Cuentas de internet", tint: Theme.window.tiles.blue,
                 icon: Theme.systemIcons.user,
                 keywords: "cuenta cuentas google drive gmail correo tailscale claude chatgpt gemini "

@@ -29,7 +29,7 @@ Sheet {
     SettingsGroup {
         ToggleRow {
             title: "Buscar actualizaciones"
-            subtitle: "Al arrancar la shell y cada 6 horas. Instalar siempre lo decides tú."
+            subtitle: "Al encender el equipo y cada 6 horas. Si hay algo te avisa; instalar siempre lo decides tú."
             checked: SoftwareUpdate.autoCheck
             onToggled: SoftwareUpdate.setAutoCheck(!SoftwareUpdate.autoCheck)
         }
