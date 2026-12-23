@@ -341,20 +341,22 @@ Singleton {
     // La tira de uso de IA (modules/usage): un anillo por CLI, a media
     // altura del borde derecho, y un globo con el detalle al pasar el cursor.
     // Medidas base, escaladas con la pantalla (ui.px).
+    //
+    // Cuánto sale del marco NO está aquí: es glass.barHeight, lo mismo que
+    // bajan la barra y la isla. Sus esquinas son las de la barra (frame.corner).
     readonly property QtObject usage: QtObject {
-        readonly property int stripWidth: 52
-        readonly property int pad: 16             // arriba y abajo de los anillos
-        readonly property int item: 64            // alto de cada anillo con su %
-        readonly property int itemSingle: 82      // con un solo CLI: lleva el tiempo debajo
-        readonly property int ring: 36
-        readonly property real ringStroke: 3.5
+        readonly property int pad: 12             // arriba y abajo de los anillos
+        readonly property int item: 52            // alto de cada anillo con su %
+        readonly property int itemSingle: 66      // con un solo CLI: lleva el tiempo debajo
+        readonly property int ring: 28
+        readonly property real ringStroke: 2.5
+        readonly property int logo: 17            // el logo dentro del anillo
 
         // Las uniones con el marco: alas largas (bajan mucho, entran poco).
-        readonly property int wingX: 16
+        readonly property int wingX: 14
         readonly property int wingY: 40
-        readonly property int corner: 24
 
-        readonly property int bubbleWidth: 240
+        readonly property int bubbleWidth: 280      // cabe "Semana · todos los modelos" con su %
         readonly property int bubbleGap: 20       // de la tira al globo
         readonly property int bubbleCorner: 20
         readonly property int bubbleTip: 14       // cuánto sale el pico

@@ -3,6 +3,12 @@ pragma Singleton
 // DOMINIO: el uso de tus CLI de IA, listo para dibujar (modules/usage).
 //
 // Reglas:
+//   - Un CLI sale mientras está CORRIENDO, en todos los monitores, y además
+//     en el monitor cuya ventana activa es un navegador en la página de ese
+//     servicio (Claude, ChatGPT o Gemini). Ojo: los chats de Claude gastan el
+//     mismo límite que Claude Code; en los otros dos, el anillo sigue siendo
+//     el del CLI, no el de la página.
+//   - En modo demo salen todos, siempre.
 //   - Solo salen los CLI instalados y con sesión (eso lo filtra el script) y
 //     de los que se pudo leer al menos un límite.
 //   - El anillo de cada CLI enseña su límite MÁS LLENO: es el que te va a
@@ -13,6 +19,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.data.ai
+import qs.data.hyprland
 import qs.domain.time
 
 Singleton {
@@ -26,6 +33,46 @@ Singleton {
 
     function refresh(): void {
         AiUsageRepository.refresh();
+    }
+
+    // ── ¿cuáles tocan ahora? ──
+
+    readonly property var browsers: /^(zen|app\.zen_browser\.zen|firefox|org\.mozilla\.firefox|librewolf|google-chrome|chromium|brave-browser|vivaldi-stable|microsoft-edge)$/i
+
+    // La página se reconoce por el título de la ventana, que es lo único que
+    // el navegador enseña: "Nombre del chat - Claude — Zen Browser", o
+    // "Claude — Zen Browser" al inicio. El nombre va entero entre
+    // separadores: un artículo que solo lo mencione no cuenta.
+    readonly property var pages: ({
+        claude: /(^|\s[-–—|]\s)Claude(\s[-–—]\s[^-–—]*)?$/,
+        codex: /(^|\s[-–—|]\s)(ChatGPT|Codex)(\s[-–—]\s[^-–—]*)?$/,
+        gemini: /(^|\s[-–—|]\s)(Google )?Gemini(\s[-–—]\s[^-–—]*)?$/
+    })
+
+    // De qué CLI es la página que se ve en un monitor ("" si de ninguno).
+    function pageOn(screen): string {
+        const toplevel = HyprlandRepository.activeWindowFor(screen);
+        if (!root.browsers.test(HyprlandRepository.appIdOf(toplevel)))
+            return "";
+        const title = String(toplevel?.title ?? "");
+        return Object.keys(root.pages).find(id => root.pages[id].test(title)) ?? "";
+    }
+
+    // Los que se enseñan en un monitor.
+    function clisFor(screen): var {
+        if (root.demo)
+            return root.clis;
+        const running = AiProcessRepository.running;
+        const page = root.pageOn(screen);
+        return root.clis.filter(cli => running.indexOf(cli.id) >= 0 || cli.id === page);
+    }
+
+    // Sin nada que enseñar en ningún monitor, no se consulta el uso.
+    Binding {
+        target: AiUsageRepository
+        property: "wanted"
+        value: root.demo || AiProcessRepository.running.length > 0
+               || Quickshell.screens.some(screen => root.pageOn(screen) !== "")
     }
 
     function levelOf(percent): string {

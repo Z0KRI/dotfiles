@@ -41,6 +41,7 @@
         { "name": "Spotify", "phone": true },
         { "name": "Steam", "phone": true },
         { "name": "Stimuler", "phone": true },
+        { "name": "Tailscale", "phone": true },
         { "name": "Threads", "phone": true },
         { "name": "Ticketmaster", "phone": true },
         { "name": "TikTok", "phone": true },

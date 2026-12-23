@@ -4,8 +4,9 @@ pragma Singleton
 // dice qué imprime y cuándo sale un CLI). Capa de datos: trae la lista tal
 // cual; qué se enseña lo decide domain/ai/AiUsage.
 //
-// El script corre, imprime una línea y termina. Se vuelve a correr cada
-// `interval` ms: el uso cambia despacio y preguntar más seguido no aporta.
+// El script corre, imprime una línea y termina. Solo se corre mientras
+// `wanted` (la tira se va a ver), cada `interval` ms: el uso cambia despacio y
+// preguntar más seguido no aporta.
 
 import QtQuick
 import Quickshell
@@ -17,6 +18,18 @@ Singleton {
     readonly property string script: Quickshell.shellPath("data/ai/ai-usage.py")
     readonly property int interval: 5 * 60 * 1000
 
+    // Si no se pudo leer ninguno, se reintenta antes. Pasa al abrir Claude
+    // Code con la sesión caducada: tarda un momento en renovarla.
+    readonly property int retryInterval: 60 * 1000
+
+    // ¿Hace falta? Lo pone domain/ai/AiUsage.
+    property bool wanted: false
+
+    // Cuándo se leyó por última vez (ms).
+    property double lastRead: 0
+
+    readonly property bool hasData: root.clis.some(cli => (cli.limits ?? []).length > 0)
+
     // Datos de ejemplo en vez de los de verdad (qs ipc call usage demo).
     property bool demo: false
 
@@ -24,8 +37,17 @@ Singleton {
     property var clis: []
 
     function refresh(): void {
-        if (!probe.running)
-            probe.running = true;
+        if (probe.running)
+            return;
+        root.lastRead = Date.now();
+        probe.running = true;
+    }
+
+    // Leer solo si lo que hay ya es viejo: entrar y salir de la página de
+    // Claude no debe mandar una consulta cada vez.
+    function refreshIfStale(): void {
+        if (Date.now() - root.lastRead >= (root.hasData ? root.interval : root.retryInterval))
+            root.refresh();
     }
 
     onDemoChanged: {
@@ -60,10 +82,10 @@ Singleton {
     }
 
     Timer {
-        interval: root.interval
+        interval: 15 * 1000
         repeat: true
-        running: true
+        running: root.wanted
         triggeredOnStart: true
-        onTriggered: root.refresh()
+        onTriggered: root.refreshIfStale()
     }
 }

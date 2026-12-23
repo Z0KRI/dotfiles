@@ -289,15 +289,25 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
     `hypr/hosts/<equipo>.lua`. El registro está en la RAM (se borra al apagar)
     y al pasar de 4 MB pasa a `.log.1`: nunca ocupa más de ~8 MB.
 
-- **Uso de IA**: a media altura del borde derecho, una tira angosta con un
-  anillo por cada CLI de IA que tengas **instalado y con sesión iniciada**
-  (Claude Code, Codex, Gemini). El anillo enseña el límite más lleno de ese
-  CLI y su color, qué tan lleno va (verde, amarillo, naranja). Al pasar el
-  cursor sale un globo con todos sus límites y cuándo se reinician. Con un
-  solo CLI lleva debajo cuánto falta; sin ninguno, la tira no existe. Se
-  guarda mientras el Centro de control, las notificaciones o el portapapeles
-  ocupan ese borde. Los números los trae `data/ai/ai-usage.py` cada 5 min.
-  `qs ipc call usage demo` la enseña con datos de ejemplo.
+- **Uso de IA**: a media altura del borde derecho, una tira que sale lo mismo
+  que la barra y la isla, con un anillo por cada CLI de IA que tengas
+  **instalado y con sesión iniciada** (Claude Code, Codex, Gemini), con su
+  logo adentro (`fonts/tools/brand-icons.json`). El anillo
+  enseña el límite más lleno de ese CLI y su color, qué tan lleno va (verde,
+  amarillo, naranja). Al pasar el cursor sale un globo con todos sus límites y
+  cuándo se reinician. Con un solo CLI lleva debajo cuánto falta.
+  - **Cuándo sale**: cada anillo, solo mientras su CLI está corriendo o con el
+    navegador en su página (Claude, ChatGPT o Gemini; se reconoce por el
+    título de la ventana). Sin nada de eso, ni sale ni consulta nada.
+  - **En pantalla completa** se esconde y se asoma al llevar el cursor a su
+    lugar en el borde, como la isla. También se guarda mientras el Centro de
+    control, las notificaciones o el portapapeles ocupan ese borde.
+  - **Los números** los trae `data/ai/ai-usage.py`, cada 5 min mientras hacen
+    falta, de donde los lee cada CLI y con su propia sesión. Si una lectura
+    falla se usa la anterior, hasta media hora. Claude está comprobado contra
+    su `/usage`; Codex y Gemini siguen su código fuente, sin probar con cuenta.
+  - Lleva liquid glass en vivo (hyprglass); sin el plugin es negra.
+  - `qs ipc call usage demo` la enseña con datos de ejemplo.
 
 Hyprland deja libre lo que ocupa el marco: `gaps_out` se cuenta desde su borde
 de adentro. Todas las medidas viven en `Theme.frame`; el trazo, en

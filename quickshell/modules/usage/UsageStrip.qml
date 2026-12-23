@@ -4,21 +4,30 @@
 // a su izquierda un globo con todos los límites de ese CLI; al salir de la
 // tira, se va. Es la pieza "uso de IA" del lienzo Shell orgánica.
 //
-// Qué CLI salen y con qué números lo decide domain/ai/AiUsage. Sin ninguno,
-// la tira no existe.
+// Qué CLI salen en cada monitor y con qué números lo decide
+// domain/ai/AiUsage: los que están corriendo, y Claude también en su página.
+// Sin ninguno, la tira se guarda.
 //
 // Es una ventana aparte por monitor, del mismo negro que el marco y encimada
 // sobre él (como el portapapeles): no toca el trazo del marco. Solo la tira
 // recibe el ratón; el globo y el aire de alrededor dejan pasar los clics.
 //
-// Se guarda cuando en ese monitor no hay marco (pantalla completa) o cuando
-// algo más ocupa el borde derecho: el Centro de control, la batería, las
+// Las dos piezas llevan el liquid glass de la shell. Lo dibuja el compositor
+// (hyprglass, capa z0-usage en hypr/theme/config/glass.lua) debajo; aquí solo
+// se aclara el negro para que se vea. Sin el plugin se quedan negras: el
+// vidrio con foto es para cajones que se abren un momento, y en una tira que
+// está siempre la foto se quedaría vieja.
+//
+// En pantalla completa no hay marco: se esconde y, si hay algún CLI en uso,
+// se asoma al llevar el cursor a su lugar en el borde, como la isla.
+//
+// Se guarda cuando algo más ocupa el borde derecho: el Centro de control, la batería, las
 // notificaciones o el portapapeles.
 //
 // Por IPC:
 //   qs ipc call usage demo      datos de ejemplo de los tres CLI (alterna)
 //   qs ipc call usage refresh   volver a leer ya
-//   qs ipc call usage dump      lo que se está dibujando, en JSON
+//   qs ipc call usage dump      los CLI de cada monitor, en JSON
 
 import QtQuick
 import QtQuick.Shapes
@@ -43,7 +52,10 @@ Scope {
             AiUsage.refresh();
         }
         function dump(): string {
-            return JSON.stringify(AiUsage.clis, null, 2);
+            const out = {};
+            for (const screen of Quickshell.screens)
+                out[screen.name] = AiUsage.clisFor(screen);
+            return JSON.stringify(out, null, 2);
         }
     }
 
@@ -56,13 +68,35 @@ Scope {
             required property var modelData
 
             readonly property Metrics ui: Theme.metricsFor(win.modelData.name)
-            readonly property var clis: AiUsage.clis
+
+            // Los que tocan ahora, y los que se dibujan: al quedarse sin
+            // ninguno, los últimos siguen puestos mientras la tira se guarda.
+            readonly property var current: AiUsage.clisFor(win.modelData)
+            property var clis: []
+
+            onCurrentChanged: {
+                if (win.current.length > 0)
+                    win.clis = win.current;
+            }
+            Component.onCompleted: {
+                if (win.current.length > 0)
+                    win.clis = win.current;
+            }
             readonly property bool single: win.clis.length === 1
+
+            readonly property bool liveGlass: Glass.live
+
+            // El negro del marco con esta opacidad.
+            function shade(alpha: real): color {
+                const c = Theme.frame.fill;
+                return Qt.rgba(c.r, c.g, c.b, win.liveGlass ? alpha : 1);
+            }
 
             screen: win.modelData
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Top
+            // Encima de la app en pantalla completa, igual que el marco.
+            WlrLayershell.layer: BarVisibility.aboveFullscreen(win.modelData) ? WlrLayer.Overlay : WlrLayer.Top
             WlrLayershell.namespace: "z0-usage"
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -73,7 +107,46 @@ Scope {
             readonly property bool busy: FramePanels.rightDrawerOn(win.modelData.name) !== ""
                                          || NotificationCenter.isOpenOn(win.modelData.name)
                                          || (ClipboardControl.shown && BarVisibility.focusedScreenName === win.modelData.name)
-            readonly property bool wanted: win.clis.length > 0 && BarVisibility.framed(win.modelData) && !win.busy
+            readonly property bool framed: BarVisibility.framed(win.modelData)
+            readonly property bool usable: win.current.length > 0 && !win.busy
+
+            // En pantalla completa: ¿destapada por el cursor?
+            property bool revealed: false
+
+            // Escondida, pero atenta al cursor en el borde.
+            readonly property bool armed: win.usable && !win.framed
+
+            readonly property bool wanted: win.usable && (win.framed || win.revealed)
+
+            onArmedChanged: {
+                hideTimer.stop();
+                win.revealed = false;
+            }
+
+            // Va en la ventana entera, como ancestro de los anillos (ver
+            // topZone en FrameWindow); la máscara decide dónde siente.
+            HoverHandler {
+                id: edgeHover
+
+                onHoveredChanged: {
+                    if (!win.armed)
+                        return;
+                    if (edgeHover.hovered) {
+                        hideTimer.stop();
+                        win.revealed = true;
+                    } else {
+                        hideTimer.restart();
+                    }
+                }
+            }
+
+            // Lo mismo que esperan las pestañas (FrameWindow.hideDelay).
+            Timer {
+                id: hideTimer
+
+                interval: 400
+                onTriggered: win.revealed = false
+            }
 
             // 0 guardada en el marco, 1 afuera. Sale con el rebote de los
             // cajones y se guarda sin él.
@@ -87,11 +160,14 @@ Scope {
                 }
             }
 
-            visible: win.progress > 0.001
+            visible: win.progress > 0.001 || win.armed
 
             // ── medidas (de esta pantalla) ──
-            readonly property real edge: win.ui.frame.thickness
-            readonly property real stripWidth: win.ui.px(Theme.usage.stripWidth)
+            // Sin marco, la tira cuelga directo del borde de la pantalla.
+            readonly property real edge: win.framed ? win.ui.frame.thickness : 0
+            // Lo que baja la barra (y la isla cerrada), pero de lado: las tres
+            // piezas salen del marco lo mismo.
+            readonly property real stripWidth: win.ui.glass.barHeight
             readonly property real pad: win.ui.px(Theme.usage.pad)
             readonly property real itemHeight: win.ui.px(win.single ? Theme.usage.itemSingle : Theme.usage.item)
             readonly property real stripHeight: win.pad * 2 + win.clis.length * win.itemHeight
@@ -99,7 +175,7 @@ Scope {
             readonly property real bubbleWidth: win.ui.px(Theme.usage.bubbleWidth)
             readonly property real bubbleGap: win.ui.px(Theme.usage.bubbleGap)
 
-            implicitWidth: Math.ceil(win.edge + win.stripWidth + win.bubbleGap + win.bubbleWidth + win.ui.px(12))
+            implicitWidth: Math.ceil(win.ui.frame.thickness + win.stripWidth + win.bubbleGap + win.bubbleWidth + win.ui.px(12))
 
             // El alto no sigue al globo que toca (cambiaría al pasar de un
             // anillo a otro y la ventana brincaría): cabe el más largo.
@@ -114,11 +190,15 @@ Scope {
             readonly property real out: Math.max(0, win.stripWidth * win.progress)   // cuánto asoma
             readonly property real stripLeft: win.innerRight - win.out
 
-            // Solo la tira recibe el ratón.
+            // Solo la tira recibe el ratón; escondida en pantalla completa,
+            // una línea de su alto pegada al borde.
+            readonly property int touchWidth: Math.max(win.armed ? win.ui.frame.revealStrip : 0,
+                                                       Math.ceil(win.out + win.edge))
+
             mask: Region {
-                x: Math.floor(win.stripLeft)
+                x: win.width - win.touchWidth
                 y: win.stripTop
-                width: Math.ceil(win.out + win.edge)
+                width: win.touchWidth
                 height: win.stripHeight
             }
 
@@ -139,7 +219,7 @@ Scope {
                 const k = Math.min(1, win.out / (win.stripWidth * 0.85));
                 const jx = win.ui.px(Theme.usage.wingX) * k;
                 const jy = win.wingY * k;
-                const c = win.ui.px(Theme.usage.corner) * k;
+                const c = win.ui.frame.corner * k;
                 const r = win.innerRight;
                 const x0 = win.stripLeft;
                 const t = win.stripTop;
@@ -158,7 +238,15 @@ Scope {
                 preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {
-                    fillColor: Theme.frame.fill
+                    // Como los cajones, pero de lado: negro en el marco y
+                    // vidrio hacia la orilla libre. Sigue a la tira al salir.
+                    fillGradient: LinearGradient {
+                        x1: win.stripLeft
+                        x2: win.innerRight
+
+                        GradientStop { position: 0; color: win.shade(Theme.glass.glassLiveEdgeAlpha) }
+                        GradientStop { position: 1; color: win.shade(1) }
+                    }
                     strokeColor: "transparent"
                     strokeWidth: 0
 
@@ -182,6 +270,13 @@ Scope {
 
             readonly property real contentOpacity: Math.max(0, Math.min(1, (win.progress - 0.55) / 0.4))
 
+            // El logo de cada CLI; sin logo, el anillo lleva su `mark` (letras).
+            readonly property var logos: ({
+                claude: Theme.systemIcons.aiClaude,
+                codex: Theme.systemIcons.aiChatGpt,
+                gemini: Theme.systemIcons.aiGemini
+            })
+
             function toneOf(level) {
                 return level === "high" ? Theme.usage.high
                      : level === "mid" ? Theme.usage.mid
@@ -191,9 +286,11 @@ Scope {
             Column {
                 id: rings
 
+                // Centrados contando el grosor del marco, como los botones de
+                // la barra: es todo el mismo negro.
                 x: win.innerRight - win.stripWidth + (1 - win.contentOpacity) * win.ui.px(10)
                 y: win.stripTop + win.pad
-                width: win.stripWidth
+                width: win.stripWidth + win.edge
                 opacity: win.contentOpacity
 
                 Repeater {
@@ -205,6 +302,7 @@ Scope {
                         required property int index
 
                         readonly property var cli: win.clis[slot.index] ?? null
+                        readonly property string logo: win.logos[slot.cli?.id] ?? ""
                         readonly property bool lit: win.hot === slot.index
 
                         width: rings.width
@@ -213,9 +311,9 @@ Scope {
                         // El realce al pasar el cursor.
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            width: parent.width - win.ui.px(6)
+                            width: parent.width - win.ui.px(4)
                             height: parent.height
-                            radius: win.ui.px(12)
+                            radius: win.ui.px(10)
                             color: Qt.rgba(1, 1, 1, 0.10)
                             opacity: slot.lit ? 1 : 0
 
@@ -238,11 +336,26 @@ Scope {
                                 tone: win.toneOf(slot.cli ? slot.cli.level : "low")
                                 value: slot.cli ? slot.cli.percent / 100 : 0
 
+                                // Los logos vienen centrados en su cuadro.
+                                // Sin redondear a píxel entero: tan chico,
+                                // medio píxel ya se ve chueco en el anillo. Y
+                                // como curva: la forma normal de pintar texto
+                                // empasta los trazos finos a este tamaño.
+                                Icon {
+                                    anchors.centerIn: parent
+                                    anchors.alignWhenCentered: false
+                                    icon: slot.logo
+                                    size: win.ui.px(Theme.usage.logo)
+                                    renderType: Text.CurveRendering
+                                    color: Theme.glass.content
+                                }
+
                                 Label {
                                     anchors.centerIn: parent
+                                    visible: slot.logo === ""
                                     text: slot.cli ? slot.cli.mark : ""
                                     color: Theme.glass.content
-                                    font.pixelSize: win.ui.text(11)
+                                    font.pixelSize: win.ui.text(9)
                                     font.weight: Font.Bold
                                     elide: Text.ElideNone
                                 }
@@ -252,7 +365,7 @@ Scope {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: slot.cli ? slot.cli.percent + " %" : ""
                                 color: Theme.glass.content
-                                font.pixelSize: win.ui.text(12)
+                                font.pixelSize: win.ui.text(10)
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideNone
                             }
@@ -262,8 +375,8 @@ Scope {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 visible: win.single && text !== ""
                                 text: slot.cli ? slot.cli.remaining : ""
-                                color: Theme.glass.contentMuted
-                                font.pixelSize: win.ui.text(11)
+                                color: Qt.rgba(1, 1, 1, 0.86)   // sobre vidrio claro, el gris se pierde
+                                font.pixelSize: win.ui.text(10)
                                 elide: Text.ElideNone
                             }
                         }
@@ -343,7 +456,14 @@ Scope {
                     preferredRendererType: Shape.CurveRenderer
 
                     ShapePath {
-                        fillColor: Theme.frame.fill
+                        // Como las demás piezas sueltas (FloatingSurface).
+                        fillGradient: LinearGradient {
+                            y1: win.bubbleTop
+                            y2: win.bubbleTop + win.bubbleHeight
+
+                            GradientStop { position: 0; color: win.shade(Theme.glass.floatingLiveTop) }
+                            GradientStop { position: 1; color: win.shade(Theme.glass.floatingLiveBottom) }
+                        }
                         strokeColor: "transparent"
                         strokeWidth: 0
 
@@ -435,7 +555,7 @@ Scope {
                                 width: parent.width
                                 visible: text !== ""
                                 text: row.info ? row.info.resetText : ""
-                                color: Theme.glass.contentMuted
+                                color: Qt.rgba(1, 1, 1, 0.86)   // sobre vidrio claro, el gris se pierde
                                 font.pixelSize: win.ui.text(11)
                             }
                         }

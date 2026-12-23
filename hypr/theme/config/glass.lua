@@ -131,3 +131,12 @@ hg.layer("z0-wallpapers", {
     mask_mode = "contour",
     mask_threshold = 0.02,
 })
+
+-- La tira de uso de IA y su globo (modules/usage), en la misma capa: la tira
+-- es negra junto al marco y se aclara hacia la izquierda; el globo se aclara
+-- hacia abajo. Alrededor es transparente y el umbral lo deja fuera.
+hg.layer("z0-usage", {
+    preset = "z0",
+    mask_mode = "contour",
+    mask_threshold = 0.02,
+})
