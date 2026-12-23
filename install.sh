@@ -11,6 +11,7 @@
 #   ./install.sh --calls       además prepara las llamadas del iPhone (oFono)
 #   ./install.sh --airpods     además LibrePods (AirPods); te pregunta por el modo Apple
 #   ./install.sh --taildrop    además Tailscale y Taildrop (tu AirDrop): recibir y enviar archivos
+#   ./install.sh --gdrive      además Google Drive como carpeta (~/GoogleDrive), al estilo de iCloud
 #
 # Las opciones se combinan: ./install.sh --blueferry --airpods --taildrop
 #
@@ -158,6 +159,17 @@ TAILDROP_PACKAGES=(
     python-nautilus               # clic derecho › Enviar con Tailscale (nautilus/taildrop.py)
     libarchive                    # bsdtar: comprime y descomprime las carpetas (data/taildrop/taildrop-*.sh)
 )
+
+# Google Drive (--gdrive): tu Drive montado como carpeta, al estilo de iCloud.
+GDRIVE_PACKAGES=(
+    rclone                        # habla con Drive y lo monta (data/gdrive/gdrive-mount.sh, systemd/gdrive.service)
+    fuse3                         # fusermount3: montar sin ser root (data/gdrive/gdrive-mount.sh)
+)
+# El nombre del remoto en rclone.conf y la carpeta donde se monta. Los mismos
+# valores por defecto que data/gdrive/gdrive-mount.sh y systemd/gdrive.service:
+# si cambias uno, cambia los tres.
+GDRIVE_REMOTE=gdrive
+GDRIVE_MOUNT="$HOME/GoogleDrive"
 
 
 # ── Utilidades ────────────────────────────────────────────────────────
@@ -400,6 +412,12 @@ install_links() {
     # Se enlazan siempre —no estorban—; los enciende ./install.sh --taildrop.
     link "$DOTFILES/systemd/taildrop.service" "$CONFIG/systemd/user/taildrop.service"
     link "$DOTFILES/nautilus/taildrop.py"     "$DATA/nautilus-python/extensions/taildrop.py"
+
+    # Google Drive: igual, se enlaza siempre y lo enciende ./install.sh --gdrive.
+    # A diferencia de taildrop.service, aquí NO se reinicia al enlazar:
+    # reiniciarlo desmonta la carpeta, y eso le cierra los archivos a lo que
+    # los tenga abiertos. Los cambios al servicio entran en tu próxima sesión.
+    link "$DOTFILES/systemd/gdrive.service"   "$CONFIG/systemd/user/gdrive.service"
 
     # Audio. PipeWire es todo nuestro: la carpeta completa (quantum fijo).
     # WirePlumber no: BlueFerry deja sus fragmentos (51-bluez-ofono.conf,
@@ -797,6 +815,90 @@ taildrop_user_service() {
     fi
 }
 
+# ── Google Drive ──────────────────────────────────────────────────────
+
+# Dónde guarda rclone su configuración (ahí vive el token de Google).
+gdrive_conf() {
+    rclone config file 2>/dev/null | tail -n1
+}
+
+# ¿Está cifrado rclone.conf? (rclone config encryption set)
+gdrive_conf_encrypted() {
+    local conf
+    conf="$(gdrive_conf)"
+    [[ -f "$conf" && "$(head -n1 "$conf")" == "# Encrypted rclone configuration File" ]]
+}
+
+# ¿Ya conectaste tu cuenta? Se mira el archivo en vez de preguntarle a rclone
+# (`rclone listremotes`): si está cifrado, rclone pediría la contraseña, y
+# --check no debe preguntar nada. Cifrado = alguien ya lo configuró.
+gdrive_has_remote() {
+    local conf
+    conf="$(gdrive_conf)"
+    [[ -f "$conf" ]] || return 1
+    gdrive_conf_encrypted && return 0
+    grep -qxF "[$GDRIVE_REMOTE]" "$conf"
+}
+
+# Que salga en la barra lateral de Nautilus, junto a Documentos y Descargas.
+# GTK lee sus marcadores de este archivo: una línea "file://ruta Nombre".
+gdrive_bookmark() {
+    local file="$CONFIG/gtk-3.0/bookmarks" line="file://$GDRIVE_MOUNT Google Drive"
+    mkdir -p "$(dirname "$file")"
+    if grep -qF "file://$GDRIVE_MOUNT" "$file" 2>/dev/null; then
+        ok "Google Drive ya está en la barra lateral de Archivos"
+    else
+        printf '%s\n' "$line" >> "$file"
+        ok "Google Drive agregado a la barra lateral de Archivos"
+    fi
+}
+
+install_gdrive() {
+    say "Google Drive (rclone)"
+
+    local missing
+    mapfile -t missing < <(missing_packages "${GDRIVE_PACKAGES[@]}")
+    if (( ${#missing[@]} )); then
+        pacman_install "${missing[@]}"
+    else
+        ok "rclone y fuse3"
+    fi
+
+    # Conectar la cuenta: rclone abre el navegador, inicias sesión EN GOOGLE y
+    # Google le entrega un token a rclone. Tu contraseña no pasa por aquí.
+    # scope=drive es acceso completo a tus archivos de Drive (ver y editar);
+    # no alcanza a Gmail ni al resto de tu cuenta.
+    if gdrive_has_remote; then
+        ok "cuenta de Google conectada (remoto «$GDRIVE_REMOTE»)"
+    elif [[ -t 0 ]] && ask "¿Conectar tu cuenta de Google ahora? Se abre el navegador"; then
+        if rclone config create "$GDRIVE_REMOTE" drive scope=drive >/dev/null; then
+            ok "cuenta conectada: el token quedó en $(gdrive_conf)"
+        else
+            warn "no se pudo conectar. A mano: rclone config   (nombre: $GDRIVE_REMOTE, tipo: drive)"
+            return 0
+        fi
+    else
+        warn "falta conectar tu cuenta: rclone config   (nombre: $GDRIVE_REMOTE, tipo: drive)"
+        warn "después vuelve a correr: ./install.sh --gdrive"
+        return 0
+    fi
+
+    # El token es la llave de tu Drive: que solo tú puedas leerlo.
+    chmod 600 "$(gdrive_conf)" 2>/dev/null || true
+
+    mkdir -p "$GDRIVE_MOUNT"
+    gdrive_bookmark
+
+    systemctl --user daemon-reload
+    if systemctl --user is-active --quiet gdrive.service; then
+        ok "gdrive.service ya está montado en $GDRIVE_MOUNT"
+    elif systemctl --user enable --now gdrive.service; then
+        ok "gdrive.service habilitado: tu Drive está en $GDRIVE_MOUNT"
+    else
+        warn "gdrive.service no arrancó: journalctl --user -u gdrive -n 30"
+    fi
+}
+
 # ¿Ya está el DeviceID de Apple, activo (sin comentar)?
 apple_mode_on() {
     grep -qiE '^[[:space:]]*DeviceID[[:space:]]*=[[:space:]]*bluetooth:004c:' "$BT_CONF" 2>/dev/null
@@ -1127,6 +1229,29 @@ check() {
         warn "Tailscale no está: sin Taildrop (./install.sh --taildrop)"
     fi
 
+    say "Google Drive"
+    if command -v rclone >/dev/null; then
+        if ! gdrive_has_remote; then
+            warn "rclone está, pero falta conectar tu cuenta de Google (./install.sh --gdrive)"
+        elif ! systemctl --user is-enabled --quiet gdrive.service 2>/dev/null; then
+            warn "gdrive.service no está habilitado: tu Drive no se monta solo (./install.sh --gdrive)"
+        elif mountpoint -q "$GDRIVE_MOUNT" 2>/dev/null; then
+            ok "Google Drive montado en $GDRIVE_MOUNT"
+        else
+            warn "Google Drive no está montado: journalctl --user -u gdrive -n 30"
+            problems=$((problems + 1))
+        fi
+        # El token da acceso a tu Drive: si otros usuarios pueden leerlo, es un problema.
+        local gconf
+        gconf="$(gdrive_conf)"
+        if [[ -f "$gconf" && "$(stat -c %a "$gconf")" != 600 ]]; then
+            warn "$gconf lo pueden leer otros usuarios: chmod 600 \"$gconf\""
+            problems=$((problems + 1))
+        fi
+    else
+        warn "rclone no está: sin Google Drive como carpeta (./install.sh --gdrive)"
+    fi
+
     if (( problems == 0 )); then
         ok "todo en orden"
     else
@@ -1135,7 +1260,7 @@ check() {
 }
 
 usage() {
-    sed -n '3,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 
@@ -1143,7 +1268,7 @@ usage() {
 
 main() {
     local only_links=false only_check=false only_missing=false with_blueferry=false with_calls=false
-    local with_airpods=false with_taildrop=false arg
+    local with_airpods=false with_taildrop=false with_gdrive=false arg
     for arg in "$@"; do
         case "$arg" in
             --links)     only_links=true ;;
@@ -1153,6 +1278,7 @@ main() {
             --calls)     with_calls=true ;;
             --airpods)   with_airpods=true ;;
             --taildrop)  with_taildrop=true ;;
+            --gdrive)    with_gdrive=true ;;
             -h|--help)   usage; exit 0 ;;
             *)           usage; die "opción desconocida: $arg" ;;
         esac
@@ -1185,6 +1311,7 @@ main() {
     $with_calls && "$DOTFILES/blueferry/install.sh"
     $with_airpods && install_airpods
     $with_taildrop && install_taildrop
+    $with_gdrive && install_gdrive
 
     echo
     check

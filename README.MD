@@ -19,6 +19,7 @@ cd ~/Projects/dotfiles
 ./install.sh --calls         # opcional: contestar llamadas del iPhone (oFono)
 ./install.sh --airpods       # opcional: AirPods (control de ruido y batería)
 ./install.sh --taildrop      # opcional: Taildrop, tu AirDrop con Tailscale (recibir y enviar)
+./install.sh --gdrive        # opcional: Google Drive como carpeta, tu iCloud Drive
 ./install.sh --check         # revisar qué falta, sin cambiar nada
 ```
 
@@ -34,6 +35,7 @@ hace falta y se puede correr las veces que quieras. Lo que encuentra en
 | `~/.local/share/fonts/dotfiles/*.ttf` | `fonts/` |
 | `~/.config/systemd/user/taildrop.service` | `systemd/` |
 | `~/.local/share/nautilus-python/extensions/taildrop.py` | `nautilus/` |
+| `~/.config/systemd/user/gdrive.service` | `systemd/` |
 
 Cada paquete de `install.sh` lleva al lado el archivo que lo usa. Si quitas algo
 de la config, quita su paquete.
@@ -106,6 +108,40 @@ Con `./install.sh --taildrop` (y `tailscale up` la primera vez):
 Si la terminal dice `client version "…" != tailscaled server version "…"`,
 Tailscale se actualizó y el demonio sigue con la versión vieja:
 `sudo systemctl restart tailscaled` (`./install.sh --check` también lo avisa).
+
+## Google Drive (tu iCloud Drive)
+
+Con `./install.sh --gdrive` tu Drive queda en `~/GoogleDrive` y en la barra
+lateral de Archivos. Funciona como iCloud Drive con "optimizar almacenamiento":
+
+- **Abrir** un archivo lo descarga; la segunda vez ya es local.
+- **Guardar** escribe en local y se sube solo unos segundos después.
+- Lo que no has abierto **no ocupa disco**. La caché (`~/.cache/rclone`) tiene
+  un tope de 10 GB y suelta lo que menos usas.
+- Los Documentos, Hojas y Presentaciones de Google se ven como `.docx`,
+  `.xlsx` y `.pptx`.
+- **Sin internet** solo se abre lo que ya está en la caché.
+
+Por dentro es [rclone](https://rclone.org/drive/) montado con FUSE:
+`systemd/gdrive.service` corre `quickshell/data/gdrive/gdrive-mount.sh`.
+
+**Credenciales.** Tu contraseña de Google nunca pasa por aquí: inicias sesión
+en el navegador y Google le da a rclone un token, que queda en
+`~/.config/rclone/rclone.conf` (solo tú lo lees, y `.gitignore` lo excluye por
+si acaso). Cada equipo inicia sesión por su cuenta. Quien copie ese archivo
+entra a tu Drive hasta que le quites el acceso en
+<https://myaccount.google.com/permissions>. Si el disco no está cifrado,
+cifra el archivo con `rclone config encryption set` y guarda su contraseña en
+el llavero: `secret-tool store --label=rclone service rclone-config`.
+
+```bash
+systemctl --user status gdrive        # ¿está montado?
+journalctl --user -u gdrive -f        # qué sube y qué baja
+systemctl --user edit gdrive          # Environment=GDRIVE_CACHE_SIZE=20G
+```
+
+Falta (ver la rama `claude/google-drive`): el estado en la shell (subiendo,
+sin conexión), el interruptor en Ajustes y "mantener siempre en este equipo".
 
 ## Una máquina nueva
 

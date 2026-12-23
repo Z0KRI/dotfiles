@@ -1,0 +1,41 @@
+# Google Drive como carpeta (~/GoogleDrive), al estilo de iCloud Drive: los
+# archivos se bajan al abrirlos, lo abierto queda en caché y lo que guardas
+# se sube solo.
+#
+# Servicio de USUARIO (como taildrop.service): corre contigo, no como root,
+# así que la carpeta y la caché son tuyas y el token de Google se queda en tu
+# ~/.config/rclone/rclone.conf (que no va en los dotfiles).
+#
+# No corre rclone directo: va por gdrive-mount.sh, que revisa que tu cuenta
+# esté conectada, limpia un montaje que haya quedado muerto y explica en el
+# registro qué falta. Vive junto a la shell; %h es tu $HOME y
+# ~/.config/quickshell es el enlace a tus dotfiles.
+#
+# Lo habilita ./install.sh --gdrive. Para ver qué hace:
+#     journalctl --user -u gdrive -f
+
+[Unit]
+Description=Google Drive en ~/GoogleDrive (rclone)
+Documentation=https://rclone.org/commands/rclone_mount/
+
+[Service]
+# notify: rclone le avisa a systemd cuando la carpeta YA está montada. Con
+# "simple", systemd lo daría por listo al arrancar el proceso, antes de que
+# se pueda usar.
+Type=notify
+ExecStart=/usr/bin/bash %h/.config/quickshell/data/gdrive/gdrive-mount.sh
+# Al parar, se desmonta. El "-" de adelante: si ya no estaba montado, no es
+# un error. rclone termina de subir lo pendiente la próxima vez que arranque
+# (lo que no alcanzó a subir sigue en la caché).
+ExecStop=-/usr/bin/fusermount3 -u %h/GoogleDrive
+# Al iniciar sesión suele no haber WiFi todavía: rclone falla y se reintenta.
+Restart=on-failure
+RestartSec=10
+# 78 = gdrive-mount.sh dice "falta configurar" (no hay cuenta, falta un
+# paquete). Reintentar no lo arregla, así que no se insiste.
+RestartPreventExitStatus=78
+# Conectarse la primera vez puede tardar con una red lenta.
+TimeoutStartSec=90
+
+[Install]
+WantedBy=default.target

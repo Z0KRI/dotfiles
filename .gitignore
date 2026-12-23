@@ -1,1 +1,4 @@
 __pycache__/
+
+# El token de Google de rclone no va aquí nunca (./install.sh --gdrive lo crea en cada equipo).
+rclone.conf
