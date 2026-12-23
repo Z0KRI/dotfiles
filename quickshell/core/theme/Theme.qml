@@ -352,6 +352,13 @@ Singleton {
         readonly property real ringStroke: 2.5
         readonly property int logo: 17            // el logo dentro del anillo
 
+        // La pestaña de Ajustes, bajo la tira: el círculo mide esto del
+        // ancho de la tira; el arquito de reposo, este grosor.
+        readonly property real gearScale: 0.94
+        readonly property real gearHintStroke: 2.6
+        readonly property int gearOpen: 260
+        readonly property int gearClose: 180
+
         // Las uniones con el marco: alas largas (bajan mucho, entran poco).
         readonly property int wingX: 14
         readonly property int wingY: 40

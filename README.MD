@@ -308,6 +308,8 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
     su `/usage`; Codex y Gemini siguen su código fuente, sin probar con cuenta.
   - Lleva liquid glass en vivo (hyprglass); sin el plugin es negra.
   - `qs ipc call usage demo` la enseña con datos de ejemplo.
+  Debajo de la tira, un arquito blanco: al acercar el cursor brota un
+  círculo con el engrane, fundido con ella; un clic abre Ajustes.
 
 Hyprland deja libre lo que ocupa el marco: `gaps_out` se cuenta desde su borde
 de adentro. Todas las medidas viven en `Theme.frame`; el trazo, en
