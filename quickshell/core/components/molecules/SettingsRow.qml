@@ -115,6 +115,8 @@ Item {
         spacing: root.ui.px(2)
 
         Label {
+            id: titleLabel
+
             width: parent.width
             text: root.title
             color: Theme.window.text
@@ -166,7 +168,11 @@ Item {
             text: root.value
             color: Theme.window.textMuted
             font.pixelSize: root.ui.window.fontBody
-            elide: Text.ElideNone
+            // Un valor largo se recorta con "…" en vez de pisar el título. Si
+            // el título también es largo, al valor le queda media fila.
+            Layout.maximumWidth: Math.max(root.width / 2,
+                root.width - root.textLeft - titleLabel.implicitWidth - root.ui.px(24)
+                - (chevron.visible ? chevron.width + root.ui.px(6) : 0))
         }
     }
 

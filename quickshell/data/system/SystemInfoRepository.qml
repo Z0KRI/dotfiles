@@ -37,7 +37,10 @@ Singleton {
             'echo "cpu=$(grep -m1 "model name" /proc/cpuinfo | cut -d: -f2-)"',
             'echo "cores=$(nproc 2>/dev/null)"',
             'echo "memory=$(grep -m1 MemTotal /proc/meminfo | tr -s " " | cut -d" " -f2)"',
-            'echo "gpu=$(lspci 2>/dev/null | grep -Ei "vga|3d|display" | head -n1 | cut -d: -f3-)"',
+            // Se quita "dirección tipo: ". No se corta contando los ":" porque
+            // la dirección no siempre lleva los mismos: "08:00.0" en unos
+            // equipos, "0000:00:02.0" en otros.
+            'echo "gpu=$(lspci 2>/dev/null | grep -Ei "vga|3d|display" | head -n1 | sed "s/^[^ ]* [^:]*: //")"',
             'echo "hyprland=$(hyprctl version -j 2>/dev/null | grep -m1 "\\"tag\\"" | cut -d\\" -f4)"',
             // qs escribe su versión por el canal de log (stderr), no por stdout.
             'echo "quickshell=$(qs --version 2>&1 | head -n1)"',

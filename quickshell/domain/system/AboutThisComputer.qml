@@ -5,6 +5,7 @@
 //   - La memoria en GB redondeada al tamaño de módulo más cercano (el kernel
 //     reporta un poco menos de lo instalado: 31.3 GB son 32 GB).
 //   - La gráfica por su nombre comercial: lo que va entre corchetes en lspci.
+//     Si no trae corchetes, el nombre sin la razón social del fabricante.
 //   - Lo que no se pudo leer se muestra como "—", nunca vacío.
 
 pragma Singleton
@@ -85,7 +86,7 @@ Singleton {
         const brackets = raw.match(/\[[^\]]+\]/g) || [];
         const model = brackets.length > 0
             ? brackets[brackets.length - 1].slice(1, -1)
-            : raw;
+            : raw.replace(/^(NVIDIA|Intel) Corporation\s+|^Advanced Micro Devices, Inc\.\s+/i, "");
 
         if (!vendor || model.toLowerCase().indexOf(vendor.toLowerCase()) === 0)
             return model;
