@@ -3,6 +3,7 @@
 // Reglas:
 //   - Captura: se guarda en Imágenes/Capturas con fecha y hora en el nombre,
 //     y queda en el portapapeles. Igual desde el botón que desde el teclado.
+//   - Ni el cursor ni el marco de la selección salen en la imagen.
 //   - De zona: eliges un recorte con el ratón; Esc cancela.
 //   - De pantalla: el monitor enfocado entero (como Cmd+Shift+3).
 //   - Selector de color: el color queda en el portapapeles.
@@ -18,6 +19,9 @@ Singleton {
     id: root
 
     readonly property string folder: "Capturas"
+
+    // Se está tomando la foto (ver el velo de modules/capture).
+    readonly property bool shooting: CaptureRepository.shooting
 
     function fileName(): string {
         return "Captura_" + Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH-mm-ss") + ".png";

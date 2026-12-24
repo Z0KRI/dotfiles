@@ -153,6 +153,16 @@ hl.window_rule({
 --     ignore_alpha = 0.01,
 -- })
 
+-- slurp (elegir la zona de una captura) se va de golpe. Con el desvanecido de
+-- las demás capas, su marco negro seguía en pantalla unos 150 ms y salía en la
+-- foto (quickshell/data/system/CaptureRepository.qml).
+hl.layer_rule({
+    name  = "slurp-sin-desvanecer",
+    match = { namespace = "selection" },
+
+    no_anim = true,
+})
+
 -- Los namespaces, por si un día agregas una:
 --   z0-frame      el marco (barra, menús, Centro de control, notificaciones)
 --   z0-reserve    lo que aparta las ventanas del marco (invisible)
@@ -160,3 +170,4 @@ hl.window_rule({
 --   z0-launcher   Spotlight
 --   z0-clipboard  el portapapeles
 --   z0-polkit     la ventana de la contraseña
+--   z0-capture    el velo que esconde el cursor al tomar una captura
