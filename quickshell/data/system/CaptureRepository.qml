@@ -61,7 +61,10 @@ Singleton {
     Process {
         id: picker
 
-        command: ["slurp"]
+        // Sin entrada: si le llega una que no es una terminal, slurp espera
+        // ahí una lista de zonas y no enseña nada. Un Process le deja una
+        // abierta, y se quedaría esperando para siempre.
+        command: ["sh", "-c", "exec slurp </dev/null"]
         stdout: StdioCollector {
             id: region
         }
