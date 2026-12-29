@@ -3,7 +3,7 @@
 // template (FrameWindow); aquí se decide el contenido.
 //
 //   pestaña izquierda   logo de Arch (menú del sistema) · app activa
-//   pestaña derecha     batería · Wi-Fi · Spotlight · Centro de control · reloj ·
+//   pestaña derecha     batería · red · Spotlight · Centro de control · reloj ·
 //                       notificaciones
 //   cajón derecho       Centro de control, calendario o batería, desde la pestaña
 //   cajón izquierdo     menú del sistema, desde el borde, a media pantalla
@@ -21,6 +21,7 @@ import qs.domain.clipboard
 import qs.domain.desktop
 import qs.domain.island
 import qs.domain.notifications
+import qs.domain.settings
 import qs.domain.status
 import qs.domain.taildrop
 import qs.domain.time
@@ -232,14 +233,26 @@ FrameWindow {
             }
         }
 
-        // Wi-Fi: abre el Centro de control directo en la lista de redes.
+        // Red: el ícono de por dónde llega el internet (ver BarStatus). El de
+        // Wi-Fi abre el Centro de control en la lista de redes; el de cable,
+        // Ajustes › Red, que ahí no hay lista que elegir.
         BarItem {
-            visible: BarStatus.showWifi
-            active: root.controlOwns("wifi")
-            onClicked: root.toggleControl("wifi")
+            readonly property bool wifi: BarStatus.networkKind === "wifi"
+
+            visible: BarStatus.showNetwork
+            active: wifi && root.controlOwns("wifi")
+            onClicked: {
+                if (wifi)
+                    root.toggleControl("wifi");
+                else
+                    SettingsControl.open("network");
+            }
 
             Icon {
-                icon: Theme.systemIcons.wifi[BarStatus.wifiLevel]
+                icon: BarStatus.networkKind === "wifi" ? Theme.systemIcons.wifi[BarStatus.wifiLevel]
+                    : BarStatus.networkKind === "wired" ? Theme.systemIcons.ethernet
+                    : Theme.systemIcons.globe
+                opacity: BarStatus.networkDimmed ? 0.4 : 1
                 size: root.sfIconSize
                 color: root.iconColor
                 font.family: Theme.font.icon

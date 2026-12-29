@@ -144,7 +144,7 @@ Singleton {
             property string lowPowerMode: "never"
             property bool barShowBatteryPercent: true
             property bool barShowAirPods: true          // los AirPods, mientras están conectados
-            property bool barShowWifi: true             // el ícono de Wi-Fi (si hay tarjeta)
+            property bool barShowWifi: true             // el ícono de red (cable o Wi-Fi)
             property bool barShowSpotlight: true        // la lupa de Spotlight
             property bool barShowClock: true            // la fecha y la hora
             property bool barShowNotifications: true     // la campana

@@ -93,13 +93,13 @@ SettingsPage {
             onToggled: BarStatus.setShowBatteryPercent(!BarStatus.showBatteryPercent)
         }
 
-        // Solo si esta computadora tiene tarjeta de Wi-Fi.
+        // Solo si esta computadora tiene con qué conectarse.
         ToggleRow {
-            visible: BarStatus.hasWifi
-            title: "Mostrar el Wi-Fi"
-            subtitle: "El ícono del Wi-Fi. Abre la lista de redes."
-            checked: BarStatus.wifiEnabled
-            onToggled: BarStatus.setShowWifi(!BarStatus.wifiEnabled)
+            visible: BarStatus.hasNetwork
+            title: "Mostrar la red"
+            subtitle: "Por dónde te llega el internet: cable o Wi-Fi."
+            checked: BarStatus.networkEnabled
+            onToggled: BarStatus.setShowNetwork(!BarStatus.networkEnabled)
         }
 
         ToggleRow {

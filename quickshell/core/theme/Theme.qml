@@ -872,7 +872,8 @@ Singleton {
             medium: "\ue95e",  // SF: wifi
             low: "\ue95e",  // SF: wifi
             none: "\ue95e",  // SF: wifi
-            off: "\ue95f"   // SF: wifi.slash
+            off: "\ue95f",   // SF: wifi.slash
+            alert: "\uf282"  // SF: wifi.exclamationmark
         })
 
         readonly property var bluetooth: ({

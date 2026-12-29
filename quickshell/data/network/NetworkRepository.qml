@@ -5,6 +5,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Networking
 
 Singleton {
@@ -18,7 +19,80 @@ Singleton {
     readonly property bool wiredConnected: Networking.devices.values
         .some(device => device.type === DeviceType.Wired && device.connected)
 
+    // Hay tarjeta de cable. Las veth son los cables de mentira de Docker.
+    readonly property bool hasWired: Networking.devices.values
+        .some(device => device.type === DeviceType.Wired && !device.name.startsWith("veth"))
+
     readonly property bool wifiEnabled: Networking.wifiEnabled
+
+    // ── por dónde sale el internet ───────────────────────────────
+    //
+    // Con cable y Wi-Fi a la vez, el sistema usa uno: el de la conexión
+    // principal de NetworkManager. Quickshell no la expone, así que se lee de
+    // D-Bus: gdbus avisa que algo cambió y busctl lee cómo quedó.
+
+    // "wired", "wifi", "other" (un módem, un puente…) o "" (nada conectado).
+    property string internetVia: ""
+    // Falso si hay conexión pero no se llega a internet.
+    property bool internetReached: true
+    // Ya se leyó la primera vez.
+    property bool internetKnown: false
+
+    Process {
+        id: listener
+
+        running: true
+        command: ["gdbus", "monitor", "--system", "--dest", "org.freedesktop.NetworkManager",
+                  "--object-path", "/org/freedesktop/NetworkManager"]
+        // Cualquier línea vale, también las que imprime al empezar (de ahí
+        // sale la primera lectura) o si NetworkManager se reinicia.
+        stdout: SplitParser {
+            onRead: settle.restart()
+        }
+        onExited: revive.start()
+    }
+
+    Timer {
+        id: revive
+
+        interval: 5000
+        onTriggered: listener.running = true
+    }
+
+    // Un cambio de red llega en varios avisos seguidos: se lee una vez.
+    Timer {
+        id: settle
+
+        interval: 150
+        onTriggered: {
+            if (primary.running)
+                settle.restart();
+            else
+                primary.running = true;
+        }
+    }
+
+    Process {
+        id: primary
+
+        command: ["busctl", "--system", "get-property", "org.freedesktop.NetworkManager",
+                  "/org/freedesktop/NetworkManager", "org.freedesktop.NetworkManager",
+                  "PrimaryConnectionType", "Connectivity"]
+        // Dos líneas: s "802-3-ethernet" y u 4.
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const type = this.text.match(/^s "(.*)"$/m)?.[1] ?? "";
+                const reach = parseInt(this.text.match(/^u (\d+)$/m)?.[1] ?? "0");
+                root.internetVia = type === "802-3-ethernet" ? "wired"
+                    : type === "802-11-wireless" ? "wifi"
+                    : type !== "" ? "other" : "";
+                // 1 ninguna, 2 portal (hotel, café), 3 limitada, 4 completa.
+                // 0 es que no lo sabe: no se da por mala.
+                root.internetReached = reach === 0 || reach === 4;
+                root.internetKnown = true;
+            }
+        }
+    }
 
     readonly property var networks: root.wifiDevice
         ? root.wifiDevice.networks.values.map(network => ({
