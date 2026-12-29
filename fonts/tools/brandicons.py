@@ -7,6 +7,10 @@ SF Symbols no trae logos de otras empresas, así que estos glifos no salen del
 convierte en glifos del tamaño del resto y los agrega a la fuente.
 
     python3 brandicons.py ../sf-symbols.ttf brand-icons.json
+    python3 brandicons.py ../sf-symbols.ttf custom-icons.json
+
+El segundo mete los iconos propios (ni SF ni marcas, como el de Ethernet):
+mismo formato, y cada uno puede traer su cuadro ("box").
 
 Se corre DESPUÉS de figfont.py (que arma la fuente desde el .fig): figfont solo
 agrega SF Symbols, y una reconstrucción desde cero vuelve a necesitar este paso.
@@ -36,10 +40,10 @@ MAX_ERR = 1.0            # error al pasar curvas cúbicas a cuadráticas (TrueTy
 VIEWBOX = 24.0
 
 
-def glyph_from_svg(font, path):
+def glyph_from_svg(font, path, box=BOX):
     """Un glifo TrueType a partir de un trazo SVG de 24x24 (y hacia abajo),
     escalado al cuadro y centrado en el em (y hacia arriba)."""
-    scale = BOX / VIEWBOX
+    scale = box / VIEWBOX
     # x' = scale*x + (CENTER - scale*12); y' = -scale*y + (CENTER + scale*12)
     transform = Transform(scale, 0, 0, -scale,
                           CENTER - scale * 12, CENTER + scale * 12)
@@ -82,12 +86,14 @@ def main():
 
     for icon in icons:
         codepoint = int(icon["cp"], 16)
-        glyph = glyph_from_svg(font, icon["path"])
+        # Cada icono puede traer su cuadro ("box"): los de línea de
+        # custom-icons.json van más grandes que los logos macizos.
+        glyph = glyph_from_svg(font, icon["path"], icon.get("box", BOX))
         add_glyph(font, icon["sf"], codepoint, glyph)
         print(f"  {icon['cp']}  {icon['sf']}")
 
     font.save(font_path)
-    print(f"{len(icons)} logos agregados a {font_path}")
+    print(f"{len(icons)} glifos agregados a {font_path}")
 
 
 if __name__ == "__main__":

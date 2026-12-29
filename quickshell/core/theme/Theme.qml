@@ -686,7 +686,10 @@ Singleton {
         readonly property string check: "\ue917"          // SF: checkmark
         readonly property string more: "\ue918"          // SF: ellipsis
         readonly property string spinner: "\ue919"          // SF: progress.indicator
-        readonly property string ethernet: "\ue91a"          // SF: cable.connector
+        // El de Ethernet de Ajustes del Sistema de macOS (un monitor con su
+        // cable y la clavija). SF Symbols no lo trae: es propio, dibujado en
+        // fonts/tools/custom-icons.json.
+        readonly property string ethernet: "\uf306"          // propio: ethernet.display
         readonly property string globe: "\ue91b"          // SF: globe
         readonly property string laptop: "\ue91c"          // SF: laptopcomputer
         readonly property string softwareUpdate: "\ue91d"          // SF: arrow.clockwise

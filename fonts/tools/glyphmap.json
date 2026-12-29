@@ -2480,5 +2480,6 @@
 "brand.gemini": "F302",
 "brand.perplexity": "F303",
 "brand.anthropic": "F304",
-"brand.claude-code": "F305"
+"brand.claude-code": "F305",
+"ethernet.display": "F306"
 }

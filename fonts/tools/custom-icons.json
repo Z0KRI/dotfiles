@@ -1,0 +1,12 @@
+{
+ "note": "Iconos propios: los que ni SF Symbols ni las marcas traen, dibujados a mano. Mismo formato que brand-icons.json (trazo SVG de 24x24); 'box' es el lado del cuadro en unidades de la fuente (los de línea, más grandes que los logos para que pesen como un SF). Los mete brandicons.py.",
+ "icons": [
+  {
+   "cp": "F306",
+   "sf": "ethernet.display",
+   "box": 1150,
+   "src": "dibujado a mano, como el ícono de Ethernet de Ajustes del Sistema de macOS: un monitor con su cable y la clavija RJ45",
+   "path": "M7.8 16.95V14.85H19.96C20.59 14.85 21.1 14.34 21.1 13.71V7.79C21.1 7.16 20.59 6.65 19.96 6.65H10.4V4.55H20.8C22.125 4.55 23.2 5.625 23.2 6.95V14.55C23.2 15.875 22.125 16.95 20.8 16.95H17V19.15H18.15C18.73 19.15 19.2 19.62 19.2 20.2C19.2 20.78 18.73 21.25 18.15 21.25H9.05C8.47 21.25 8 20.78 8 20.2C8 19.62 8.47 19.15 9.05 19.15H10.2V16.95ZM1.9 2.75H6.3C6.908 2.75 7.4 3.242 7.4 3.85V8.05C7.4 8.658 6.908 9.15 6.3 9.15H5.15V18.5C5.15 19.08 4.68 19.55 4.1 19.55C3.52 19.55 3.05 19.08 3.05 18.5V9.15H1.9C1.292 9.15 0.8 8.658 0.8 8.05V3.85C0.8 3.242 1.292 2.75 1.9 2.75ZM15 19.15V16.95H12.2V19.15H15ZM3 4.65C2.834 4.65 2.7 4.784 2.7 4.95V6.95C2.7 7.116 2.834 7.25 3 7.25H3.55V6.15C3.55 6.04 3.64 5.95 3.75 5.95H4.45C4.56 5.95 4.65 6.04 4.65 6.15V7.25H5.2C5.366 7.25 5.5 7.116 5.5 6.95V4.95C5.5 4.784 5.366 4.65 5.2 4.65Z"
+  }
+ ]
+}

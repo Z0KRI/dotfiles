@@ -57,6 +57,21 @@ Perplexity, Anthropic y Claude Code son de [simple-icons](https://simpleicons.or
 Son marcas de sus dueños; van aquí solo para identificar cada CLI en tu propia
 shell.
 
+## Iconos propios (ni SF ni marcas)
+
+Los que hacen falta y SF Symbols no trae, dibujados a mano. Viven en
+`custom-icons.json`, con el mismo formato que los logos (trazo SVG de 24x24) y
+un `box` por icono (los de línea van más grandes que los logos macizos, para
+que pesen como un SF). Los mete el mismo script:
+
+```sh
+python3 brandicons.py ../sf-symbols.ttf custom-icons.json
+```
+
+| Codepoint | Nombre | Qué es |
+|---|---|---|
+| `F306` | `ethernet.display` | Ethernet, como en Ajustes del Sistema de macOS: monitor, cable y clavija RJ45 |
+
 ## El archivo .fig
 
 No está en el repo (pesa ~2 MB y son recursos de Apple). Guarda tu
