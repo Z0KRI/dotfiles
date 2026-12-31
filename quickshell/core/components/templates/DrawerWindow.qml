@@ -84,7 +84,9 @@ PanelWindow {
     property bool liveGlass: false
     property var captureScreen: root.screen
 
-    readonly property bool glassOn: root.glass
+    // Con Liquid Glass apagado (Theme.solidPanels) el cajón es negro entero:
+    // ni foto, ni máscara, ni capa aparte.
+    readonly property bool glassOn: root.glass && !Theme.solidPanels
 
     signal dismissed()
 

@@ -28,6 +28,10 @@
 --
 -- Errores de esta config: hyprctl configerrors
 --
+-- Encendido o apagado: Ajustes › Apariencia › Liquid Glass. Apagado, la
+-- shell escribe hosts/glass.lua (que se carga después de este archivo) y las
+-- capas se quedan sin vidrio; ./install.sh lo deja así en equipos modestos.
+--
 -- Todo va dentro de la guarda: sin el plugin cargado, este archivo no hace
 -- nada (y no truena).
 

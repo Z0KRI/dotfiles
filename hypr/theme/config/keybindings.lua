@@ -17,12 +17,24 @@ local mainMod = p.mainMod
 ---- SPOTLIGHT ----
 -------------------
 
-hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(p.menu))
+-- Los atajos de la shell van DIRECTO a ella: hl.dsp.global("quickshell:<nombre>")
+-- lo recibe un GlobalShortcut con ese nombre en quickshell/modules, sin
+-- arrancar `qs ipc call` (ese programa tarda 55-80 ms en una máquina
+-- modesta, y era tiempo muerto antes de cada apertura). Los comandos de
+-- programs.lua (el IPC) siguen sirviendo para scripts y la terminal.
+--
+-- El nombre vive en tres sitios: aquí, en el GlobalShortcut y en la chuleta
+-- (quickshell/data/hyprland/binds.py, GLOBALES). `./install.sh --check`
+-- revisa que coincidan: si no, la tecla no hace nada y nadie avisa.
+--
+-- Siguen por comando (exec_cmd) los que llevan `locked` o `repeating`
+-- (brillo, medios), las capturas y el bloqueo.
+hl.bind(mainMod .. " + SPACE", hl.dsp.global("quickshell:launcher"))
 
 -- El portapapeles. No es SUPER + V (como Win + V) porque ese ya flota la
 -- ventana (abajo, WINDOW ACTIONS). Dentro de Spotlight, SUPER + 1/2/3
 -- cambian de modo: no les pongas binds aquí o Hyprland se los quedaría.
-hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd(p.clipboard))
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.global("quickshell:clipboard"))
 
 
 -----------------
@@ -31,7 +43,7 @@ hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd(p.clipboard))
 
 -- Como Cmd + , en macOS. "comma" es el nombre de la tecla (keysym), y es
 -- la misma en el teclado latam.
-hl.bind(mainMod .. " + comma", hl.dsp.exec_cmd(p.settings))
+hl.bind(mainMod .. " + comma", hl.dsp.global("quickshell:settings"))
 
 
 -----------------
@@ -41,7 +53,7 @@ hl.bind(mainMod .. " + comma", hl.dsp.exec_cmd(p.settings))
 -- Todos tus atajos, en una lista que se busca. SUPER + K de "keys": SUPER + /
 -- sería lo convencional, pero en el teclado latam la barra sale con Shift + 7
 -- y el atajo acabaría siendo de tres teclas.
-hl.bind(mainMod .. " + K", hl.dsp.exec_cmd(p.shortcuts))
+hl.bind(mainMod .. " + K", hl.dsp.global("quickshell:shortcuts"))
 
 
 -----------------------------
@@ -155,7 +167,7 @@ hl.bind("CONTROL + left",  hl.dsp.focus({ workspace = "m-1" }))
 hl.bind("CONTROL + right", hl.dsp.focus({ workspace = "m+1" }))
 
 -- Mission Control, como Ctrl + ↑ en macOS (y F3 en el teclado Apple, abajo).
-hl.bind("CONTROL + up", hl.dsp.exec_cmd(p.mission))
+hl.bind("CONTROL + up", hl.dsp.global("quickshell:mission"))
 
 
 ---------------------
@@ -293,12 +305,39 @@ hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_S
 hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd(p.brightness .. " up"),   { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(p.brightness .. " down"), { locked = true, repeating = true })
 
-hl.bind("XF86LaunchA", hl.dsp.exec_cmd(p.mission))
-hl.bind("XF86LaunchB", hl.dsp.exec_cmd(p.launchpad))
-hl.bind("XF86Search",  hl.dsp.exec_cmd(p.menu))
+hl.bind("XF86LaunchA", hl.dsp.global("quickshell:mission"))
+hl.bind("XF86LaunchB", hl.dsp.global("quickshell:launcher-apps"))
+hl.bind("XF86Search",  hl.dsp.global("quickshell:launcher"))
 
 -- locked: siguen sirviendo con la pantalla bloqueada, como en el iPhone.
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd(p.media .. " playPause"), { locked = true })
 hl.bind("XF86AudioPause", hl.dsp.exec_cmd(p.media .. " playPause"), { locked = true })
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd(p.media .. " next"),      { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd(p.media .. " previous"),  { locked = true })
+
+
+-----------------
+---- IMPULSO ----
+-----------------
+
+-- ⌘ (SUPER) sola, AL PRESIONARSE, le avisa a la shell de que viene un
+-- atajo: así el procesador ya está despierto cuando llega la segunda tecla
+-- (el impulso al interactuar: quickshell/domain/power/Boost.qml). Medido en
+-- una MacBook de 12" (con el turbo encendido): Spotlight pinta su primer
+-- cuadro en 60 ms en vez de 170.
+--
+--   non_consuming   la tecla sigue su camino: ⌘ + lo que sea funciona igual.
+--   ignore_mods     también si ya tenías Shift o Ctrl apretados.
+--
+-- Un límite conocido: se ata por el NOMBRE de la tecla (SUPER_L), no por lo
+-- que hace. En un teclado con ⌘ y ⌥ intercambiadas (Ajustes › Teclado), el
+-- aviso puede salir con la tecla física equivocada: se pierde la ventaja
+-- en ese teclado, y nada más. Sin probar; el teclado interno no cambia.
+--
+-- No sale en la chuleta (no es un atajo tuyo). Va al final y dentro de
+-- pcall a propósito: si una versión de Hyprland no entendiera estas
+-- banderas, se pierde el aviso y nada más, no el resto de tu config.
+pcall(function()
+    hl.bind("SUPER_L", hl.dsp.global("quickshell:warmup"), { non_consuming = true, ignore_mods = true })
+    hl.bind("SUPER_R", hl.dsp.global("quickshell:warmup"), { non_consuming = true, ignore_mods = true })
+end)

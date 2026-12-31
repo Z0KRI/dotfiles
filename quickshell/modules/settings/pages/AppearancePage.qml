@@ -7,8 +7,13 @@ pragma ComponentBehavior: Bound
 // Ajustes › Apariencia: modo, color de acento, fondo de pantalla y el
 // tamaño de la shell.
 //
-// (Liquid Glass ya no se elige aquí: la barra lateral de Ajustes, que era lo
-// único de vidrio, se quedó fija en Theme.glassTint.)
+// Y Liquid Glass: el vidrio de la shell (barra, isla, cajones), encendido o
+// apagado. Apagado, los paneles van en negro entero: lo más ligero para la
+// gráfica (./install.sh lo deja así en equipos modestos), y la barra lateral
+// de Ajustes queda mate (opaca) en vez de vidrio (Theme.glassAlpha).
+//
+// Y el impulso al interactuar (domain/power/Boost): más potencia un instante
+// cuando tocas la shell. Solo sale en un equipo con batería.
 
 import QtQuick
 import qs.core.theme
@@ -16,6 +21,7 @@ import qs.core.components.atoms
 import qs.core.components.molecules
 import qs.core.components.organisms
 import qs.domain.desktop
+import qs.domain.power
 
 SettingsPage {
     id: root
@@ -84,6 +90,55 @@ SettingsPage {
                     }
                 }
             }
+        }
+    }
+
+    SettingsGroup {
+        footer: !Glass.enabled
+            ? "Los paneles de la shell van en negro y Ajustes en mate: lo más ligero para la gráfica."
+            : Glass.live
+                ? "El vidrio se dibuja en vivo y usa la gráfica mientras algo se mueve. "
+                  + "Si la shell se siente lenta en este equipo, apágalo."
+                : "Sin el plugin hyprglass, el vidrio es una foto de la pantalla que no se mueve. "
+                  + "Para tenerlo en vivo: ./install.sh --glass"
+
+        ToggleRow {
+            title: "Liquid Glass"
+            subtitle: "El vidrio de la barra, la isla y los cajones."
+            checked: Glass.enabled
+            onToggled: Glass.setEnabled(!Glass.enabled)
+        }
+    }
+
+    // El impulso al interactuar. En un equipo sin batería no existe, y el
+    // grupo no sale. El pie dice qué falta si este equipo no puede, o cuándo
+    // NO se usa: lo que le importa a quien cuida la batería.
+    SettingsGroup {
+        visible: Boost.supported
+
+        readonly property var missingText: ({
+            daemon: "Necesita power-profiles-daemon: corre ./install.sh. Si usas TLP o auto-cpufreq, "
+                    + "ellos ya manejan la energía y install.sh no lo instala.",
+            profile: "Este equipo no tiene modo de alto rendimiento: no hay de dónde sacar el impulso.",
+            compiler: "No se pudo compilar su ayudante (falta base-devel). ./install.sh --check dice qué falta.",
+            sensor: "No encuentro el sensor de temperatura del procesador, y sin él no se impulsa.",
+            crash: "Su ayudante no arranca. Para reintentarlo: qs ipc call boost retry"
+        })
+
+        footer: !Boost.available
+            ? (missingText[Boost.missing] ?? "")
+            : Boost.enabled
+                ? "Sube la potencia un instante cuando abres, cierras o buscas algo, y la devuelve sola. "
+                  + "No se usa en bajo consumo, con la batería en 20 % o menos sin cargador ni con el "
+                  + "procesador caliente. Tiene un presupuesto: a la larga, un 15 % del tiempo."
+                : "Apagado, la shell responde con la potencia del modo de energía que tengas."
+
+        ToggleRow {
+            title: "Impulso al interactuar"
+            subtitle: "Más potencia un instante al usar la shell."
+            enabled: Boost.available
+            checked: Boost.enabled && Boost.available
+            onToggled: Boost.setEnabled(!Boost.enabled)
         }
     }
 

@@ -35,6 +35,7 @@ import qs.core.components.molecules
 import qs.core.components.organisms
 import qs.domain.clipboard
 import qs.domain.launcher
+import qs.domain.power
 
 Item {
     id: root
@@ -68,7 +69,12 @@ Item {
                     + (root.listHeight > 0 ? root.listHeight + root.gap : 0)
                     + root.fieldHeight + root.inset
 
-    onQueryChanged: Spotlight.prepare(root.query, root.mode)
+    onQueryChanged: {
+        Spotlight.prepare(root.query, root.mode);
+        // Cada tecla recalcula la lista: un paso corto del impulso
+        // (domain/power/Boost), que se va alargando mientras escribes.
+        Boost.request("type");
+    }
 
     onModeChanged: {
         Spotlight.begin(root.mode);

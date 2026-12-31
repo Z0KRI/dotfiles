@@ -220,6 +220,15 @@ Singleton {
             BatteryInfoRepository.refresh();
     }
 
+    // UPower puede tardar un instante en decir que hay batería: si al crearse
+    // esto todavía no la había, la lectura de arriba no se hizo. Se hace en
+    // cuanto aparece (sin ella no se sabe el modo de energía, y ni tu regla
+    // de bajo consumo ni el impulso al interactuar pueden decidir nada).
+    onPresentChanged: {
+        if (root.present && !BatteryInfoRepository.loaded)
+            BatteryInfoRepository.refresh();
+    }
+
     property bool _applied: false
     readonly property bool _ready: BatteryInfoRepository.loaded
     on_ReadyChanged: {

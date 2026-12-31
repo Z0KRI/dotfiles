@@ -6,11 +6,13 @@
 // marco abajo y vidrio hacia arriba (ver DrawerWindow). En vivo si
 // hyprglass está cargado; si no, sobre una foto del monitor.
 //
-// Por IPC (Super + Shift + V):
+// Super + Shift + V llega directo de Hyprland, por el GlobalShortcut
+// `clipboard`. El IPC queda para scripts y la terminal:
 //   qs ipc call clipboard toggle|open|close
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 
 import qs.core.theme
@@ -20,6 +22,17 @@ import qs.domain.desktop
 
 Scope {
     id: root
+
+    // El atajo de teclado llega por aquí, directo de Hyprland
+    // (hl.dsp.global en hypr/theme/config/keybindings.lua), sin arrancar
+    // `qs ipc call`: ese programa tarda 55-80 ms en una máquina modesta, y
+    // era tiempo muerto antes de cada apertura. El IPC de abajo sigue para
+    // scripts y la terminal.
+    GlobalShortcut {
+        name: "clipboard"
+        description: "Abrir o cerrar el portapapeles"
+        onPressed: ClipboardControl.toggle()
+    }
 
     IpcHandler {
         target: "clipboard"

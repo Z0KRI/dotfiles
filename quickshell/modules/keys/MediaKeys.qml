@@ -6,8 +6,9 @@
 //   qs ipc call media playPause|next|previous   F7 / F8 / F9
 //
 // El volumen (F10–F12) no pasa por aquí: lo cambia wpctl directo y la isla
-// se entera por Pipewire. F4 (Launchpad) abre Spotlight en Aplicaciones con
-// el IPC del launcher. Los atajos están en hypr/theme/config/keybindings.lua.
+// se entera por Pipewire. F4 (Launchpad) abre Spotlight en Aplicaciones por
+// el GlobalShortcut `launcher-apps` (modules/launcher), sin IPC. Los atajos
+// están en hypr/theme/config/keybindings.lua.
 //
 // No dibuja nada: es solo la puerta. Por eso es un Scope y no una ventana.
 // Se llama MediaKeys y no Keys: Keys ya es de QtQuick (Keys.onPressed…), y

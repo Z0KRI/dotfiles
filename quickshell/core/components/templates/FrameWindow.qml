@@ -63,6 +63,9 @@ PanelWindow {
     // vivo y debajo de la ventana. Si no, la ventana lo dibuja sola sobre una
     // foto de la pantalla (LiquidGlass).
     property bool liveGlass: false
+    // ¿Se dibuja sobre la foto? Ni con hyprglass ni con Liquid Glass apagado
+    // (Theme.solidPanels: negro entero, sin foto).
+    readonly property bool photoGlass: !root.liveGlass && !Theme.solidPanels
     property bool sidePanelOpen: false
 
     // Las notificaciones. NO son un panel del marco: flotan encima de tus
@@ -83,7 +86,11 @@ PanelWindow {
 
     // La foto de lo de atrás, ya desenfocada, para el vidrio de lo que flota
     // (FloatingSurface). Nula mientras no hay foto, o con hyprglass.
-    readonly property var glassBackdrop: !root.liveGlass && backdropShot.hasContent ? backdropTexture : null
+    readonly property var glassBackdrop: root.photoGlass && backdropShot.hasContent ? backdropTexture : null
+
+    // ¿El cursor está sobre la franja de arriba o sus pestañas? Quien usa el
+    // marco puede adelantarse a un clic (la barra pide el impulso con esto).
+    readonly property bool barHovered: topHover.hovered
 
     // ── Mecanismos (los de la barra de antes, más el marco) ───────────
     property bool framed: true            // marco visible: no en pantalla completa
@@ -197,25 +204,25 @@ PanelWindow {
     // pantalla (si se reabre a medio cerrar, se queda la foto anterior: la
     // nueva saldría con el cajón adentro).
     onRightPanelOpenChanged: {
-        if (root.rightPanelOpen && !root.liveGlass && root.rightProgress < 0.05)
+        if (root.rightPanelOpen && root.photoGlass && root.rightProgress < 0.05)
             backdropShot.captureFrame();
     }
 
     onLeftPanelOpenChanged: {
-        if (root.leftPanelOpen && !root.liveGlass && root.leftProgress < 0.05)
+        if (root.leftPanelOpen && root.photoGlass && root.leftProgress < 0.05)
             backdropShot.captureFrame();
     }
 
     // El del lado (el menú de Arch) también lleva vidrio.
     onSidePanelOpenChanged: {
-        if (root.sidePanelOpen && !root.liveGlass && root.sideProgress < 0.05)
+        if (root.sidePanelOpen && root.photoGlass && root.sideProgress < 0.05)
             backdropShot.captureFrame();
     }
 
     // Las notificaciones también: la foto se toma cuando todavía están
     // detrás del borde.
     onNotificationsOpenChanged: {
-        if (root.notificationsOpen && !root.liveGlass && root.notifProgress < 0.05)
+        if (root.notificationsOpen && root.photoGlass && root.notifProgress < 0.05)
             backdropShot.captureFrame();
     }
 
@@ -450,8 +457,10 @@ PanelWindow {
     // Cuánto negro queda en la orilla de los cajones. Con hyprglass el vidrio
     // va debajo y solo aparece donde la capa tiene algo visible: la orilla no
     // puede quedar vacía.
-    readonly property real glassEdge: root.liveGlass ? Theme.glass.glassLiveEdgeAlpha
-                                                     : Theme.glass.glassEdgeAlpha
+    // Con Liquid Glass apagado, todo el negro: 1.
+    readonly property real glassEdge: Theme.solidPanels ? 1
+                                      : root.liveGlass ? Theme.glass.glassLiveEdgeAlpha
+                                                       : Theme.glass.glassEdgeAlpha
 
     // Una pieza blanca de la máscara del vidrio (el rectángulo rx, ry, rw,
     // rh) con el hueco del cajón del lado: hasta cuatro rectángulos, arriba,
@@ -609,7 +618,9 @@ PanelWindow {
             // cajón. Con hyprglass, el vidrio en vivo queda debajo y se ve por
             // ahí. Sin él, encima va LiquidGlass, que lo tapa entero; esto es
             // lo que se ve si la captura de pantalla no llega.
-            layer.enabled: true
+            // Con Liquid Glass apagado no hay nada que aclarar: sin capa
+            // aparte, una pasada menos a pantalla completa.
+            layer.enabled: !Theme.solidPanels
             layer.effect: MultiEffect {
                 maskEnabled: true
                 maskSource: glassMask
@@ -753,7 +764,7 @@ PanelWindow {
             width: Math.max(0, root.leftEdge - root.thickness)
             height: Math.max(0, root.leftDepth - root.tabDepth)
 
-            visible: !root.liveGlass && root.leftPanelPresent && backdropShot.hasContent && height > 1
+            visible: root.photoGlass && root.leftPanelPresent && backdropShot.hasContent && height > 1
 
             fromLeft: true
             backdrop: backdropTexture
@@ -770,7 +781,7 @@ PanelWindow {
             width: Math.max(0, root.width - root.thickness - root.rightEdge)
             height: Math.max(0, root.rightDepth - root.tabDepth)
 
-            visible: !root.liveGlass && root.rightPanelPresent && backdropShot.hasContent && height > 1
+            visible: root.photoGlass && root.rightPanelPresent && backdropShot.hasContent && height > 1
 
             backdrop: backdropTexture
             screenOrigin: Qt.point(x, y)
@@ -788,7 +799,7 @@ PanelWindow {
             width: Math.max(0, root.sideEdge - root.thickness)
             height: root.sideHeight
 
-            visible: !root.liveGlass && root.sidePanelPresent && backdropShot.hasContent && width > 1
+            visible: root.photoGlass && root.sidePanelPresent && backdropShot.hasContent && width > 1
 
             fromSide: true
             backdrop: backdropTexture

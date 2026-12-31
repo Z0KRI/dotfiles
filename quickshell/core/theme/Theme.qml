@@ -8,6 +8,11 @@ Singleton {
 
     property bool isDark: false
 
+    // Liquid Glass apagado (Ajustes › Apariencia): los paneles de la shell
+    // van en negro entero, sin vidrio en vivo ni foto. Lo escribe el dominio
+    // (domain/desktop/Glass), igual que isDark: el tema solo pinta.
+    property bool solidPanels: false
+
     // Los TAMAÑOS de este archivo (alturas, radios, aire, letra) son los de
     // diseño, pensados para una pantalla de 1920 px. Los componentes no los
     // leen de aquí: los leen de su `ui` (un Metrics), que los trae escalados
@@ -43,7 +48,11 @@ Singleton {
     // opaco. Hoy el único vidrio es la barra lateral de Ajustes: el marco y
     // todo lo que sale de él (barra, menús, Centro de control, notificaciones,
     // Spotlight y el portapapeles) es negro, como la isla.
+    // Con Liquid Glass apagado (solidPanels), mate: opaco del todo.
     function glassAlpha(alpha: real): real {
+        if (root.solidPanels)
+            return 1;
+
         const t = Math.max(0, Math.min(1, root.glassTint));
         if (t <= 0.5)
             return alpha * (0.4 + 1.2 * t);

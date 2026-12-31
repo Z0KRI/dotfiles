@@ -10,7 +10,7 @@
 //                       parte de widgets.
 
 // La raíz de tu shell. Cada feature vive en modules/ y se declara aquí una
-// sola vez. Las que se manejan desde Hyprland abren su puerta por IPC:
+// sola vez. Las que se manejan desde fuera abren su puerta por IPC:
 //   qs ipc call launcher open|close|toggle
 //   qs ipc call clipboard open|close|toggle
 //   qs ipc call mission   open|close|toggle
@@ -23,6 +23,13 @@
 //   qs ipc call shortcuts open|close|toggle
 //   qs ipc call taildrop send "<rutas, una por línea>"|cancel|toggle
 //   qs ipc call lock     lock|status
+//   qs ipc call boost    dump|on|off|retry
+//
+// Los atajos que abren algo (Spotlight, portapapeles, Mission Control,
+// Ajustes, la chuleta) ya no pasan por ahí: llegan directo de Hyprland
+// (GlobalShortcut en cada módulo, hl.dsp.global en keybindings.lua), sin
+// arrancar `qs ipc call`. Brillo, medios, capturas y bloqueo siguen por IPC.
+// Para lo demás, el IPC queda para scripts y la terminal.
 
 import QtQuick
 import Quickshell
@@ -63,6 +70,8 @@ ShellRoot {
     Capture {}
     Shortcuts {}
     MediaKeys {}
+    // El impulso al interactuar: ⌘ al presionarse y su diagnóstico.
+    BoostKeys {}
     // La ventana de la contraseña: la shell es tu agente de polkit.
     Polkit {}
     // La pantalla de bloqueo: la shell es el bloqueador (en lugar de hyprlock).

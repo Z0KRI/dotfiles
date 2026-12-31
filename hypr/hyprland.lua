@@ -144,13 +144,13 @@ hl.gesture({
 hl.gesture({
     fingers = 3,
     direction = "up",
-    action = function() hl.exec_cmd(p.missionOpen) end
+    action = function() hl.dispatch(hl.dsp.global("quickshell:mission-open")) end
 })
 
 hl.gesture({
     fingers = 3,
     direction = "down",
-    action = function() hl.exec_cmd(p.missionClose) end
+    action = function() hl.dispatch(hl.dsp.global("quickshell:mission-close")) end
 })
 
 

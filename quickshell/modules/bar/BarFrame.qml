@@ -21,6 +21,7 @@ import qs.domain.clipboard
 import qs.domain.desktop
 import qs.domain.island
 import qs.domain.notifications
+import qs.domain.power
 import qs.domain.settings
 import qs.domain.status
 import qs.domain.taildrop
@@ -129,6 +130,28 @@ FrameWindow {
             if (NotificationCenter.isOpenOn(root.screen.name))
                 NotificationCenter.close();
         }
+
+        // El impulso al interactuar (domain/power/Boost). Los cajones de la
+        // barra son estado de este módulo, así que se pide aquí; y al final,
+        // para que nada de eso pueda estorbar a lo de arriba.
+        Boost.request(root.drawer !== "" ? "open" : "close");
+    }
+
+    // El cursor sobre la barra avisa de que viene un clic: se pide la
+    // potencia antes. Los 80 ms descartan a quien solo cruza por arriba
+    // camino de otra cosa.
+    onBarHoveredChanged: {
+        if (root.barHovered && Boost.live)
+            warmUp.restart();
+        else
+            warmUp.stop();
+    }
+
+    property Timer _warmUp: Timer {
+        id: warmUp
+
+        interval: 80
+        onTriggered: Boost.request("warm")
     }
 
     notificationsOpen: NotificationCenter.isOpenOn(root.screen.name)

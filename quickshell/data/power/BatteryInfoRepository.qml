@@ -53,10 +53,19 @@ Singleton {
     property string lastError: ""
 
     function refresh(): void {
-        if (reader.running)
+        if (reader.running) {
             reader.rerun = true;
-        else
-            reader.running = true;
+            return;
+        }
+
+        root.read();
+    }
+
+    function read(): void {
+        root.tainted = BoostRepository.held;
+        reader.verifies = root.verify;
+        root.verify = false;
+        reader.running = true;
     }
 
     // ── límite de carga ──────────────────────────────────────────
@@ -102,13 +111,98 @@ Singleton {
     ].join("\n")
 
     // ── modo de energía ──────────────────────────────────────────
+    //
+    // `profile` es el modo que TÚ elegiste. El impulso al interactuar
+    // (BoostRepository) RETIENE "performance" unos instantes, y mientras
+    // tanto el demonio contesta que el activo es ese. Dos cuidados para que
+    // esa retención nunca se confunda con tu elección:
+    //
+    //   - Al leer: un "performance" visto con una retención en curso no se
+    //     guarda. Se conserva lo que ya se sabía y, al soltarla, se confirma
+    //     preguntándole al ayudante cuál es el activo (una lectura barata, y
+    //     no otra lectura entera: abrir el menú de batería pide un impulso,
+    //     así que esto pasa casi cada vez). Solo si no coincide se relee.
+    //   - Al cambiar: primero se suelta la retención, con acuse, y después se
+    //     escribe. Con una retención viva el demonio ignora que elijas
+    //     "performance" (lo toma por lo que ya hay) y al soltarla volvería a
+    //     balanced. A los 600 ms se comprueba que quedó, y si no, una vez más.
+    //     Mientras tanto, una lectura que salió antes de escribir no cuenta:
+    //     trae el modo de antes.
+
+    // La lectura en curso coincidió con una retención del impulso.
+    property bool tainted: false
+    // Se descartó un "performance" prestado: hay que confirmar al soltar.
+    property bool stale: false
+    // Lo último que se pidió con setProfile y aún no se ha confirmado.
+    property string wantedProfile: ""
+    property bool retried: false
+    // La próxima lectura es la que comprueba lo que se pidió (la de `later`).
+    property bool verify: false
+
     function setProfile(name: string): void {
         if (["power-saver", "balanced", "performance"].indexOf(name) < 0 || root.profile === "")
             return;
 
         root.profile = name;   // optimista
-        Quickshell.execDetached(["powerprofilesctl", "set", name]);
-        later.restart();
+        root.wantedProfile = name;
+        root.retried = false;
+        root.stale = false;    // lo que quede lo dirá la comprobación
+        root.writeProfile(name);
+    }
+
+    // Ya no hay retención: ¿el activo es el que se conservó?
+    function confirm(): void {
+        root.stale = false;
+        if (BoostRepository.ready)
+            BoostRepository.ask();   // contesta onAnswered
+        else
+            root.refresh();
+    }
+
+    function writeProfile(name: string): void {
+        BoostRepository.pause(1500);
+        BoostRepository.releaseThen(() => {
+            Quickshell.execDetached(["powerprofilesctl", "set", name]);
+            later.restart();
+        });
+    }
+
+    Connections {
+        target: BoostRepository
+
+        function onHeldChanged() {
+            if (BoostRepository.held) {
+                if (reader.running)
+                    root.tainted = true;
+            } else if (root.stale) {
+                root.confirm();
+            }
+        }
+
+        // Alguien cambió el perfil por fuera durante una retención (el
+        // demonio la cancela y avisa), o el ayudante vio que el activo no es
+        // el que la shell creía: se relee, que ahí sí dice la verdad.
+        function onDropped(why, heldMs) {
+            if (why === "external")
+                root.refresh();
+        }
+
+        function onDenied(why, active) {
+            if (why === "profile" && active !== root.profile)
+                root.refresh();
+        }
+
+        function onAnswered(active, held) {
+            // Otra retención en curso: el activo que se ve es el prestado.
+            // Se vuelve a preguntar cuando se suelte.
+            if (held) {
+                root.stale = true;
+                return;
+            }
+
+            if (active !== root.profile && root.wantedProfile === "")
+                root.refresh();
+        }
     }
 
     // ── leer ─────────────────────────────────────────────────────
@@ -174,12 +268,50 @@ Singleton {
             }
         }
 
+        // Un "performance" prestado por el impulso no es tu elección (ver
+        // "modo de energía", arriba).
+        const borrowed = profile === "performance" && (root.tainted || BoostRepository.held)
+                         && root.profile !== "performance" && root.wantedProfile !== "performance";
+        root.tainted = false;
+        if (borrowed)
+            profile = root.profile;
+
+        // ¿Quedó lo que se pidió con setProfile? Solo lo dice la lectura de
+        // comprobación; cualquier otra pudo salir antes de escribir, y lo que
+        // trae es el modo de antes. Si no quedó, una vez más.
+        if (root.wantedProfile !== "") {
+            if (!reader.verifies) {
+                if (profile !== "")
+                    profile = root.wantedProfile;   // sigue optimista
+            } else if (profile !== "" && !borrowed && profile !== root.wantedProfile && !root.retried) {
+                root.retried = true;
+                profile = root.wantedProfile;       // sigue optimista
+                root.writeProfile(root.wantedProfile);
+            } else {
+                root.wantedProfile = "";
+            }
+        }
+
         root.batteries = batteries.map(root.toBattery);
         root.history = history.sort((a, b) => a.t - b.t);
         root.profile = profile;
         // Un powerprofilesctl viejo, sin `list`: al menos los dos de siempre.
         root.profiles = profiles.length > 0 ? profiles : (profile !== "" ? ["power-saver", "balanced"] : []);
-        root.loaded = true;
+
+        // Si lo único que se sabe del perfil es que estaba prestado, todavía
+        // no se sabe: `loaded` espera a la relectura (BatteryHealth aplica tu
+        // regla de bajo consumo una sola vez, al cargarse esto).
+        if (!(borrowed && profile === ""))
+            root.loaded = true;
+
+        // Lo prestado se confirma al soltar la retención; si ya se soltó
+        // mientras se leía, ahora.
+        if (borrowed) {
+            if (BoostRepository.held)
+                root.stale = true;
+            else
+                root.confirm();
+        }
     }
 
     // De los valores crudos de /sys (µWh, µAh, µV) a lo que se enseña (Wh).
@@ -216,6 +348,8 @@ Singleton {
         id: reader
 
         property bool rerun: false
+        // Esta lectura es la que comprueba un cambio de modo (ver `verify`).
+        property bool verifies: false
 
         command: ["sh", "-c", root.readScript]
 
@@ -226,7 +360,7 @@ Singleton {
         onExited: (exitCode, exitStatus) => {
             if (reader.rerun) {
                 reader.rerun = false;
-                reader.running = true;
+                root.read();
             }
         }
     }
@@ -253,6 +387,9 @@ Singleton {
     Timer {
         id: later
         interval: 600
-        onTriggered: root.refresh()
+        onTriggered: {
+            root.verify = true;
+            root.refresh();
+        }
     }
 }

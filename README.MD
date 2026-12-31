@@ -410,6 +410,35 @@ Hyprland deja libre lo que ocupa el marco: `gaps_out` se cuenta desde su borde
 de adentro. Todas las medidas viven en `Theme.frame`; el trazo, en
 `core/utils/FramePath.qml`.
 
+## Impulso al interactuar
+
+En un portátil, la shell sube la potencia un instante cuando la tocas (un
+atajo, la barra, un cajón, el buscador) y la devuelve sola. En "Automático" el
+procesador descansa entre tareas y tarda en despertar; una shell es justo eso,
+trabajos cortos y de golpe. Medido en una MacBook de 12" (con el turbo
+encendido): Spotlight pinta su primer cuadro en 105 ms en vez de 170, y en 60
+si ⌘ avisó antes, sin el calor de dejar "Alto rendimiento" fijo (40-42 °C
+contra 81 °C).
+
+- **Cómo:** retiene un momento el perfil `performance` de
+  power-profiles-daemon y lo suelta. No cambia el modo que elegiste, no
+  escribe en disco y, si la shell se muere, el demonio lo suelta solo. Lo hace
+  un ayudante en C de 27 KB (`quickshell/data/power/boost-hold.c`) que la
+  shell compila la primera vez, como `caps-caret`.
+- **Se adelanta:** `SUPER` al presionarse avisa antes de que llegue la segunda
+  tecla; el cursor sobre la barra o la isla, antes del clic.
+- **Límites:** solo sobre "Automático"; nada en bajo consumo, con la batería
+  en 20 % o menos sin cargador ni con la pantalla bloqueada. No arranca con el
+  procesador a 70 °C o más (y si ya iba, se corta a 80 °C).
+- **Presupuesto:** 5 s de reserva que se rellenan despacio. En uso seguido son
+  como mucho 14 s del primer minuto y, a la larga, un 15 % del tiempo; en
+  tandas de 3 s con 1 s de descanso.
+- **Dónde:** solo en equipos con batería y power-profiles-daemon. En el
+  escritorio, o con TLP, no se compila ni se arranca nada.
+- Se enciende y apaga en **Ajustes › Apariencia**. Para verlo trabajar:
+  `qs ipc call boost dump` (qué se pidió, qué se dio, por qué se negó y cuánto
+  tardó). Las reglas y sus números están en `quickshell/domain/power/Boost.qml`.
+
 ## Shaders
 
 El liquid glass dibujado por la shell (sin hyprglass) usa shaders de
@@ -433,7 +462,11 @@ correr.
 
 ## La shell por IPC
 
-Lo que hacen los atajos también se puede llamar a mano:
+Lo que hacen los atajos también se puede llamar a mano. (Los atajos de
+teclado ya no pasan por aquí: llegan directo de Hyprland con
+`hl.dsp.global("quickshell:<nombre>")`, que es más rápido que arrancar
+`qs ipc call`. Siguen por IPC el brillo, los medios, las capturas y el
+bloqueo.)
 
 ```bash
 qs ipc call launcher open|close|toggle
@@ -450,6 +483,7 @@ qs ipc call media playPause|next|previous
 qs ipc call shortcuts open|close|toggle   # la chuleta de atajos
 qs ipc call taildrop send "<rutas, una por línea>"|cancel|toggle
 qs ipc call lock lock|status        # bloquear (no hay unlock: solo con contraseña)
+qs ipc call boost dump|on|off|retry # el impulso al interactuar: cuentas, encender, apagar
 ```
 
 Las preferencias de la shell (`preferences.json`, `usage.json`) se guardan en

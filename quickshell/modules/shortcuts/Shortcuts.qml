@@ -2,11 +2,13 @@
 // busca, en un cajón que sale del borde de abajo del marco, en el monitor
 // enfocado. Su contenido existe solo mientras se ve.
 //
-// Por IPC, para el atajo de Hyprland:
+// El atajo (SUPER + K) llega directo de Hyprland, por el GlobalShortcut
+// `shortcuts`. El IPC queda para scripts y la terminal:
 //   qs ipc call shortcuts open|close|toggle
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 
 import qs.core.theme
@@ -16,6 +18,15 @@ import qs.domain.shortcuts
 
 Scope {
     id: root
+
+    // El atajo de teclado llega por aquí, directo de Hyprland (hl.dsp.global
+    // en hypr/), sin arrancar `qs ipc call`. El IPC de abajo sigue para
+    // scripts y la terminal.
+    GlobalShortcut {
+        name: "shortcuts"
+        description: "La chuleta de atajos"
+        onPressed: ShortcutsControl.toggle()
+    }
 
     IpcHandler {
         target: "shortcuts"

@@ -117,9 +117,10 @@ Item {
     }
 
     // Cuánto negro queda en la orilla de abajo, ahora mismo.
-    readonly property real glassEdge: 1 - root.glassProgress
-                                          * (1 - (root.liveGlass ? Theme.glass.glassLiveEdgeAlpha
-                                                                 : Theme.glass.glassEdgeAlpha))
+    // Con Liquid Glass apagado (Theme.solidPanels) se queda negra entera.
+    readonly property real glassEdge: Theme.solidPanels ? 1
+        : 1 - root.glassProgress * (1 - (root.liveGlass ? Theme.glass.glassLiveEdgeAlpha
+                                                        : Theme.glass.glassEdgeAlpha))
 
     // La foto, solo sin hyprglass y solo mientras hay vidrio que ver. Se
     // crea al empezar a desplegarse (todavía plegada: la foto no la trae
@@ -127,7 +128,7 @@ Item {
     Loader {
         id: backdropLoader
 
-        active: !root.liveGlass && root.captureScreen !== null
+        active: !root.liveGlass && !Theme.solidPanels && root.captureScreen !== null
                 && (root.glassTarget > 0 || root.glassProgress > 0.001)
 
         sourceComponent: Item {

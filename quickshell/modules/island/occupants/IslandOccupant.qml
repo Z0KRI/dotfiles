@@ -14,6 +14,7 @@
 
 import QtQuick
 import qs.domain.island
+import qs.domain.power
 
 QtObject {
     id: root
@@ -98,13 +99,21 @@ QtObject {
     // Desplegado, nadie le quita la island.
     readonly property int effectivePriority: root.isExpanded ? 1000 : root.priority
 
+    // El impulso al interactuar (domain/power/Boost) se pide solo donde
+    // actúas TÚ: el clic y el ratón encima. `expanded` también cambia sin ti
+    // (una llamada entrante, un archivo recibido), y eso no se impulsa. Y solo
+    // cuando de verdad cambia algo: cruzar la isla sin que se despliegue, o
+    // volver a una tarjeta que ya estaba abierta, no anima nada.
     function toggleExpanded(): void {
-        if (root.expandable)
-            root.expanded = !root.expanded;
+        if (!root.expandable)
+            return;
+        root.expanded = !root.expanded;
+        Boost.request(root.expanded ? "open" : "close");
     }
 
     function collapse(): void {
         hoverIn.stop();
+        hoverWarm.stop();
         hoverOut.stop();
         root.expanded = false;
     }
@@ -133,10 +142,13 @@ QtObject {
         if (root.pointerInside) {
             hoverOut.stop();
             hoverIn.restart();
+            if (Boost.live && !root.expanded)
+                hoverWarm.restart();
             return;
         }
 
         hoverIn.stop();
+        hoverWarm.stop();
         hoverOut.restart();
     }
 
@@ -145,14 +157,37 @@ QtObject {
         interval: root.hoverEnterDelay
         repeat: false
 
-        onTriggered: root.expanded = true
+        onTriggered: {
+            if (root.expanded)
+                return;
+            root.expanded = true;
+            Boost.request("open");
+        }
+    }
+
+    // Un poco antes de desplegarse, avisa: para cuando abre, el procesador ya
+    // está despierto.
+    property Timer _hoverWarm: Timer {
+        id: hoverWarm
+        interval: Math.max(1, root.hoverEnterDelay - 80)
+        repeat: false
+
+        onTriggered: {
+            if (!root.expanded)
+                Boost.request("warm");
+        }
     }
 
     property Timer _hoverOut: Timer {
         id: hoverOut
         interval: root.hoverExitDelay
         repeat: false
-        onTriggered: root.expanded = false
+        onTriggered: {
+            if (!root.expanded)
+                return;
+            root.expanded = false;
+            Boost.request("close");
+        }
     }
 
     // ── los que se van solos ──────────────────────────────────────

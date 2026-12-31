@@ -5,7 +5,9 @@
 // vidrio hacia arriba (ver DrawerWindow). En vivo si hyprglass está
 // cargado; si no, sobre una foto del monitor.
 //
-// Por IPC, para los atajos de Hyprland:
+// Los atajos (SUPER + Espacio, F4) llegan directo de Hyprland, por los
+// GlobalShortcut `launcher` y `launcher-apps`. El IPC queda para scripts y
+// la terminal:
 //   qs ipc call launcher open|close|toggle   la búsqueda general
 //   qs ipc call launcher mode apps           abrir directo en un modo
 //                                            (apps | files | all); si ya
@@ -15,6 +17,7 @@
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 
 import qs.core.theme
@@ -25,6 +28,24 @@ import qs.domain.launcher
 
 Scope {
     id: root
+
+    // El atajo de teclado llega por aquí, directo de Hyprland
+    // (hl.dsp.global en hypr/theme/config/keybindings.lua), sin arrancar
+    // `qs ipc call`: ese programa tarda 55-80 ms en una máquina modesta, y
+    // era tiempo muerto antes de cada apertura. El IPC de abajo sigue para
+    // scripts y la terminal.
+    GlobalShortcut {
+        name: "launcher"
+        description: "Abrir Spotlight"
+        onPressed: LauncherControl.open()
+    }
+
+    // Launchpad (F4): Spotlight en Aplicaciones.
+    GlobalShortcut {
+        name: "launcher-apps"
+        description: "Abrir Spotlight en Aplicaciones"
+        onPressed: LauncherControl.openMode("apps")
+    }
 
     IpcHandler {
         target: "launcher"

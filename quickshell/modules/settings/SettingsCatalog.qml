@@ -85,7 +85,7 @@ Singleton {
             {
                 id: "appearance", title: "Apariencia", tint: Theme.window.tiles.black,
                 icon: Theme.systemIcons.darkMode,
-                keywords: "oscuro claro modo acento color fondo pantalla wallpaper tamaño grande pequeño escala texto"
+                keywords: "oscuro claro modo acento color fondo pantalla wallpaper tamaño grande pequeño escala texto liquid glass vidrio cristal transparencia rendimiento impulso interactuar rapido fluidez potencia energia"
             },
             {
                 id: "displays", title: "Pantallas", tint: Theme.window.tiles.blue,

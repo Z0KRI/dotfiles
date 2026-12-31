@@ -1,7 +1,8 @@
 // La feature de Ajustes. Siempre viva, pero la ventana solo existe mientras
 // está abierta (LazyLoader), igual que tu launcher.
 //
-// Por IPC, para el atajo y el .desktop:
+// El atajo (SUPER + ,) llega directo de Hyprland, por el GlobalShortcut
+// `settings`. El IPC queda para el .desktop, scripts y la terminal:
 //   qs ipc call settings toggle
 //   qs ipc call settings open
 //   qs ipc call settings go wifi
@@ -9,6 +10,7 @@
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import qs.domain.desktop
 import qs.domain.input
@@ -20,6 +22,15 @@ import qs.domain.time
 
 Scope {
     id: root
+
+    // El atajo de teclado llega por aquí, directo de Hyprland (hl.dsp.global
+    // en hypr/), sin arrancar `qs ipc call`. El IPC de abajo sigue para
+    // scripts y la terminal.
+    GlobalShortcut {
+        name: "settings"
+        description: "Ajustes del Sistema"
+        onPressed: SettingsControl.toggle()
+    }
 
     IpcHandler {
         target: "settings"
@@ -60,10 +71,12 @@ Scope {
     // arrancar y cada 2 horas.
     //
     // Autocorrect: corrige al escribir desde que arranca la shell.
+    //
+    // Boost: el impulso al interactuar mira qué se abre desde el arranque.
     readonly property var awake: [Appearance.dark, Brightness.value, NightLight.enabled,
                                   AppleKeyboard.swapCommandOption, SoftwareUpdate.available,
                                   BatteryHealth.recording, DateTime.autoZone,
-                                  Autocorrect.enabled]
+                                  Autocorrect.enabled, Boost.enabled]
 
     LazyLoader {
         active: SettingsControl.shown

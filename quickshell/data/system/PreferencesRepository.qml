@@ -26,6 +26,8 @@ Singleton {
     property alias autoAppearance: adapter.autoAppearance
     property alias accent: adapter.accent
     property alias shellSize: adapter.shellSize
+    // El impulso al interactuar (domain/power/Boost).
+    property alias interactionBoost: adapter.interactionBoost
 
     // ── Fondo de pantalla ───────────────────────────────────
     // La ruta del elegido. Si deja de estar en la carpeta, se usa el primero.
@@ -120,6 +122,10 @@ Singleton {
             // El tamaño de la shell: "auto" (según cada pantalla) o un breakpoint
             // ("xl", "2xl", "3xl", "4xl"). Ajustes › Apariencia › Tamaño.
             property string shellSize: "auto"
+            // Impulso al interactuar: subir la potencia un instante al abrir,
+            // cerrar o buscar. Ajustes › Apariencia. Solo hace algo en un
+            // equipo con batería y power-profiles-daemon.
+            property bool interactionBoost: false
             property string wallpaper: ""       // ruta del fondo elegido
 
             property real brightness: 1.0

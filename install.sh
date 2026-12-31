@@ -12,6 +12,7 @@
 #   ./install.sh --airpods     además LibrePods (AirPods); te pregunta por el modo Apple
 #   ./install.sh --taildrop    además enciende Taildrop (tu AirDrop) e inicia sesión en Tailscale
 #   ./install.sh --gdrive      además conecta tu Google Drive como carpeta (~/GoogleDrive), al estilo de iCloud
+#   ./install.sh --glass       enciende Liquid Glass aunque el equipo sea modesto (por defecto ahí va apagado)
 #
 # Las opciones se combinan: ./install.sh --blueferry --airpods --taildrop
 #
@@ -628,6 +629,93 @@ hyprglass_added() {
     hyprpm list 2>/dev/null | grep -qi hyprglass
 }
 
+# ── Liquid Glass encendido o apagado ──────────────────────────────────
+#
+# El interruptor vive en hypr/hosts/glass.lua (no va a git): lo lee Hyprland
+# (hosts/init.lua), lo lee y lo escribe la shell (Ajustes › Apariencia ›
+# Liquid Glass; data/hyprland/HyprglassRepository.qml) y aquí se crea la
+# primera vez. Sin el archivo, encendido.
+GLASS_SWITCH="$DOTFILES/hypr/hosts/glass.lua"
+
+# El mismo texto que escribe la shell (HyprglassRepository.switchText).
+write_glass_switch() {
+    cat > "$GLASS_SWITCH" <<EOF
+-- hypr/hosts/glass.lua
+--
+-- Liquid Glass encendido o apagado. Lo escribe tu shell (Ajustes ›
+-- Apariencia › Liquid Glass) y, la primera vez, ./install.sh: apagado en
+-- equipos modestos. No lo edites a mano; para volver a lo de fábrica
+-- (encendido), bórralo.
+
+local liquid_glass = $1
+
+if hl.plugin and hl.plugin.hyprglass then
+    hl.plugin.hyprglass.config({ layers = { enabled = liquid_glass } })
+end
+EOF
+}
+
+glass_switched_off() {
+    [[ -f "$GLASS_SWITCH" ]] && grep -Eq '^local liquid_glass *= *false' "$GLASS_SWITCH"
+}
+
+# ¿Es un equipo modesto para el vidrio en vivo? El vidrio se desenfoca en la
+# gráfica cada vez que algo se mueve; en una integrada de bajo consumo (una
+# MacBook 12", una Celeron) eso se lleva la mitad de cada fotograma. La regla:
+#   - sin gráfica dedicada: ninguna NVIDIA y una sola gráfica en el equipo, y
+#   - procesador de bajo consumo: 4 hilos o menos, o de las series sin
+#     ventilador o de entrada (Core m / Y, Celeron, Pentium, Atom, N).
+# Se lee de /sys y /proc: no instala ni prueba nada.
+modest_machine() {
+    local vendor count=0 card
+    for card in /sys/class/drm/card[0-9]*/device/vendor; do
+        [[ -r "$card" ]] || continue
+        vendor=$(<"$card")
+        [[ "$vendor" == 0x10de ]] && return 1        # NVIDIA: dedicada
+        count=$((count + 1))
+    done
+    (( count > 1 )) && return 1                      # integrada + dedicada
+
+    local threads model
+    threads=$(nproc --all 2>/dev/null || echo 0)
+    (( threads > 0 && threads <= 4 )) && return 0
+    model=$(grep -m1 '^model name' /proc/cpuinfo 2>/dev/null | cut -d: -f2- || true)
+    grep -Eqi -- "$MODEST_CPU" <<<"$model"
+}
+MODEST_CPU='-[0-9]+Y[0-9]*([[:space:]]|$)|[[:space:]]m[357]-|Celeron|Pentium|Atom|[[:space:]]N[0-9]{2,4}([[:space:]]|$)'
+
+# Decide el vidrio: en un equipo modesto, apagado y sin compilar el plugin (la
+# primera vez; después manda lo que elijas en Ajustes). Con --glass, encendido
+# pase lo que pase.
+setup_glass() {
+    local force=$1
+
+    if $force; then
+        if glass_switched_off || [[ ! -f "$GLASS_SWITCH" ]]; then
+            write_glass_switch true
+            ok "Liquid Glass encendido (--glass)"
+        fi
+        install_hyprglass
+        return
+    fi
+
+    if [[ ! -f "$GLASS_SWITCH" ]] && modest_machine; then
+        write_glass_switch false
+        say "Liquid Glass"
+        ok "equipo modesto (gráfica integrada de bajo consumo): apagado, paneles en negro"
+        ok "  para encenderlo: Ajustes › Apariencia › Liquid Glass, o ./install.sh --glass"
+        return
+    fi
+
+    if glass_switched_off; then
+        say "Liquid Glass"
+        ok "apagado (Ajustes › Apariencia): no se compila hyprglass. Para encenderlo: ./install.sh --glass"
+        return
+    fi
+
+    install_hyprglass
+}
+
 # Instala, compila y carga hyprglass. Es por usuario y contra la versión de
 # Hyprland que está ABIERTA (hyprpm update le pregunta a ella), así que solo
 # se puede desde dentro de Hyprland. hyprpm pide sudo él solo cuando lo
@@ -1166,8 +1254,11 @@ check() {
         problems=$((problems + 1))
     fi
 
-    # El vidrio en vivo. Solo se puede preguntar desde Hyprland.
-    if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+    # El vidrio en vivo. Solo se puede preguntar desde Hyprland. Apagado
+    # (Ajustes › Apariencia, o un equipo modesto) no hace falta el plugin.
+    if glass_switched_off; then
+        ok "Liquid Glass apagado: paneles en negro (Ajustes › Apariencia, o ./install.sh --glass)"
+    elif [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
         if hyprglass_loaded; then
             ok "liquid glass en vivo (hyprglass)"
         elif command -v hyprpm >/dev/null && hyprglass_added; then
@@ -1256,6 +1347,40 @@ check() {
         ok "hunspell y su diccionario de español (autocorrección)"
     else
         warn "falta hunspell o hunspell-es_mx: no habrá autocorrección"
+        problems=$((problems + 1))
+    fi
+
+    # El impulso al interactuar (quickshell/domain/power/Boost.qml): solo en un
+    # equipo con batería y power-profiles-daemon. Su ayudante es un programa en
+    # C que la shell compila al arrancar (data/power/boost-hold.sh). Si falta
+    # algo no es que el equipo esté mal: es que aquí no hay impulso. Por eso
+    # avisa sin sumar a los problemas.
+    if compgen -G "/sys/class/power_supply/BAT*" >/dev/null \
+        && pacman -Qq power-profiles-daemon >/dev/null 2>&1; then
+        if ! systemctl is-active --quiet power-profiles-daemon; then
+            warn "power-profiles-daemon no está corriendo: sin impulso al interactuar ni modo de bajo consumo"
+        elif command -v cc >/dev/null && pkg-config --exists libsystemd 2>/dev/null; then
+            ok "impulso al interactuar: su ayudante se puede compilar (Ajustes › Apariencia)"
+        else
+            warn "no se puede compilar boost-hold (base-devel, systemd-libs): no habrá impulso al interactuar"
+        fi
+    fi
+
+    # Los atajos que van directo a la shell: hl.dsp.global("quickshell:<nombre>").
+    # El nombre vive en tres sitios (hypr/, el GlobalShortcut de quickshell/modules
+    # y la chuleta, binds.py). Si no coinciden, la tecla no hace nada y Hyprland
+    # no avisa: se revisa aquí.
+    local shortcut lost=""
+    for shortcut in $(grep -rhoE 'quickshell:[A-Za-z0-9_.-]+' "$DOTFILES/hypr" --include='*.lua' | sort -u); do
+        grep -rqF "name: \"${shortcut#quickshell:}\"" "$DOTFILES/quickshell/modules" --include='*.qml' \
+            || lost+=" $shortcut"
+        grep -qF "\"$shortcut\"" "$DOTFILES/quickshell/data/hyprland/binds.py" \
+            || lost+=" $shortcut(chuleta)"
+    done
+    if [[ -z "$lost" ]]; then
+        ok "atajos directos: los nombres coinciden en Hyprland, la shell y la chuleta"
+    else
+        warn "atajos directos sin pareja:$lost (ver hypr/theme/config/keybindings.lua)"
         problems=$((problems + 1))
     fi
 
@@ -1386,7 +1511,7 @@ check() {
 }
 
 usage() {
-    sed -n '3,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 
@@ -1394,7 +1519,7 @@ usage() {
 
 main() {
     local only_links=false only_check=false only_missing=false with_blueferry=false with_calls=false
-    local with_airpods=false with_taildrop=false with_gdrive=false arg
+    local with_airpods=false with_taildrop=false with_gdrive=false with_glass=false arg
     for arg in "$@"; do
         case "$arg" in
             --links)     only_links=true ;;
@@ -1405,6 +1530,7 @@ main() {
             --airpods)   with_airpods=true ;;
             --taildrop)  with_taildrop=true ;;
             --gdrive)    with_gdrive=true ;;
+            --glass)     with_glass=true ;;
             -h|--help)   usage; exit 0 ;;
             *)           usage; die "opción desconocida: $arg" ;;
         esac
@@ -1432,7 +1558,7 @@ main() {
     install_links
     enable_services
     start_clipboard_watcher
-    install_hyprglass
+    setup_glass "$with_glass"
     $with_blueferry && install_blueferry
     $with_calls && "$DOTFILES/blueferry/install.sh"
     $with_airpods && install_airpods

@@ -82,6 +82,26 @@ COMANDOS = {
     "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle": "Silenciar el micrófono",
 }
 
+# Los atajos que van directo a la shell: hl.dsp.global("quickshell:<nombre>"),
+# que recibe un GlobalShortcut con ese `name` en quickshell/modules. Sin
+# arrancar `qs ipc call` (55-80 ms por pulsación en una máquina modesta).
+# Cada nombre con su frase y su detalle; None es "no lo enseñes": el aviso de
+# ⌘ (el impulso al interactuar) no es un atajo que te interese ver.
+#
+# OJO: el nombre vive en tres sitios (keybindings.lua, el GlobalShortcut y
+# aquí). `./install.sh --check` revisa que coincidan.
+GLOBALES = {
+    "quickshell:launcher": ("Spotlight", ""),
+    "quickshell:launcher-apps": ("Spotlight · Aplicaciones", ""),
+    "quickshell:clipboard": ("El portapapeles", ""),
+    "quickshell:mission": ("Mission Control", ""),
+    "quickshell:mission-open": ("Mission Control", ""),
+    "quickshell:mission-close": ("Cerrar Mission Control", ""),
+    "quickshell:settings": ("Ajustes", ""),
+    "quickshell:shortcuts": ("Esta chuleta", ""),
+    "quickshell:warmup": None,
+}
+
 # El argumento de los que llevan uno, en cristiano.
 ARGUMENTOS = {
     "screen": "toda la pantalla",
@@ -325,7 +345,10 @@ def detalle(args):
 
 
 def describir(accion, vals, cuerpos, bucle=None):
-    """De lo que ata el bind a una frase y su detalle."""
+    """De lo que ata el bind a una frase y su detalle.
+
+    None si el atajo no se enseña (ver GLOBALES).
+    """
     accion = accion.strip()
     nombre = accion.split("(")[0].strip()
 
@@ -357,6 +380,14 @@ def describir(accion, vals, cuerpos, bucle=None):
     camino = m.group(1)
     dentro = accion[m.end():]
     args = dentro[dentro.find("(") + 1:] if "(" in dentro else ""
+
+    if camino == "global":
+        nombre = re.search(r'"([^"]+)"', args)
+        nombre = nombre.group(1) if nombre else args.rstrip(")").strip()
+        if nombre in GLOBALES:
+            return GLOBALES[nombre]
+        # Uno que no está en la tabla: al menos que se vea cuál es.
+        return "Atajo de la shell", nombre.split(":")[-1]
 
     if camino == "exec_cmd":
         crudo = args.rstrip(")").strip()
@@ -473,10 +504,12 @@ def recorrer(ruta):
                     contexto[alias] = i % 10 if "%" in expr else i
 
             combo = resolver(partes[0], vals, contexto)
-            frase, extra = describir(partes[1], vals, cuerpos, contexto)
+            descrito = describir(partes[1], vals, cuerpos, contexto)
 
-            if not combo.strip():
+            if descrito is None or not combo.strip():
                 continue
+
+            frase, extra = descrito
 
             salida.append({
                 "teclas": teclas(combo),

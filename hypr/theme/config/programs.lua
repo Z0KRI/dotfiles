@@ -10,8 +10,10 @@ M.mainMod = "SUPER" -- tecla "Windows" (o Cmd en un teclado Mac) como modificado
 M.terminal     = "warp-terminal"
 M.fileManager  = "nautilus"
 
--- Todo lo de la shell pasa por su IPC (qs ipc call <objetivo> <función>).
--- Así el atajo y el botón de la shell hacen exactamente lo mismo.
+-- La puerta de la shell para scripts y la terminal: su IPC
+-- (qs ipc call <objetivo> <función>). Los atajos de teclado ya casi no la
+-- usan: van directo con hl.dsp.global (keybindings.lua explica por qué). Lo
+-- usan todavía el brillo, los medios, las capturas y el bloqueo.
 M.menu     = "qs ipc call launcher open"
 -- El panel del portapapeles, en la esquina de abajo a la derecha (como Win + V).
 -- Llamarlo otra vez con el panel abierto lo cierra.

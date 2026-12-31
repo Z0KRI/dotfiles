@@ -16,6 +16,13 @@ pragma Singleton
 //     recarga llegaba antes de que ella escuchara, se quedaba con "no está"
 //     toda la sesión (el vidrio con foto, congelado).
 //   - Cuando ya lo ve, cada minuto, por si se descarga (hyprpm disable).
+//
+// Y el interruptor (Ajustes › Apariencia › Liquid Glass): `wanted`. Vive en
+// hypr/hosts/glass.lua, que hosts/init.lua carga al final: un solo archivo
+// que leen los tres (Hyprland, para no poner vidrio bajo las capas; la shell,
+// aquí; y ./install.sh, que lo crea apagado en equipos modestos). Sin el
+// archivo, encendido. Al cambiarlo se reescribe y se le avisa a Hyprland con
+// un eval, sin recargar la config.
 
 import QtQuick
 import Quickshell
@@ -26,6 +33,81 @@ Singleton {
     id: root
 
     property bool loaded: false
+
+    // ¿Quieres Liquid Glass? (ver arriba). Solo lo cambia setWanted().
+    property bool wanted: true
+
+    readonly property string hyprDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/hypr"
+    readonly property string switchPath: root.hyprDir + "/hosts/glass.lua"
+
+    // La misma guarda que theme/config/glass.lua: sin el plugin, no hace nada.
+    function switchCode(on: bool): string {
+        return "if hl.plugin and hl.plugin.hyprglass then "
+             + "hl.plugin.hyprglass.config({ layers = { enabled = " + (on ? "true" : "false") + " } }) end";
+    }
+
+    // El mismo texto que escribe ./install.sh (write_glass_switch).
+    function switchText(on: bool): string {
+        return [
+            "-- hypr/hosts/glass.lua",
+            "--",
+            "-- Liquid Glass encendido o apagado. Lo escribe tu shell (Ajustes ›",
+            "-- Apariencia › Liquid Glass) y, la primera vez, ./install.sh: apagado en",
+            "-- equipos modestos. No lo edites a mano; para volver a lo de fábrica",
+            "-- (encendido), bórralo.",
+            "",
+            "local liquid_glass = " + (on ? "true" : "false"),
+            "",
+            "if hl.plugin and hl.plugin.hyprglass then",
+            "    hl.plugin.hyprglass.config({ layers = { enabled = liquid_glass } })",
+            "end",
+            ""
+        ].join("\n");
+    }
+
+    // Lo que dice el archivo. Si cambió por fuera (./install.sh, o lo
+    // borraste), Hyprland todavía no lo sabe: se le avisa.
+    function adopt(on: bool): void {
+        if (on === root.wanted)
+            return;
+
+        root.wanted = on;
+        switcher.code = root.switchCode(on);
+        switcher.running = true;
+    }
+
+    function setWanted(on: bool): void {
+        if (on === root.wanted)
+            return;
+
+        root.wanted = on;
+        switchFile.setText(root.switchText(on));
+        switcher.code = root.switchCode(on);
+        switcher.running = true;
+    }
+
+    // Se lee antes de pintar nada (blockLoading): si no, un equipo con el
+    // vidrio apagado arrancaría un instante con vidrio.
+    FileView {
+        id: switchFile
+
+        path: root.switchPath
+        blockLoading: true
+        printErrors: false
+        watchChanges: true
+
+        onFileChanged: reload()
+        onLoaded: root.adopt(!/liquid_glass\s*=\s*false/.test(switchFile.text()))
+        onLoadFailed: root.adopt(true)
+    }
+
+    Process {
+        id: switcher
+
+        property string code: ""
+
+        command: ["hyprctl", "eval", switcher.code]
+    }
 
     function refresh(): void {
         if (!reader.running)

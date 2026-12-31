@@ -14,7 +14,8 @@
 //               lo de atrás, se ve al volver a abrir.
 //
 // Sin ninguno de los dos (o si el shader no está compilado), el negro del
-// marco que se aclara hacia abajo, sin vidrio.
+// marco que se aclara hacia abajo, sin vidrio. Y con Liquid Glass apagado
+// (Theme.solidPanels), negro entero.
 //
 // Sin contorno blanco ni aspecto lechoso: la orilla se nota por cómo dobla.
 
@@ -34,13 +35,15 @@ Rectangle {
     readonly property color ink: Theme.frame.fill
 
     // ¿Se dibuja con la foto? Solo si hay foto y el shader cargó.
-    readonly property bool photoGlass: !root.liveGlass && root.glassSource !== null
+    readonly property bool solid: Theme.solidPanels
+    readonly property bool photoGlass: !root.solid && !root.liveGlass && root.glassSource !== null
                                        && glass.status === ShaderEffect.Compiled
 
     // Arriba y abajo: cuánto negro hay encima del vidrio.
     readonly property real topAlpha: root.liveGlass ? Theme.glass.floatingLiveTop : 1
-    readonly property real bottomAlpha: root.liveGlass ? Theme.glass.floatingLiveBottom
-                                                       : Theme.glass.floatingFade
+    readonly property real bottomAlpha: root.solid ? 1
+                                        : root.liveGlass ? Theme.glass.floatingLiveBottom
+                                                         : Theme.glass.floatingFade
 
     gradient: Gradient {
         GradientStop {
@@ -66,7 +69,7 @@ Rectangle {
     property point screenOrigin: Qt.point(0, 0)
 
     FrameAnimation {
-        running: root.glassSource !== null && !root.liveGlass && root.visible
+        running: root.glassSource !== null && !root.liveGlass && !root.solid && root.visible
         onTriggered: {
             const at = root.mapToItem(null, 0, 0);
             if (at.x !== root.screenOrigin.x || at.y !== root.screenOrigin.y)

@@ -46,6 +46,13 @@ if package.searchpath("hosts.displays", package.path) then
     require("hosts.displays")
 end
 
+-- Liquid Glass encendido o apagado (Ajustes › Apariencia; lo escribe tu shell
+-- y, la primera vez, ./install.sh: apagado en equipos modestos. Tampoco va a
+-- git). Después de theme/config/glass.lua, que lo enciende: aquí solo se apaga.
+if package.searchpath("hosts.glass", package.path) then
+    require("hosts.glass")
+end
+
 -- Lo de cada teclado (Ajustes › Teclado: su distribución y, en un Apple, ⌘ y
 -- ⌥ cambiadas; lo escribe tu shell, tampoco va a git). Al final por la misma
 -- razón: pisa solo lo de ese teclado.
