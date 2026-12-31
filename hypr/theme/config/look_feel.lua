@@ -145,5 +145,10 @@ hl.config({
         -- deja tapada de un color; con esto, la shell nueva puede retomar el
         -- bloqueo (vuelve bloqueada sola) y entras con tu contraseña.
         allow_session_lock_restore = true,
+        -- Si la pantalla está apagada (el "Reposo sin suspender" de la shell:
+        -- Ajustes › Batería), cualquier tecla o mover el ratón la enciende.
+        -- Sin esto se quedaría apagada hasta que algo la encendiera por orden.
+        key_press_enables_dpms  = true,
+        mouse_move_enables_dpms = true,
     },
 })

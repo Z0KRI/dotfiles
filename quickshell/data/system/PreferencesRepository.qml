@@ -28,6 +28,8 @@ Singleton {
     property alias shellSize: adapter.shellSize
     // El impulso al interactuar (domain/power/Boost).
     property alias interactionBoost: adapter.interactionBoost
+    // "Reposo" sin suspender (domain/session/SessionActions).
+    property alias sleepWithoutSuspend: adapter.sleepWithoutSuspend
 
     // ── Fondo de pantalla ───────────────────────────────────
     // La ruta del elegido. Si deja de estar en la carpeta, se usa el primero.
@@ -126,6 +128,9 @@ Singleton {
             // cerrar o buscar. Ajustes › Apariencia. Solo hace algo en un
             // equipo con batería y power-profiles-daemon.
             property bool interactionBoost: false
+            // "Reposo" bloquea y apaga la pantalla en vez de suspender. Para
+            // los equipos que no despiertan de la suspensión. Ajustes › Batería.
+            property bool sleepWithoutSuspend: false
             property string wallpaper: ""       // ruta del fondo elegido
 
             property real brightness: 1.0

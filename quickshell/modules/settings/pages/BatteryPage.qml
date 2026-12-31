@@ -17,6 +17,7 @@ import qs.core.components.atoms
 import qs.core.components.molecules
 import qs.core.components.organisms
 import qs.domain.power
+import qs.domain.session
 
 SettingsPage {
     id: root
@@ -92,6 +93,23 @@ SettingsPage {
                 current: BatteryHealth.lowPowerMode
                 onSelected: value => BatteryHealth.setLowPowerMode(value)
             }
+        }
+    }
+
+    // ── Reposo ───────────────────────────────────────────────
+    //
+    // Para los equipos que no despiertan de la suspensión (ver
+    // domain/session/SessionActions).
+    SettingsGroup {
+        footer: SessionActions.sleepWithoutSuspend
+            ? "El equipo sigue encendido y gasta batería: si lo vas a guardar un rato largo, apágalo."
+            : "Actívalo si tu equipo se queda colgado al despertar de la suspensión."
+
+        ToggleRow {
+            title: "Reposo sin suspender"
+            subtitle: "«Reposo» bloquea y apaga la pantalla en vez de suspender el equipo."
+            checked: SessionActions.sleepWithoutSuspend
+            onToggled: SessionActions.setSleepWithoutSuspend(!SessionActions.sleepWithoutSuspend)
         }
     }
 

@@ -14,6 +14,30 @@ Singleton {
         Quickshell.execDetached(["systemctl", "suspend"]);
     }
 
+    // Apagar la pantalla sin dormir el equipo, y con ella la luz del teclado
+    // (si el equipo tiene). Espera un momento para que la pantalla de
+    // bloqueo ya esté puesta. Una tecla o el ratón encienden la pantalla
+    // (misc.key_press_enables_dpms, en hypr/theme/config/look_feel.lua); el
+    // script se queda mirando hasta que eso pase, y entonces devuelve la luz
+    // del teclado a como estaba y termina.
+    //
+    // La luz se cambia por logind (SetBrightness), que deja hacerlo a la
+    // sesión activa sin ser root. Va suelto (execDetached): si la shell se
+    // reinicia con la pantalla apagada, la luz vuelve igual.
+    function screenOff(): void {
+        Quickshell.execDetached(["sh", "-c", [
+            "set -- /sys/class/leds/*kbd_backlight*",
+            "led=${1##*/}; before=$(cat \"$1/brightness\" 2>/dev/null)",
+            "light() { [ -n \"$before\" ] && busctl call org.freedesktop.login1 /org/freedesktop/login1/session/auto org.freedesktop.login1.Session SetBrightness ssu leds \"$led\" \"$1\" >/dev/null 2>&1; }",
+            "sleep 1",
+            "hyprctl dispatch 'hl.dsp.dpms(\"off\")' >/dev/null",
+            "light 0",
+            "sleep 1",
+            "while hyprctl monitors -j | grep -q '\"dpmsStatus\": false'; do sleep 1; done",
+            "light \"$before\""
+        ].join("\n")]);
+    }
+
     function reboot(): void {
         Quickshell.execDetached(["systemctl", "reboot"]);
     }

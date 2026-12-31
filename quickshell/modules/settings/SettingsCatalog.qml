@@ -39,7 +39,7 @@ Singleton {
     readonly property var battery: ({
         id: "battery", title: "Batería", tint: Theme.window.tiles.battery,
         icon: Theme.systemIcons.batteryLevel.full,
-        keywords: "bateria salud capacidad ciclos carga optimizada bajo consumo energia "
+        keywords: "bateria salud capacidad ciclos carga optimizada bajo consumo energia reposo suspender suspension dormir tapa "
                   + "ahorro uso pantalla laptop cargador"
     })
 
