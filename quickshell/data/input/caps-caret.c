@@ -35,9 +35,11 @@
  *
  *   - Al escribir una palabra que no existe, sale la burbuja con la buena.
  *   - Con el espacio, se cambia. Con un clic en la burbuja, también.
- *   - Retroceso justo después (3 s) la regresa a como la escribiste, y esa
- *     no se vuelve a cambiar hasta reiniciar. La × de la burbuja la aprende
- *     para siempre.
+ *   - Retroceso justo después (3 s) ofrece regresarla a como la escribiste:
+ *     sale la burbuja con tu palabra y una flecha. Otro Retroceso, o un clic
+ *     en ella, la regresa, y esa no se vuelve a cambiar hasta reiniciar. Si
+ *     sigues escribiendo, la corrección se queda (ver `undo`). La × de la
+ *     burbuja de una propuesta la aprende para siempre.
  *   - Nada en contraseñas, terminales, correos ni direcciones web (la app
  *     dice qué clase de campo es), ni donde no se sabe dónde está el cursor:
  *     no se cambia nada sin poder enseñártelo.
@@ -102,6 +104,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <glob.h>
+#include <limits.h>
 #include <math.h>
 #include <poll.h>
 #include <stdarg.h>
@@ -111,7 +114,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/socket.h>
+#include <sys/time.h>
 #include <sys/timerfd.h>
+#include <sys/un.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -200,10 +206,11 @@ static bool active_pending, active;
 static int rect_x, rect_y, rect_w, rect_h;
 
 /* ¿El rectángulo es de verdad un cursor de texto? Es una rayita: alto como
- * una línea y casi sin ancho. Code (Chromium) manda siempre un cuadro de
- * 500×500 que no dice nada de dónde está el cursor; con eso la pastilla
- * salía junto a la ventana. Un cursor nunca mide eso, ni con el texto muy
- * grande: más de CARET_MAX px se trata como "no se sabe dónde está". */
+ * una línea y casi sin ancho. Cuando la app todavía no ha dicho dónde está su
+ * cursor, Hyprland se inventa un cuadro de 500×500; con eso la pastilla salía
+ * junto a la ventana. Un cursor nunca mide eso, ni con el texto muy grande:
+ * más de CARET_MAX px se trata como "no se sabe dónde está". (Chromium era el
+ * caso de siempre: ver ack.) */
 #define CARET_MAX 200
 static bool caret_known(void)
 {
@@ -219,6 +226,9 @@ static bool spelling, correcting, paused;
 /* Lo que ofrece la burbuja ("" = nada que ofrecer) y lo que se ve en ella:
  * al cerrarse se sigue viendo la última palabra. */
 static char offer[128], shown_offer[128];
+/* La burbuja no ofrece una corrección sino deshacer la que se acaba de hacer:
+ * lo que dice es TU palabra (ver `undo`). */
+static bool offer_undo, shown_undo;
 
 /* Qué se ve bajo el cursor. */
 enum content { NOTHING, PILL, BUBBLE };
@@ -417,15 +427,32 @@ static void draw_bubble(cairo_t *cr, double x, double y)
     int w, h;
     pango_layout_get_pixel_size(layout, &w, &h);
     cairo_move_to(cr, x + box_h * 0.4, y + (box_h - h) / 2.0);
-    set_color(cr, bubble.ink);
+    if (shown_undo)     /* tu palabra, no una propuesta: sin el color de acento */
+        cairo_set_source_rgba(cr, bubble.close.r, bubble.close.g, bubble.close.b, 0.92);
+    else
+        set_color(cr, bubble.ink);
     pango_cairo_show_layout(cr, layout);
     g_object_unref(layout);
 
     const double arm = box_h * 0.12, cx = x + box_w - close_w / 2, cy = y + box_h / 2;
-    cairo_move_to(cr, cx - arm, cy - arm);
-    cairo_line_to(cr, cx + arm, cy + arm);
-    cairo_move_to(cr, cx + arm, cy - arm);
-    cairo_line_to(cr, cx - arm, cy + arm);
+    if (shown_undo) {
+        /* La flecha de deshacer (↩): la punta a la izquierda, el trazo hacia
+         * la derecha y la vuelta hacia arriba. */
+        const double a = box_h * 0.19, turn = a * 0.5, ly = cy + turn, lx = cx - a, bend = cx + a - turn;
+        cairo_move_to(cr, lx + turn * 0.9, ly - turn * 0.9);
+        cairo_line_to(cr, lx, ly);
+        cairo_line_to(cr, lx + turn * 0.9, ly + turn * 0.9);
+        cairo_move_to(cr, lx, ly);
+        cairo_line_to(cr, bend, ly);
+        cairo_arc_negative(cr, bend, ly - turn, turn, M_PI / 2, -M_PI / 2);
+        cairo_line_to(cr, cx - a * 0.2, ly - turn * 2);
+        cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
+    } else {
+        cairo_move_to(cr, cx - arm, cy - arm);
+        cairo_line_to(cr, cx + arm, cy + arm);
+        cairo_move_to(cr, cx + arm, cy - arm);
+        cairo_line_to(cr, cx - arm, cy + arm);
+    }
     set_color(cr, bubble.close);
     cairo_set_line_width(cr, 1.5);
     cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
@@ -612,8 +639,10 @@ static void update(void)
 
     if (want && (phase == HIDDEN || phase == CLOSING || next != content)) {
         content = next;
-        if (next == BUBBLE)
+        if (next == BUBBLE) {
             snprintf(shown_offer, sizeof shown_offer, "%s", offer);
+            shown_undo = offer_undo;
+        }
         phase = OPENING;
         phase_start = now_ms();
         render();
@@ -632,8 +661,10 @@ static void update(void)
             render();
         }
     } else if (want) {
-        if (next == BUBBLE)
+        if (next == BUBBLE) {
             snprintf(shown_offer, sizeof shown_offer, "%s", offer);
+            shown_undo = offer_undo;
+        }
         render();   /* el cursor se movió o cambió el aspecto */
     }
 
@@ -665,6 +696,7 @@ static struct {
     bool tells_cause;   /* la app dice quién cambió el texto */
     bool renewed;       /* el campo cambió sin que se notara en `active` */
     bool off;           /* aquí no: el cambio no salió como debía */
+    bool chromium;      /* el campo es de una app de la familia Chromium (ver ack) */
     double calm_until;  /* hasta cuándo no corregir (ms; ver `doubt`) */
     uint32_t hint, purpose;
 } field;
@@ -682,6 +714,28 @@ static struct {
     char after[64];             /* lo que había después del cursor */
 } fix;
 
+/* Deshacer en dos pasos, como en el iPhone. Antes un Retroceso justo después
+ * de una corrección devolvía tu palabra sin más, y uno dado por error te
+ * dejaba la errata. Ahora el primero solo lo OFRECE: sale la burbuja con lo
+ * que escribiste y una flecha. Otro Retroceso, o un clic en ella, lo acepta;
+ * cualquier otra cosa (seguir escribiendo, mover el cursor, UNDO_MS sin hacer
+ * nada) la quita y la corrección se queda.
+ *
+ * Ese segundo Retroceso tiene que ser un toque: dejar la tecla apretada para
+ * borrar de corrido manda muchos seguidos, y cambiar la palabra en medio se
+ * cruzaba con lo que la app iba borrando. Por eso se espera UNDO_PAUSE: si en
+ * ese rato llega otro cambio, estás borrando y no se deshace nada. */
+#define UNDO_MS 5000
+#define UNDO_PAUSE 140
+static struct {
+    bool offered;           /* la burbuja con tu palabra está a la vista */
+    double until;           /* hasta cuándo (ms) */
+    double confirm_at;      /* llegó el segundo Retroceso: deshacer a esta hora (0 = no) */
+    size_t gone;            /* los bytes que ese Retroceso ya borró */
+    size_t closing;         /* los bytes de signos pegados a la palabra */
+    char text[KEEP + 1];    /* cómo quedó `before` con la buena, sin el espacio */
+} undo;
+
 static double offer_at;             /* cuándo enseñar `offer_next` (0 = nada) */
 #ifdef WITH_AUTOCORRECT
 static char offer_next[128];
@@ -689,6 +743,9 @@ static char offer_next[128];
 static void offer_clear(void)
 {
     offer_at = 0;
+    offer_undo = false;
+    undo.offered = false;
+    undo.confirm_at = 0;
     if (offer[0]) {
         offer[0] = 0;
         update();
@@ -701,7 +758,9 @@ static void field_reset(void)
 {
     memset(&field, 0, sizeof field);
     memset(&fix, 0, sizeof fix);
+    memset(&undo, 0, sizeof undo);
     offer_at = 0;
+    offer_undo = false;
     offer[0] = 0;
 }
 
@@ -803,7 +862,7 @@ static void learn(const char *word)
  * como secreto. */
 static bool field_allows(void)
 {
-    return spelling && correcting && !paused && !caps && !field.off && !field.selecting
+    return spelling && correcting && !paused && !caps && !field.off && !field.chromium && !field.selecting
         && field.purpose == PURPOSE_NORMAL
         && !(field.hint & (HINT_HIDDEN_TEXT | HINT_SENSITIVE_DATA));
 }
@@ -996,7 +1055,24 @@ static void field_changed(void)
 
     const size_t n = strlen(field.before), was = strlen(old_before);
 
-    /* Retroceso justo después de corregir: devolver la que escribiste. Solo
+    /* La burbuja de deshacer está a la vista (ver `undo`). */
+    if (undo.offered) {
+        const size_t e = strlen(undo.text);
+        size_t k = 1;       /* la última letra, entera */
+        while (k < e && k < 4 && (undo.text[e - k] & 0xc0) == 0x80)
+            k++;
+        if (!undo.confirm_at && known && e > k && !strcmp(field.after, old_after)
+            && same(field.before, n, undo.text, e - k)) {
+            debug("undo: segundo Retroceso, se espera %d ms por si sigues borrando", UNDO_PAUSE);
+            undo.confirm_at = now_ms() + UNDO_PAUSE;
+            undo.gone = k;
+            return;
+        }
+        debug("undo: %s, la corrección se queda", undo.confirm_at ? "sigues borrando" : "hiciste otra cosa");
+        offer_clear();
+    }
+
+    /* Retroceso justo después de corregir: ofrecer la que escribiste. Solo
      * en los primeros segundos: más tarde es que estás editando otra cosa
      * (se vio un Retroceso 13 s después que deshizo «coordinación»). */
     if (fix.undoable && now_ms() >= fix.undo_until)
@@ -1010,11 +1086,15 @@ static void field_changed(void)
             expected[e - 1] = 0;
             const size_t closing = e - 1 - skip_closing(expected, e - 1);
             if (known && same(field.before, n, expected, e - 1)) {
-                char back[160];
-                snprintf(back, sizeof back, "%s%s", fix.was, expected + e - 1 - closing);
-                spare(fix.was);
+                debug("undo: Retroceso tras corregir, se ofrece «%s»", fix.was);
                 offer_clear();
-                replace(strlen(fix.now) + closing, back);
+                snprintf(undo.text, sizeof undo.text, "%s", expected);
+                undo.closing = closing;
+                undo.until = now_ms() + UNDO_MS;
+                undo.offered = true;
+                snprintf(offer, sizeof offer, "%s", fix.was);
+                offer_undo = true;
+                update();
                 return;
             }
         }
@@ -1087,6 +1167,39 @@ static void offer_due(void)
     update();
 }
 
+/* Devuelve la palabra que escribiste. `gone`: los bytes de la buena que ya
+ * borró el Retroceso que lo pidió (0 si fue un clic). */
+static void undo_apply(size_t gone)
+{
+    const size_t e = strlen(undo.text), bytes = strlen(fix.now) + undo.closing;
+    char back[160];
+    snprintf(back, sizeof back, "%s%s", fix.was, undo.text + e - undo.closing);
+    spare(fix.was);
+    offer_clear();
+    if (bytes > gone)
+        replace(bytes - gone, back);
+}
+
+/* Pasó UNDO_PAUSE desde el segundo Retroceso sin más cambios, o se acabó el
+ * tiempo de la burbuja. */
+static void undo_due(void)
+{
+    if (undo.confirm_at && now_ms() >= undo.confirm_at && im && active && !fix.pending)
+        undo_apply(undo.gone);
+    else
+        offer_clear();
+}
+
+/* Clic en la burbuja de deshacer. */
+static void undo_accept(void)
+{
+    const size_t n = strlen(field.before), e = strlen(undo.text);
+    if (im && active && !fix.pending && undo.offered && !undo.confirm_at && same(field.before, n, undo.text, e))
+        undo_apply(0);
+    else
+        offer_clear();
+}
+
 /* Clic en la palabra de la burbuja. */
 static void offer_accept(void)
 {
@@ -1114,6 +1227,8 @@ static void offer_reject(void)
 
 static void field_changed(void) {}
 static void offer_due(void) { offer_at = 0; }
+static void undo_due(void) {}
+static void undo_accept(void) {}
 static void offer_accept(void) {}
 static void offer_reject(void) {}
 
@@ -1139,12 +1254,130 @@ static void debug_window(void)
     debug("activate, ventana:%s", line);
 }
 
+/* El pid de la ventana activa, según Hyprland (el método de entrada no sabe
+ * de quién es el campo). Se le pregunta por su socket, sin lanzar nada; si no
+ * contesta enseguida, 0. */
+static int active_pid(void)
+{
+    const char *dir = getenv("XDG_RUNTIME_DIR"), *instance = getenv("HYPRLAND_INSTANCE_SIGNATURE");
+    struct sockaddr_un addr = { .sun_family = AF_UNIX };
+    if (!dir || !instance
+        || snprintf(addr.sun_path, sizeof addr.sun_path, "%s/hypr/%s/.socket.sock", dir, instance)
+           >= (int)sizeof addr.sun_path)
+        return 0;
+    const int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0)
+        return 0;
+    const struct timeval wait = { .tv_usec = 150000 };
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof wait);
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &wait, sizeof wait);
+    int pid = 0;
+    static const char ask[] = "j/activewindow";
+    if (!connect(fd, (struct sockaddr *)&addr, sizeof addr) && write(fd, ask, sizeof ask - 1) > 0) {
+        char reply[16384];
+        size_t got = 0;
+        ssize_t n;
+        while (got < sizeof reply - 1 && (n = read(fd, reply + got, sizeof reply - 1 - got)) > 0)
+            got += n;
+        reply[got] = 0;
+        const char *at = strstr(reply, "\"pid\":");
+        if (at)
+            pid = atoi(at + 6);
+    }
+    close(fd);
+    return pid;
+}
+
+/* ¿Ese proceso es de la familia Chromium (Chrome, Brave, Code y los demás
+ * Electron)? Todos llevan junto a su programa los mismos archivos de datos.
+ * Se mira dentro de la raíz del proceso: en Flatpak el programa está en una
+ * carpeta que desde fuera no existe. */
+static bool chromium_pid(int pid)
+{
+    static int known_pid;
+    static bool known;
+    if (pid <= 0)
+        return false;
+    if (pid == known_pid)
+        return known;
+    char link[64], exe[PATH_MAX], path[PATH_MAX + 96];
+    snprintf(link, sizeof link, "/proc/%d/exe", pid);
+    const ssize_t n = readlink(link, exe, sizeof exe - 1);
+    bool yes = false;
+    char *slash = NULL;
+    if (n > 0) {
+        exe[n] = 0;
+        slash = strrchr(exe, '/');
+    }
+    if (slash) {
+        static const char *const marks[] = { "icudtl.dat", "v8_context_snapshot.bin", "snapshot_blob.bin" };
+        *slash = 0;
+        for (size_t i = 0; i < sizeof marks / sizeof *marks && !yes; i++) {
+            snprintf(path, sizeof path, "/proc/%d/root%s/%s", pid, exe, marks[i]);
+            yes = !access(path, F_OK);
+        }
+    }
+    known_pid = pid;
+    known = yes;
+    return yes;
+}
+
+/* El acuse. Chromium (Chrome, Code y los demás Electron) no cuenta ni dónde
+ * está su cursor ni qué hay escrito hasta que el compositor le contesta
+ * `done`, y Hyprland solo se lo manda cuando el método de entrada confirma
+ * algo (commit). Un método de entrada de verdad confirma a cada rato; este,
+ * solo al corregir una palabra. Así que esas apps se quedaban esperando para
+ * siempre, y de ahí el cuadro de 500×500 de caret_known.
+ *
+ * Por eso, en esas apps, cada `done` se contesta con una confirmación vacía:
+ * no cambia nada, solo reciben su acuse y sueltan lo que tenían guardado. Hay
+ * que contestarlos todos: cada vez que la app cuenta algo, vuelve a esperar.
+ *
+ * SOLO a ellas (field.chromium, que se mira al activarse el campo). Las demás
+ * no lo necesitan, y a alguna le hace daño: Warp (winit) toma un `done` vacío
+ * por "pon aquí un texto en composición vacío" y con eso borra lo que tengas
+ * seleccionado.
+ *
+ * En esas mismas apps no se autocorrige (field_allows): antes del acuse no se
+ * veía su texto, y aplican el cambio con una tecla de retraso si van lentas,
+ * con lo que el borrado cae sobre otras letras. Pendiente de hacerlo bien.
+ *
+ * El freno: una app que contestara cada acuse con otro aviso haría un bucle
+ * sin fin. Ninguna conocida lo hace, pero si pasan de ACK_MAX en un segundo
+ * (dejar una tecla apretada da unos cien), en ese campo ya no se contesta
+ * más: se queda como antes de que existiera el acuse. */
+#define ACK_MAX 240
+static double ack_since;
+static int ack_count;
+static bool ack_off;
+
+static void ack(void)
+{
+    if (!field.chromium || ack_off)
+        return;
+    const double now = now_ms();
+    if (now - ack_since > 1000) {
+        ack_since = now;
+        ack_count = 0;
+    }
+    if (++ack_count > ACK_MAX) {
+        ack_off = true;
+        debug("acuse: más de %d por segundo, en este campo ya no se contesta", ACK_MAX);
+        return;
+    }
+    zwp_input_method_v2_commit(im, serial);
+}
+
 static void im_activate(void *d, struct zwp_input_method_v2 *m)
 {
     debug_window();
     /* Un campo nuevo: nada de lo que se sabía del anterior vale. */
     active_pending = true;
+    ack_off = false;    /* un campo nuevo: el freno empieza de cero */
+    ack_count = 0;
     field_reset();
+    field.chromium = chromium_pid(active_pid());
+    debug("activate: %s", field.chromium ? "familia Chromium, con acuse" : "sin acuse");
     field.renewed = true;
 }
 static void im_deactivate(void *d, struct zwp_input_method_v2 *m) { debug("deactivate"); active_pending = false; }
@@ -1190,6 +1423,8 @@ static void im_done(void *d, struct zwp_input_method_v2 *m)
         field.fresh = false;
         field_changed();
     }
+    if (active)
+        ack();
 }
 
 static void im_unavailable(void *d, struct zwp_input_method_v2 *m)
@@ -1519,7 +1754,9 @@ static void mouse_button(void *d, struct wl_pointer *p, uint32_t s, uint32_t t, 
     /* Hyprland también manda los clics en la sombra: esos no cuentan. */
     if (mouse_x < box_x || mouse_y < box_y || mouse_x > box_x + box_w || mouse_y > box_y + box_h)
         return;
-    if (mouse_x >= box_x + box_w - close_w)
+    if (offer_undo)
+        undo_accept();
+    else if (mouse_x >= box_x + box_w - close_w)
         offer_reject();
     else
         offer_accept();
@@ -1611,6 +1848,12 @@ int main(int argc, char **argv)
             if (timeout < 0 || left < timeout)
                 timeout = left;
         }
+        if (undo.offered) {
+            const double at = undo.confirm_at ? undo.confirm_at : undo.until;
+            const int left = (int)fmax(0, at - now_ms()) + 1;
+            if (timeout < 0 || left < timeout)
+                timeout = left;
+        }
         if (poll(fds, 3, timeout) < 0 && errno != EINTR) {
             wl_display_cancel_read(display);
             return 1;
@@ -1638,5 +1881,7 @@ int main(int argc, char **argv)
             render();
         if (offer_at > 0 && now_ms() >= offer_at)
             offer_due();
+        if (undo.offered && now_ms() >= (undo.confirm_at ? undo.confirm_at : undo.until))
+            undo_due();
     }
 }

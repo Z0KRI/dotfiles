@@ -14,7 +14,9 @@ pragma Singleton
 //   2. caps-focus (accesibilidad): para las apps que por text-input no dicen
 //      dónde está su cursor pero por accesibilidad sí (Code), y para los
 //      navegadores (Zen), que por text-input cuentan dónde ESTABA el cursor
-//      y por accesibilidad dónde está. Esa pastilla la dibuja modules/caps,
+//      y por accesibilidad dónde está. Esa pastilla la dibuja modules/caps
+//      (en los campos armados por piezas, como el de WhatsApp, caps-focus
+//      baja hasta el párrafo que tiene el cursor),
 //      en la posición de la ventana más la del cursor dentro de ella.
 //      En GTK y Qt no se usa aunque contesten: sus coordenadas por
 //      accesibilidad vienen corridas unos píxeles (cuentan la sombra de la
@@ -35,11 +37,15 @@ Singleton {
     readonly property bool atCaret: root.engaged && CapsLockRepository.atCaret
 
     // El campo con el foco según accesibilidad, solo si es de la ventana que
-    // tienes delante (el pid de las dos coincide).
+    // tienes delante (el pid de las dos coincide, o son de la misma app).
     readonly property var field: {
         const field = CapsLockRepository.field;
         const window = root.window;
-        return field && window && field.pid === window.pid ? field : null;
+        if (!field || !window)
+            return null;
+        // Una app aislada (Flatpak) contesta con el pid de su intermediario;
+        // caps-focus dice cuáles son los demás procesos de esa misma app.
+        return field.pid === window.pid || (field.pids ?? []).includes(window.pid) ? field : null;
     }
 
     // La ventana activa ({ pid, x, y, width, height }). Se vuelve a leer
@@ -69,6 +75,9 @@ Singleton {
     // Los toolkits cuyo cursor por accesibilidad es de fiar.
     readonly property var trusted: ["Gecko", "Chromium"]
 
+    // Los que lo dan en píxeles de la pantalla (ver `anchor`).
+    readonly property var devicePixels: ["Gecko", "Chromium"]
+
     // Esta app dice bien su cursor por accesibilidad: manda esa pastilla y
     // caps-caret se calla.
     readonly property bool preferField: root.field !== null && root.field.caret !== null
@@ -85,8 +94,13 @@ Singleton {
         if (!root.shown)
             return Qt.point(0, 0);
         const caret = root.field.caret;
-        return Qt.point(root.window.x + caret.x,
-                        root.window.y + caret.y + caret.h + root.ui.px(Theme.capsLock.below));
+        // Los navegadores dan el cursor en píxeles de la pantalla, no en los
+        // de la ventana: con el monitor a 1.2 venía todo un 20 % corrido, y
+        // en la parte de abajo de la pantalla se salía de ella y no se veía.
+        const k = root.devicePixels.includes(root.field.toolkit)
+            ? Math.max(1, HyprlandRepository.focusedMonitorScale) : 1;
+        return Qt.point(root.window.x + caret.x / k,
+                        root.window.y + (caret.y + caret.h) / k + root.ui.px(Theme.capsLock.below));
     }
 
     // ── Cómo se ve ──

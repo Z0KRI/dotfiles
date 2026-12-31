@@ -154,7 +154,8 @@ SettingsPage {
         header: "Entrada de texto"
         footer: Autocorrect.available
             ? "La corrección sale debajo del cursor y se aplica con el espacio. Retroceso, justo "
-              + "después, deja la palabra como la escribiste. En español y en inglés; no en "
+              + "después, ofrece la palabra como la escribiste, y otro Retroceso la recupera. "
+              + "En español y en inglés; no en "
               + "terminales, editores de código ni contraseñas."
             : "Faltan los diccionarios. Instálalos con ./install.sh y reinicia la shell."
 

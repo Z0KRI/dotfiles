@@ -26,6 +26,9 @@ nada a nadie.
 Mensajes (stdout, una línea JSON cada uno)
 ------------------------------------------
     {"focus": {"pid": 123,
+               "pids": [124, 130],                        los demás procesos
+                                                          de la misma app, si
+                                                          va aislada (Flatpak)
                "toolkit": "Gecko",                        de qué está hecha
                                                           la app (GTK, Qt,
                                                           Gecko, Chromium)
@@ -44,7 +47,9 @@ sabría hasta la próxima tecla). Si stdin se cierra, termina.
 
 import json
 import os
+import re
 import sys
+import time
 
 try:
     import gi
@@ -68,6 +73,44 @@ TEXT_ROLES = {"text", "entry", "password text", "terminal", "document text",
 # preguntarle cosas a Qt por accesibilidad le hace soltar un aviso en el log.
 SHELL_PID = os.getppid()
 
+# ── Apps aisladas (Flatpak) ──
+#
+# Una app de Flatpak no habla con el bus de accesibilidad directamente sino a
+# través de un intermediario (xdg-dbus-proxy), así que el pid que da AT-SPI es
+# el del intermediario y no el de la ventana, y la shell no los emparejaría
+# nunca. Los dos viven en el mismo grupo de systemd, uno por cada vez que
+# abres la app (app-flatpak-<app>-<instancia>.scope): los procesos de ese grupo
+# son "la misma app". Solo se mira en esos grupos: en cualquier otro (una app
+# abierta desde una terminal comparte el de la terminal) sería emparejar de más.
+FLATPAK_SCOPE = re.compile(r"^0::(/.*/app-flatpak-[^/]+\.scope)$", re.M)
+PEERS_TTL = 10      # segundos: el proceso de la ventana no cambia; los demás van y vienen
+
+peers = {}          # pid → (cuándo se leyó, [pids del mismo grupo])
+
+
+def peers_of(pid):
+    """Los demás procesos de la misma app aislada, o [] si no lo es."""
+    known = peers.get(pid)
+    now = time.monotonic()
+    if known and now - known[0] < PEERS_TTL:
+        return known[1]
+    found = []
+    try:
+        with open(f"/proc/{pid}/cgroup") as f:
+            scope = FLATPAK_SCOPE.search(f.read())
+        if scope:
+            with open(f"/sys/fs/cgroup{scope.group(1)}/cgroup.procs") as f:
+                found = sorted(int(line) for line in f if line.strip() and int(line) != pid)
+    except (OSError, ValueError):
+        found = []
+    peers[pid] = (now, found)
+    return found
+
+
+def same_app(pid, other):
+    return pid == other or other in peers_of(pid)
+
+
 focused = None      # el último campo con el foco (el objeto de AT-SPI)
 active = False      # la shell quiere saber (Bloq Mayús encendido)
 last = None         # lo último que se dijo, para no repetirlo
@@ -90,9 +133,58 @@ def extents(acc, offset):
     return box if box.height > 0 else None
 
 
+# El "hueco" con que un texto marca que ahí va otro objeto metido.
+EMBEDDED = "\ufffc"
+
+
+def holder(acc):
+    """El objeto que de verdad tiene el cursor.
+
+    En los campos armados por piezas (la caja de WhatsApp, Gmail, los
+    editores de las páginas) el campo con el foco no tiene letras: tiene un
+    hueco por párrafo, y el texto y el cursor están dentro de ese párrafo. Al
+    campo de fuera el cursor siempre le sale al principio, y la pastilla se
+    quedaba ahí en vez de seguir lo que escribes. Se baja mientras el cursor
+    caiga en un hueco."""
+    for _ in range(8):
+        try:
+            offset = Atspi.Text.get_caret_offset(acc)
+            if offset < 0 or offset >= Atspi.Text.get_character_count(acc):
+                return acc
+            if Atspi.Text.get_text(acc, offset, offset + 1) != EMBEDDED:
+                return acc
+            index = Atspi.Hypertext.get_link_index(acc, offset)
+            link = Atspi.Hypertext.get_link(acc, index) if index >= 0 else None
+            inner = link.get_object(0) if link else None
+            if inner is None or "Text" not in inner.get_interfaces():
+                return acc
+            if Atspi.Text.get_caret_offset(inner) < 0:
+                return acc
+            acc = inner
+        except GLib.Error:
+            return acc
+    return acc
+
+
+def inside(acc, outer):
+    """¿`acc` está dentro de `outer`? (unos pocos niveles: un párrafo, un renglón)"""
+    node = acc
+    for _ in range(6):
+        try:
+            node = node.get_parent()
+        except GLib.Error:
+            return False
+        if node is None:
+            return False
+        if node == outer:
+            return True
+    return False
+
+
 def caret_of(acc):
     """Dónde está el cursor: a la izquierda de la letra que le sigue, o a la
     derecha de la anterior si está al final de la línea."""
+    acc = holder(acc)
     try:
         offset = Atspi.Text.get_caret_offset(acc)
     except GLib.Error:
@@ -155,7 +247,7 @@ def report():
     except GLib.Error:
         say({"focus": None})
         return
-    say({"focus": {"pid": pid, "toolkit": toolkit_of(focused),
+    say({"focus": {"pid": pid, "pids": peers_of(pid), "toolkit": toolkit_of(focused),
                    "caret": caret_of(focused), "popup": popup_of(focused)}})
 
 
@@ -180,7 +272,10 @@ def on_event(event):
         elif focused is not None and acc == focused:
             focused = None
         report()
-    elif acc == focused or (focused is None and is_text(acc)):
+    elif acc == focused or (focused is not None and inside(acc, focused)):
+        # El cursor se movió en el campo, o en una de sus piezas (ver holder).
+        report()
+    elif focused is None and is_text(acc):
         # Hay apps que no avisan del foco y sí del cursor.
         focused = acc
         report()
@@ -206,7 +301,7 @@ def app_of(pid):
             owner = a11y.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
                                    "GetConnectionUnixProcessID", GLib.Variant("(s)", (name,)),
                                    GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 2000, None).unpack()[0]
-            if owner == pid:
+            if same_app(owner, pid):
                 return Atspi.get_desktop(0).get_child_at_index(index)
     except GLib.Error:
         pass
@@ -247,7 +342,7 @@ def on_stdin(channel, condition):
         last = None
         if active and pid.isdigit():
             try:
-                stale = focused is None or focused.get_process_id() != int(pid)
+                stale = focused is None or not same_app(focused.get_process_id(), int(pid))
             except GLib.Error:
                 stale = True
             if stale and int(pid) != SHELL_PID:

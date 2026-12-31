@@ -13,6 +13,9 @@ Singleton {
     // El monitor enfocado (el que tiene el ratón con follow_mouse).
     readonly property string focusedMonitorName: Hyprland.focusedMonitor?.name ?? ""
 
+    // La escala del monitor enfocado (1.2 = todo un 20 % más grande).
+    readonly property real focusedMonitorScale: Hyprland.focusedMonitor?.scale ?? 1
+
     // `hasFullscreen` es propiedad del workspace en Quickshell 0.3, y
     // Quickshell la relee solo cuando Hyprland emite `fullscreen`: no hace
     // falta escuchar eventos a mano.

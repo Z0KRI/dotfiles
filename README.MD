@@ -340,7 +340,9 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
   - `data/input/caps-caret.c` se presenta como método de entrada
     (input-method-v2), y la pastilla
     es su ventana emergente, la que Hyprland pega al cursor de las apps que
-    usan text-input (GTK, Qt, Ghostty). No toca lo que escribes. Se compila
+    usan text-input (GTK, Qt, Ghostty, y también Chrome, Code y los demás
+    Electron: esos esperan un acuse antes de decir dónde está su cursor, y
+    caps-caret se lo da). No toca lo que escribes. Se compila
     solo al arrancar la shell (`caps-caret.sh`, en `~/.cache/dotfiles`).
   - `data/input/caps-focus.py` pregunta por accesibilidad (AT-SPI) en las
     apps que por text-input no lo dicen bien: Code (necesita
@@ -356,9 +358,11 @@ de la shell. Es la dirección "C · Marco" del lienzo de diseño *Shell orgánic
 
 - **Autocorrección**, como la de macOS: al escribir mal una palabra sale debajo
   del cursor la buena, y con el espacio se cambia (o con un clic en ella).
-  Retroceso justo después (en 3 segundos) deja la tuya, y esa no se vuelve a
-  cambiar hasta reiniciar la shell; no se guarda, porque casi siempre es que
-  la corrección no era la que querías. Para que la aprenda para siempre, la ×
+  Retroceso justo después (en 3 segundos) ofrece volver a la tuya, como en el
+  iPhone: sale la burbuja con lo que escribiste y una flecha, y otro Retroceso
+  (o un clic en ella) la devuelve; si sigues escribiendo, la corrección se
+  queda. La que recuperas no se vuelve a cambiar hasta reiniciar la shell; no
+  se guarda, porque casi siempre es que la corrección no era la que querías. Para que la aprenda para siempre, la ×
   de la burbuja. Se apaga, y se olvidan las aprendidas, en Ajustes › Teclado.
   - La hace el mismo `caps-caret.c`: solo puede haber un método de entrada.
     Mientras está encendida lo es todo el tiempo, así que fcitx5 o ibus no

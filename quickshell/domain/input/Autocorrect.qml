@@ -2,8 +2,8 @@ pragma Singleton
 
 // DOMINIO: la autocorrección, como la de macOS: al escribir mal una palabra
 // sale debajo del cursor la buena, y al poner el espacio se cambia. Con
-// Retroceso (justo después) vuelve la tuya, y ya no se corrige; la × de la
-// burbuja hace lo mismo sin llegar a cambiarla.
+// Retroceso (justo después) se ofrece volver a la tuya, y con otro vuelve y ya
+// no se corrige; la × de la burbuja hace lo mismo sin llegar a cambiarla.
 //
 // Quien ve lo que escribes y decide la corrección es data/input/caps-caret.c
 // con autocorrect.c. Aquí se decide:
@@ -37,9 +37,11 @@ Singleton {
     // ── Dónde no ──
 
     readonly property var code: [
-        /^(code|code-oss|codium|vscodium|cursor|zed|dev\.zed\.zed|kate|neovide|emacs)$/i,
+        /^((code|code-oss|code-insiders|codium|vscodium|cursor|windsurf)(-url-handler)?|zed|dev\.zed\.zed(-preview)?|kate|neovide|emacs)$/i,
+        // Los mismos editores instalados con Flatpak: su clase es el id de la app.
+        /^(com\.visualstudio\.code(-oss|\.insiders)?|com\.vscodium\.codium(-insiders)?|com\.cursor\.cursor)$/i,
         /^jetbrains-/i,
-        /^(com\.mitchellh\.ghostty|dev\.warp\.warp|warp-terminal|kitty|alacritty|foot|org\.wezfurlong\.wezterm)$/i
+        /^(com\.mitchellh\.ghostty|dev\.warp\.warp|warp-terminal|kitty|alacritty|foot|footclient|org\.kde\.konsole|org\.wezfurlong\.wezterm)$/i
     ]
 
     // { clase: cuántas veces no hizo bien el cambio }. A la segunda se la

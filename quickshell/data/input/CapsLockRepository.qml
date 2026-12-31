@@ -17,6 +17,10 @@ pragma Singleton
 // ahí). Por eso este repositorio le pasa cómo se ve (`setStyle`), y se lo
 // vuelve a pasar cada vez que arranca.
 //
+// caps-caret también les da a las apps de la familia Chromium (Chrome, Code y
+// los demás Electron) el acuse que esperan antes de decir dónde está su cursor: ver `ack`
+// en caps-caret.c. Y deshace una corrección en dos pasos (ver `undo` ahí).
+//
 // caps-caret vive lo que la shell: está quieto esperando a Hyprland y lee la
 // luz de Bloq Mayús cada 120 ms. caps-focus arranca la primera vez que
 // activas Bloq Mayús y desde ahí también vive lo que la shell, pero solo
