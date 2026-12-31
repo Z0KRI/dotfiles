@@ -1,8 +1,18 @@
 //@ pragma DropExpensiveFonts
+//@ pragma Env QSG_NO_DEPTH_BUFFER=1
+//@ pragma Env QSG_NO_STENCIL_BUFFER=1
 
 // Pragmas (van antes de cualquier import):
 //   DropExpensiveFonts  fontconfig ignora las fuentes .woff/.woff2, que se
 //                       descomprimen en memoria. Tus fuentes son .ttf.
+//   QSG_NO_DEPTH_BUFFER, QSG_NO_STENCIL_BUFFER
+//                       Qt reserva por ventana una memoria de profundidad y
+//                       de recorte que aquí no hace falta: unos 100 MB por
+//                       cada una a pantalla completa (a 2304x1440), y hay
+//                       cuatro siempre vivas. A cambio, NO funciona recortar
+//                       (`clip: true`) algo GIRADO, él o quien lo contiene:
+//                       se saldría de su caja. Los recortes rectos, los
+//                       redondos (ClippingRectangle) y las Shape sí.
 //   UseQApplication     NO está a propósito: solo lo necesitan los menús
 //                       nativos de la bandeja. La bandeja sí se usa (para
 //                       LibrePods), pero su menú se lee desde QML, sin abrirlo.
