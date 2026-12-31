@@ -8,6 +8,7 @@
 #   ./install.sh --check       solo revisa qué falta; no cambia nada
 #   ./install.sh --missing     solo lo que falta (paquetes y plugins), uno por línea (lo usa update.sh)
 #   ./install.sh --hyprglass   solo el plugin del vidrio en vivo: compilar y cargar (lo sugiere Ajustes)
+#   ./install.sh --charge-limit solo el tope de carga de la MacBook 12" 2017 (Ajustes › Batería › Carga optimizada)
 #   ./install.sh --blueferry   además instala o actualiza BlueFerry (iPhone)
 #   ./install.sh --calls       además prepara las llamadas del iPhone (oFono)
 #   ./install.sh --airpods     además LibrePods (AirPods); te pregunta por el modo Apple
@@ -559,6 +560,43 @@ EOF
     done
 }
 
+# ── Tope de carga en las MacBook ──────────────────────────────────────
+#
+# Ajustes › Batería › Carga optimizada necesita poner un límite, y en estas
+# MacBook vive en el chip de Apple: Linux no lo ofrece en /sys. Lo cambia
+# quickshell/data/power/charge-limit.py, que la shell llama como root. Por eso
+# se copia fuera de tu carpeta (de root: nadie más lo puede editar) y una regla
+# de polkit deja usarlo sin contraseña.
+#
+# Para quitarlo:
+#   sudo /usr/local/lib/dotfiles/charge-limit 100
+#   sudo rm /usr/local/lib/dotfiles/charge-limit /var/lib/dotfiles/charge-limit \
+#           /etc/polkit-1/rules.d/49-dotfiles-charge-limit.rules
+CHARGE_LIMIT=/usr/local/lib/dotfiles/charge-limit
+
+# Los mismos modelos que acepta el programa (MODELOS).
+limit_machine() {
+    local model
+    model="$(cat /sys/class/dmi/id/product_name 2>/dev/null)" || return 1
+    [[ "$model" == "MacBook10,1" ]]
+}
+
+install_charge_limit() {
+    local rule=/etc/polkit-1/rules.d/49-dotfiles-charge-limit.rules
+    if ! cmp -s "$DOTFILES/quickshell/data/power/charge-limit.py" "$CHARGE_LIMIT"; then
+        sudo install -Dm755 -o root -g root "$DOTFILES/quickshell/data/power/charge-limit.py" "$CHARGE_LIMIT"
+    fi
+    if ! sudo cmp -s "$DOTFILES/polkit/49-dotfiles-charge-limit.rules" "$rule"; then
+        sudo install -Dm644 "$DOTFILES/polkit/49-dotfiles-charge-limit.rules" "$rule"
+    fi
+    # Pregunta el tope de ahora y lo apunta para la shell. No lo cambia.
+    if sudo "$CHARGE_LIMIT" read; then
+        ok "tope de carga (Ajustes › Batería › Salud de la batería › Carga optimizada)"
+    else
+        warn "el chip no contestó: Carga optimizada no saldrá en Ajustes"
+    fi
+}
+
 enable_services() {
     say "Servicios"
 
@@ -601,6 +639,10 @@ enable_services() {
     else
         sudo install -Dm644 "$DOTFILES/polkit/49-dotfiles-timezone.rules" "$rule" \
             && ok "regla de polkit: zona horaria sin contraseña"
+    fi
+
+    if limit_machine; then
+        install_charge_limit
     fi
 
     # El timer corre una vez al día: la primera vez no hay índice todavía y
@@ -1404,6 +1446,15 @@ check() {
         problems=$((problems + 1))
     fi
 
+    if limit_machine; then
+        if cmp -s "$DOTFILES/quickshell/data/power/charge-limit.py" "$CHARGE_LIMIT" && [[ -r /var/lib/dotfiles/charge-limit ]]; then
+            ok "tope de carga: $(cat /var/lib/dotfiles/charge-limit) %"
+        else
+            warn "tope de carga sin instalar o viejo: sin Carga optimizada en Ajustes (./install.sh --charge-limit)"
+            problems=$((problems + 1))
+        fi
+    fi
+
     # Code solo lo dice con su accesibilidad encendida (ver code_accessibility).
     local code_dir
     for code_dir in "Code" "Code - OSS" "VSCodium"; do
@@ -1531,14 +1582,14 @@ check() {
 }
 
 usage() {
-    sed -n '3,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 
 # ── Principal ─────────────────────────────────────────────────────────
 
 main() {
-    local only_links=false only_check=false only_missing=false only_hyprglass=false with_blueferry=false with_calls=false
+    local only_links=false only_check=false only_missing=false only_hyprglass=false only_limit=false with_blueferry=false with_calls=false
     local with_airpods=false with_taildrop=false with_gdrive=false with_glass=false arg
     for arg in "$@"; do
         case "$arg" in
@@ -1546,6 +1597,7 @@ main() {
             --check)     only_check=true ;;
             --missing)   only_missing=true ;;
             --hyprglass) only_hyprglass=true ;;
+            --charge-limit) only_limit=true ;;
             --blueferry) with_blueferry=true ;;
             --calls)     with_calls=true ;;
             --airpods)   with_airpods=true ;;
@@ -1567,6 +1619,12 @@ main() {
 
     if $only_hyprglass; then
         install_hyprglass
+        return
+    fi
+
+    if $only_limit; then
+        limit_machine || die "este equipo no lo necesita o no está probado (ver quickshell/data/power/charge-limit.py)"
+        install_charge_limit
         return
     fi
 

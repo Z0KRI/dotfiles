@@ -9,6 +9,7 @@ pragma ComponentBehavior: Bound
 //
 //   Batería                                   76 %
 //   Fuente de energía: Batería
+//   Cargar al 100 % esta vez     (enchufada y con carga optimizada)
 //   ──────────
 //   Modo de energía
 //   (◉) Bajo consumo   ( ) Automático   ( ) Alto rendimiento
@@ -142,9 +143,25 @@ FrameDrawer {
     // "Quedan 3 h 20 min" o "Carga completa en 40 min", cuando UPower ya lo
     // sabe estimar. Lleno y enchufado no hay nada que contar.
     Caption {
-        visible: Battery.remaining !== "" && !Battery.full
+        visible: Battery.remaining !== "" && !Battery.full && !(Battery.plugged && BatteryHealth.limited)
         text: Battery.plugged ? "Carga completa en " + Battery.remaining : "Quedan " + Battery.remaining
         bottomPadding: root.ui.px(2)
+    }
+
+    // Con carga optimizada, lo que UPower estima (hasta el 100 %) no vale.
+    Caption {
+        visible: Battery.plugged && BatteryHealth.limited
+        text: BatteryHealth.held ? "Carga en espera: funciona con el cargador" : "La carga se detendrá en 80 %"
+        bottomPadding: root.ui.px(2)
+    }
+
+    MenuItem {
+        visible: Battery.plugged && BatteryHealth.fullOnceSupported && BatteryHealth.optimized
+        enabled: !BatteryHealth.applying
+        icon: Theme.systemIcons.batteryLevel.full
+        text: BatteryHealth.fullOnce ? "Volver a detenerse en 80 %" : "Cargar al 100 % esta vez"
+        contentColor: Theme.glass.content
+        onTriggered: BatteryHealth.setFullOnce(!BatteryHealth.fullOnce)
     }
 
     Separator {}

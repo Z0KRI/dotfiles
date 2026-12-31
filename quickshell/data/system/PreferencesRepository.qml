@@ -53,6 +53,7 @@ Singleton {
     property alias barShowActiveApp: adapter.barShowActiveApp
     property alias barShowBattery: adapter.barShowBattery
     property alias lowPowerMode: adapter.lowPowerMode
+    property alias chargeFullOnce: adapter.chargeFullOnce
     property alias barShowBatteryPercent: adapter.barShowBatteryPercent
     property alias barShowWifi: adapter.barShowWifi
     property alias barShowAirPods: adapter.barShowAirPods
@@ -145,6 +146,8 @@ Singleton {
             // Modo de bajo consumo: "never", "always", "battery" (solo con la
             // batería) o "adapter" (solo con el cargador). Ajustes › Batería.
             property string lowPowerMode: "never"
+            // "Cargar al 100 % esta vez" (domain/power/BatteryHealth).
+            property bool chargeFullOnce: false
             property bool barShowBatteryPercent: true
             property bool barShowAirPods: true          // los AirPods, mientras están conectados
             property bool barShowWifi: true             // el ícono de red (cable o Wi-Fi)

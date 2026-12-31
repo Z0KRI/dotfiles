@@ -443,6 +443,17 @@ contra 81 °C).
   `qs ipc call boost dump` (qué se pidió, qué se dio, por qué se negó y cuánto
   tardó). Las reglas y sus números están en `quickshell/domain/power/Boost.qml`.
 
+## Carga optimizada
+
+En **Ajustes › Batería › Salud de la batería (i)**: detiene la carga en 80 %.
+Enchufada, el equipo funciona con el cargador y la batería solo ayuda en los
+picos. **Cargar al 100 % esta vez** (ahí o en el menú de la batería) quita el
+límite y lo devuelve solo al desenchufar, o tras dos horas llena.
+
+Sale si Linux ofrece el límite en `/sys` (pide contraseña y sin "esta vez"). En
+la MacBook 12" 2017 vive en el chip de Apple: `./install.sh --charge-limit`
+instala `charge-limit.py` y su permiso; cómo quitarlo está en `install.sh`.
+
 ## Shaders
 
 El liquid glass dibujado por la shell (sin hyprglass) usa shaders de

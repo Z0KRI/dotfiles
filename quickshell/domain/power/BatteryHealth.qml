@@ -13,7 +13,11 @@ pragma Singleton
 //   - Carga optimizada = detener la carga en 80 %. Solo si el equipo deja
 //     poner un límite (charge_control_end_threshold); si no, no se ofrece.
 //     (La de Apple aprende tus horarios; esta es un límite fijo, que es lo
-//     que Linux puede hacer en casi cualquier laptop.)
+//     que Linux puede hacer en casi cualquier laptop.) Enchufada y en el
+//     límite, el equipo funciona con el cargador y la batería descansa.
+//   - "Cargar al 100 % esta vez" quita el límite y lo devuelve solo: al
+//     desenchufar, o tras dos horas llena en el cargador (llena y quieta es
+//     como más se desgasta). Solo donde el límite se cambia sin contraseña.
 //   - Modo de bajo consumo: Nunca, Siempre, Solo con la batería o Solo con el
 //     adaptador. Se aplica al cambiarlo y cada vez que conectas o quitas el
 //     cargador, con power-profiles-daemon. Al salir de él vuelve a
@@ -65,23 +69,90 @@ Singleton {
 
     // ── Carga optimizada ────────────────────────────────────
     readonly property bool optimizedSupported: root.batteries.some(b => b.threshold >= 0)
-    readonly property bool optimized: root.batteries.some(b => b.threshold > 0 && b.threshold <= 80)
+    // El límite está puesto AHORA. `optimized` es lo que elegiste: sigue
+    // encendido mientras cargas al 100 % "esta vez".
+    readonly property bool limited: root.batteries.some(b => b.threshold > 0 && b.threshold <= 80)
+    readonly property bool optimized: root.limited || root.fullOnce
+
+    readonly property bool fullOnceSupported: root.batteries.some(b => b.silent)
+    readonly property bool fullOnce: PreferencesRepository.chargeFullOnce && root.fullOnceSupported
+
+    // Enchufada y detenida en el límite. El chip dice "llena" al llegar a él,
+    // así que esto se mira antes que Battery.full.
+    readonly property bool held: Battery.plugged && !Battery.charging && root.limited
+                                 && Battery.percent >= 77 && Battery.percent < 99
     readonly property bool applying: BatteryInfoRepository.applying
     readonly property string error: BatteryInfoRepository.lastError
 
     function setOptimized(on: bool): void {
+        if (root.applying || !root.optimizedSupported)
+            return;
+        PreferencesRepository.chargeFullOnce = false;
         BatteryInfoRepository.setThreshold(on ? 80 : 100);
+    }
+
+    function setFullOnce(on: bool): void {
+        if (root.applying || !root.fullOnceSupported || !root.optimized)
+            return;
+        root._fullSince = 0;
+        if (on)
+            PreferencesRepository.chargeFullOnce = true;
+        BatteryInfoRepository.setThreshold(on ? 100 : 80);
+    }
+
+    // `chargeFullOnce` se borra cuando el límite YA volvió, no al pedirlo: si
+    // falla, se reintenta al minuto. Y si lo que falló fue quitarlo, también
+    // se borra aquí, porque el límite sigue puesto.
+    onApplyingChanged: root._settle()
+    onLimitedChanged: root._settle()
+
+    function _settle(): void {
+        if (!root.applying && root.limited && PreferencesRepository.chargeFullOnce)
+            PreferencesRepository.chargeFullOnce = false;
+    }
+
+    // Unix desde cuando está llena en el cargador (0 = no lo está).
+    property real _fullSince: 0
+    // Ya se volvió a poner el límite en esta conexión del cargador.
+    property bool _restored: false
+
+    // Cada minuto y al quitar el cargador.
+    function _tendLimit(): void {
+        if (root.applying || !root.infoLoaded || !root.fullOnceSupported || Battery.percent < 0)
+            return;
+
+        const now = Date.now() / 1000;
+        if (!Battery.plugged)
+            root._restored = false;
+
+        if (root.fullOnce) {
+            if (!Battery.plugged || Battery.percent < 99)
+                root._fullSince = 0;
+            else if (root._fullSince === 0)
+                root._fullSince = now;
+
+            if (!Battery.plugged || (root._fullSince > 0 && now - root._fullSince > 2 * 3600))
+                root.setFullOnce(false);
+            return;
+        }
+
+        // Se pasó del límite cargando: el chip lo olvidó (al restablecer el
+        // SMC vuelve a 100). Se le pone otra vez, una por conexión.
+        if (root.limited && Battery.charging && Battery.percent >= 85 && !root._restored) {
+            root._restored = true;
+            BatteryInfoRepository.setThreshold(80);
+        }
     }
 
     // ── El estado, para el subtítulo ────────────────────────
     readonly property string statusText: {
         if (Battery.percent < 0)
             return "";
+        // Enchufada, sin cargar y detenida en el límite: macOS lo llama así.
+        if (root.held)
+            return "Carga en espera · " + Battery.percent + " %";
         if (Battery.plugged && (Battery.full || Battery.percent >= 99))
             return "Totalmente cargada";
-        // Enchufada, sin cargar y detenida en el límite: macOS lo llama así.
-        if (Battery.plugged && !Battery.charging && root.optimized && Battery.percent >= 78)
-            return "Carga en espera · " + Battery.percent + " %";
         if (Battery.charging)
             return "Cargando · " + Battery.percent + " %";
         return "Nivel de batería: " + Battery.percent + " %";
@@ -158,6 +229,7 @@ Singleton {
     // ese momento, para no pelear con quien cambie el modo por otro lado.
     property bool _plugged: Battery.plugged
     on_PluggedChanged: {
+        root._tendLimit();
         if (root.lowPowerMode === "battery" || root.lowPowerMode === "adapter")
             root.applyLowPower();
     }
@@ -203,6 +275,7 @@ Singleton {
         if (Battery.percent >= 0)
             BatteryHistoryRepository.record(t, Battery.percent, Battery.plugged, seconds);
         root.now = t;
+        root._tendLimit();
     }
 
     Timer {

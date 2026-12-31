@@ -17,7 +17,9 @@ pragma Singleton
 //   2. CAMBIAR el límite de carga. Es de root, así que va por pkexec, como
 //      Ajustes › Teclado: se escribe en /sys para que valga YA, y una regla
 //      de udev para que valga al reiniciar (muchos equipos lo olvidan al
-//      apagarse).
+//      apagarse). En las MacBook que guardan el tope en el chip de Apple
+//      no hay archivo en /sys: lo cambia charge-limit.py, que ./install.sh
+//      deja instalado como root con permiso para usarse sin contraseña.
 //   3. EL MODO DE ENERGÍA, con powerprofilesctl (power-profiles-daemon):
 //      leerlo y cambiarlo entre "power-saver", "balanced" y "performance".
 //      Sin ese programa, `profile` queda vacío.
@@ -33,9 +35,10 @@ Singleton {
     property bool loaded: false
 
     // [{ name, manufacturer, model, technology, cycles, energyFull,
-    //    energyDesign, threshold, thresholdFile }]
+    //    energyDesign, threshold, thresholdFile, silent }]
     //   energy*: en Wh (0 si no se sabe). cycles: -1 si no se sabe.
     //   threshold: el límite de carga en %, o -1 si el equipo no lo tiene.
+    //   silent: se cambia sin contraseña (con charge-limit.py).
     property var batteries: []
 
     // El historial de UPower: [{ t (unix), level (0-100), charging }],
@@ -77,10 +80,22 @@ Singleton {
 
         root.lastError = "";
         root.applying = true;
+        writer.percent = percent;
+
+        if (root.batteries.some(b => b.silent)) {
+            writer.command = ["pkexec", root.limitHelper, String(percent)];
+            writer.running = true;
+            return;
+        }
+
         PolkitRepository.expect("Ajustes del Sistema", "cambiar hasta dónde se carga la batería");
         writer.command = ["pkexec", "/bin/sh", "-c", root.writeScript, "sh", String(percent)];
         writer.running = true;
     }
+
+    // La copia de root de charge-limit.py, y dónde apunta el tope que puso.
+    readonly property string limitHelper: "/usr/local/lib/dotfiles/charge-limit"
+    readonly property string limitNote: "/var/lib/dotfiles/charge-limit"
 
     // Lo que corre como root. El valor va como argumento ($1) y se revisa
     // aquí adentro: nunca se pega al texto del script.
@@ -219,8 +234,10 @@ Singleton {
         "    [ -r \"$bat/$f\" ] && printf '%s\\t%s\\n' \"$f\" \"$(cat \"$bat/$f\" 2>/dev/null)\"",
         "  done",
         "  for f in charge_control_end_threshold charge_stop_threshold; do",
-        "    [ -e \"$bat/$f\" ] && printf 'threshold_file\\t%s\\n' \"$f\" && break",
+        "    [ -e \"$bat/$f\" ] && printf 'threshold_file\\t%s\\n' \"$f\" && continue 2",
         "  done",
+        "  [ \"${bat##*/}\" = BAT0 ] && [ -x '" + root.limitHelper + "' ] && [ -r '" + root.limitNote + "' ] \\",
+        "    && printf 'threshold_file\\tsmc\\nsmc\\t%s\\n' \"$(cat '" + root.limitNote + "')\"",
         "done",
         // El historial de UPower de la batería: su archivo lleva el modelo en
         // el nombre. Solo lo de los últimos 10 días.
@@ -292,7 +309,10 @@ Singleton {
             }
         }
 
-        root.batteries = batteries.map(root.toBattery);
+        // Una lectura que empezó antes de cambiar el límite trae el de antes
+        // (y ya hay otra pedida): se queda el que se acaba de poner.
+        root.batteries = batteries.map(root.toBattery).map((b, i) => reader.rerun && root.batteries[i]
+            ? Object.assign(b, { threshold: root.batteries[i].threshold }) : b);
         root.history = history.sort((a, b) => a.t - b.t);
         root.profile = profile;
         // Un powerprofilesctl viejo, sin `list`: al menos los dos de siempre.
@@ -340,7 +360,8 @@ Singleton {
             energyFull: wh("energy_full", "charge_full"),
             energyDesign: wh("energy_full_design", "charge_full_design"),
             threshold: isNaN(threshold) ? -1 : threshold,
-            thresholdFile: thresholdFile
+            thresholdFile: thresholdFile,
+            silent: thresholdFile === "smc"
         };
     }
 
@@ -368,18 +389,25 @@ Singleton {
     Process {
         id: writer
 
+        property int percent: 100
+
         stderr: StdioCollector {
             id: writerErrors
         }
 
         onExited: (exitCode, exitStatus) => {
+            // Lo puesto vale ya, sin esperar a la relectura: quien mire
+            // `applying` no debe ver un instante el límite de antes.
+            if (exitCode === 0)
+                root.batteries = root.batteries.map(b => b.threshold >= 0
+                    ? Object.assign({}, b, { threshold: writer.percent }) : b);
             root.applying = false;
             // 126/127: cancelaste la contraseña o no hay agente de polkit.
             if (exitCode === 126 || exitCode === 127)
                 root.lastError = "No se cambió: se canceló la contraseña.";
             else if (exitCode !== 0)
                 root.lastError = "El equipo no aceptó el límite de carga"
-                                 + (writerErrors.text.trim() !== "" ? " (" + writerErrors.text.trim() + ")" : "") + ".";
+                                 + (writerErrors.text.trim() !== "" ? " (" + writerErrors.text.trim().replace(/^✗ /, "") + ")" : "") + ".";
             root.refresh();
         }
     }

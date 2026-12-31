@@ -92,6 +92,8 @@ IslandOccupant {
     readonly property string title: {
         if (root.alert)
             return Battery.percent + "% de batería";
+        if (BatteryHealth.held)
+            return "Carga en espera";
         if (Battery.full)
             return "Batería cargada";
         return "Cargando";
@@ -115,7 +117,7 @@ IslandOccupant {
 
         const percent = Battery.percent + "%";
 
-        if (!root.alert && !Battery.full && Battery.remaining !== "")
+        if (!root.alert && !Battery.full && !BatteryHealth.limited && Battery.remaining !== "")
             return percent + " · " + Battery.remaining;
 
         return percent;

@@ -4,8 +4,8 @@
 // sistema (ciclos, capacidad en Wh, modelo). Abajo, Más información… y
 // Aceptar.
 //
-// Carga optimizada no espera a Aceptar: pide tu contraseña (pkexec) y se
-// aplica en cuanto la mueves, como en macOS.
+// Carga optimizada no espera a Aceptar: se aplica en cuanto la mueves, como en
+// macOS. Pide tu contraseña (pkexec), salvo en las MacBook con charge-limit.py.
 
 import QtQuick
 import qs.core.theme
@@ -47,11 +47,22 @@ Sheet {
 
         ToggleRow {
             title: "Carga optimizada de la batería"
-            subtitle: "Detiene la carga en 80 % para que la batería se desgaste menos. Desactívala "
-                      + "cuando necesites la carga completa. Pide tu contraseña."
+            subtitle: "Detiene la carga en 80 % para que la batería se desgaste menos. "
+                      + (BatteryHealth.fullOnceSupported
+                         ? "Mientras tanto, el equipo funciona con el cargador."
+                         : "Desactívala cuando necesites la carga completa. Pide tu contraseña.")
             enabled: !BatteryHealth.applying
             checked: BatteryHealth.optimized
             onToggled: BatteryHealth.setOptimized(!BatteryHealth.optimized)
+        }
+
+        ToggleRow {
+            visible: BatteryHealth.fullOnceSupported && BatteryHealth.optimized
+            title: "Cargar al 100 % esta vez"
+            subtitle: "Para cuando vayas a salir. Al desenchufarla vuelve sola a 80 %."
+            enabled: !BatteryHealth.applying
+            checked: BatteryHealth.fullOnce
+            onToggled: BatteryHealth.setFullOnce(!BatteryHealth.fullOnce)
         }
     }
 
