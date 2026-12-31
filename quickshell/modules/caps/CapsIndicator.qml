@@ -6,6 +6,12 @@
 //
 // Una capa transparente por monitor, encima de todo, que NO recibe el ratón
 // (máscara vacía): la pastilla nunca te tapa un clic.
+//
+// La capa solo existe mientras la pastilla se ve (y lo que tarda en
+// encogerse). Es a pantalla completa, y una ventana así cuesta unos 60 MB de
+// memoria gráfica aunque no pinte nada; escondida, Qt lo suelta todo. Por eso
+// las medidas salen de la pantalla (modelData) y no de la ventana: escondida,
+// la ventana no mide nada.
 
 import QtQuick
 import Quickshell
@@ -26,6 +32,7 @@ Scope {
             readonly property Metrics ui: Theme.metricsFor(overlay.modelData.name)
 
             screen: overlay.modelData
+            visible: overlay.showing || pill.opacity > 0
 
             anchors {
                 top: true
@@ -47,21 +54,32 @@ Scope {
             // encoja ahí y no salte a una esquina.
             property point spot: Qt.point(0, 0)
 
-            Binding {
-                target: overlay
-                property: "spot"
-                value: CapsLock.anchor
-                when: CapsLock.shown
-                restoreMode: Binding.RestoreNone
+            // Se copia solo mientras se muestra. Con un Binding, al apagarse
+            // llegaba primero el ancla vacía (0, 0): la pastilla se encogía en
+            // la esquina, y al volver a salir en otro monitor, el de (0, 0)
+            // creaba su ventana para nada.
+            function follow(): void {
+                if (CapsLock.shown)
+                    overlay.spot = CapsLock.anchor;
             }
+
+            Connections {
+                target: CapsLock
+
+                function onAnchorChanged() {
+                    overlay.follow();
+                }
+            }
+
+            Component.onCompleted: overlay.follow()
 
             // La pastilla, en coordenadas de esta pantalla.
             readonly property real localX: overlay.spot.x - overlay.modelData.x
             readonly property real localY: overlay.spot.y - overlay.modelData.y
 
             // Solo en el monitor donde cae.
-            readonly property bool here: overlay.localX >= 0 && overlay.localX < overlay.width
-                                         && overlay.localY >= 0 && overlay.localY < overlay.height
+            readonly property bool here: overlay.localX >= 0 && overlay.localX < overlay.modelData.width
+                                         && overlay.localY >= 0 && overlay.localY < overlay.modelData.height
 
             readonly property bool showing: CapsLock.shown && overlay.here
 
@@ -69,8 +87,8 @@ Scope {
                 id: pill
 
                 // Que no se salga de la pantalla.
-                x: Math.min(overlay.localX, overlay.width - pill.width - overlay.ui.px(4))
-                y: Math.min(overlay.localY, overlay.height - pill.height - overlay.ui.px(4))
+                x: Math.min(overlay.localX, overlay.modelData.width - pill.width - overlay.ui.px(4))
+                y: Math.min(overlay.localY, overlay.modelData.height - pill.height - overlay.ui.px(4))
                 width: overlay.ui.px(Theme.capsLock.width)
                 height: overlay.ui.px(Theme.capsLock.height)
                 radius: height / 2

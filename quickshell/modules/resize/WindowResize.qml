@@ -7,7 +7,9 @@
 //
 //   - Una capa transparente por monitor, encima de las ventanas, que solo
 //     recibe el ratón en las cuatro esquinas de cada flotante (su máscara).
-//     Todo lo demás pasa de largo a tus apps.
+//     Todo lo demás pasa de largo a tus apps. La capa solo existe mientras
+//     haya alguna flotante en ese monitor: a pantalla completa cuesta unos
+//     60 MB de memoria gráfica aunque no pinte nada, y escondida, ninguno.
 //   - Al arrastrar, la máscara se vuelve la pantalla entera (para no perder
 //     el ratón si vas rápido) y la shell le dice a Hyprland el tamaño nuevo,
 //     una vez por fotograma como mucho, junto con dónde debe quedarse la
@@ -57,6 +59,30 @@ Scope {
             required property var modelData
 
             screen: overlay.modelData
+            // Aparece medio segundo después que la primera flotante: crear
+            // la capa cuesta, y así no le quita fluidez a la animación con que
+            // se abre la ventana. `live` cubre el momento de soltar: la capa
+            // no se va a medio acomodo aunque la ventana se haya cerrado.
+            visible: overlay.ready || overlay.dragging || overlay.live !== null
+
+            readonly property bool wanted: overlay.corners.length > 0
+            property bool ready: false
+
+            onWantedChanged: {
+                if (overlay.wanted) {
+                    appear.restart();
+                } else {
+                    appear.stop();
+                    overlay.ready = false;
+                }
+            }
+
+            Timer {
+                id: appear
+
+                interval: 500
+                onTriggered: overlay.ready = overlay.wanted
+            }
 
             anchors {
                 top: true

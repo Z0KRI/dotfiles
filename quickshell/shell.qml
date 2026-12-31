@@ -62,8 +62,9 @@ import qs.modules.caps
 ShellRoot {
     // El fondo primero: es lo de más abajo.
     Wallpaper {}
-    // Las esquinas de las ventanas flotantes, para redimensionarlas. Antes
-    // que la barra: así el marco y sus pestañas quedan encima.
+    // Las esquinas de las ventanas flotantes, para redimensionarlas. Su capa
+    // se crea solo cuando hay flotantes; que el marco y sus pestañas queden
+    // encima lo fija una regla de Hyprland (workspace_windows_rules.lua).
     WindowResize {}
 
     // El uso de los CLI de IA: una tira de anillos en el borde derecho.

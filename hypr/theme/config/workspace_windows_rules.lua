@@ -163,6 +163,31 @@ hl.layer_rule({
     no_anim = true,
 })
 
+-- La pastilla de Bloq Mayús y las esquinas de redimensionar (modules/caps y
+-- modules/resize) son capas que la shell crea solo cuando hacen falta.
+--   - Sin desvanecido: la pastilla trae su propio rebote, y las esquinas no
+--     deben aparecer ni irse con un fundido.
+--   - order: Hyprland apila las capas de un mismo nivel por orden de llegada,
+--     y estas llegan después que el marco, la isla y los cajones. Con un
+--     order mayor que el 0 de las demás quedan debajo de ellas, como cuando
+--     existían desde el arranque: una esquina nunca le quita el clic a la
+--     barra ni a un cajón abierto.
+hl.layer_rule({
+    name  = "caps-sin-desvanecer",
+    match = { namespace = "quickshell-caps" },
+
+    no_anim = true,
+    order = 1,
+})
+
+hl.layer_rule({
+    name  = "resize-sin-desvanecer",
+    match = { namespace = "quickshell-resize" },
+
+    no_anim = true,
+    order = 1,
+})
+
 -- Los namespaces, por si un día agregas una:
 --   z0-frame      el marco (barra, menús, Centro de control, notificaciones)
 --   z0-reserve    lo que aparta las ventanas del marco (invisible)
