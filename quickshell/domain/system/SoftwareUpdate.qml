@@ -22,6 +22,9 @@
 //   - Antes de instalar se pide tu contraseña, como en macOS. Con ella se
 //     instalan los paquetes de los repos que el update necesite. Los del AUR
 //     no: se dicen cuáles faltan y el comando para instalarlos.
+//   - También se dice si falta el plugin del vidrio en vivo (hyprglass): nunca
+//     se instaló, o Hyprland se actualizó y hay que recompilarlo. Va por la
+//     terminal: hyprpm pide ahí la contraseña. Con Liquid Glass apagado, no.
 //   - Cancelar la contraseña no es un error: todo queda como estaba.
 //   - "Actualizar esta noche" lo deja para la madrugada (de 2:00 a 5:00), si
 //     el equipo está encendido; si no, para la noche siguiente. No pide la
@@ -36,6 +39,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import qs.data.hyprland
 import qs.data.system
 import qs.domain.settings
 
@@ -108,19 +112,32 @@ Singleton {
     readonly property var missing: (root.status.missing ?? []).map(line => {
         const [source, name] = line.split(" ");
         return { source: source, name: name ?? source };
-    })
+    }).filter(p => p.name !== "hyprglass" || root.wantsHyprglass)
+
+    // Lo de hyprglass se sabe al momento: al cargarlo, o al apagar Liquid
+    // Glass, su aviso se quita sin esperar a la siguiente búsqueda.
+    readonly property bool wantsHyprglass: HyprglassRepository.wanted && !HyprglassRepository.loaded
+
+    // Encendiste Liquid Glass, o el plugin se descargó: ¿falta?
+    onWantsHyprglassChanged: {
+        if (root.wantsHyprglass && root.loaded)
+            root.check();
+    }
 
     // Los de los repos los instala Ajustes. Los del AUR no: son recetas que
     // escribe cualquiera y corren en tu equipo, así que se revisan en la
     // terminal antes de instalarlos.
     readonly property var missingRepo: root.missing.filter(p => p.source === "repo").map(p => p.name)
-    readonly property var missingAur: root.missing.filter(p => p.source !== "repo").map(p => p.name)
+    readonly property var missingAur: root.missing.filter(p => p.source === "aur").map(p => p.name)
+    readonly property var missingPlugins: root.missing.filter(p => p.source === "plugin").map(p => p.name)
 
     // Por qué falló el último "Instalar" (vacío si no falló).
     readonly property string packagesFailure: root.phase === "failed" && root.progress.reason === "packages"
                                               ? (root.progress.text ?? "") : ""
 
     readonly property string installCommand: root.repo !== "" ? "cd " + root.repo + " && ./install.sh" : "./install.sh"
+
+    readonly property string pluginCommand: root.installCommand + " --hyprglass"
 
     // ── Qué pasa ────────────────────────────────────────────
     //
@@ -316,6 +333,10 @@ Singleton {
 
     function copyInstallCommand(): void {
         UpdateRepository.copy(root.installCommand);
+    }
+
+    function copyPluginCommand(): void {
+        UpdateRepository.copy(root.pluginCommand);
     }
 
     readonly property bool autoCheck: PreferencesRepository.updateAutoCheck

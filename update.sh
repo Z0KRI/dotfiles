@@ -184,7 +184,8 @@ status() {
     conflicts | sed 's/^/conflict=/'
 
     # Lo que pide el install.sh de AHORA y no tienes (tras un update que
-    # agregó paquetes, hasta que corras ./install.sh). "repo x" o "aur x".
+    # agregó paquetes, hasta que corras ./install.sh). "repo x", "aur x"
+    # o "plugin x" (de Hyprland: hyprglass).
     "$DOTFILES/install.sh" --missing 2>/dev/null | sed 's/^/missing=/'
 }
 
@@ -433,7 +434,7 @@ apply() {
 
     local missing=()
     mapfile -t missing < <("$DOTFILES/install.sh" --missing 2>/dev/null)
-    (( ${#missing[@]} )) && warn "faltan paquetes: ${missing[*]} (corre ./install.sh)"
+    (( ${#missing[@]} )) && warn "falta: ${missing[*]} (corre ./install.sh)"
 
     if grep -qx hyprland <<<"$areas" && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
         hyprctl reload >/dev/null 2>&1 && ok "Hyprland recargado"

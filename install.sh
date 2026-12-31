@@ -6,7 +6,8 @@
 #   ./install.sh               todo: paquetes + enlaces + servicios
 #   ./install.sh --links       solo los enlaces y la fuente (no usa sudo)
 #   ./install.sh --check       solo revisa qué falta; no cambia nada
-#   ./install.sh --missing     solo los paquetes que faltan, uno por línea (lo usa update.sh)
+#   ./install.sh --missing     solo lo que falta (paquetes y plugins), uno por línea (lo usa update.sh)
+#   ./install.sh --hyprglass   solo el plugin del vidrio en vivo: compilar y cargar (lo sugiere Ajustes)
 #   ./install.sh --blueferry   además instala o actualiza BlueFerry (iPhone)
 #   ./install.sh --calls       además prepara las llamadas del iPhone (oFono)
 #   ./install.sh --airpods     además LibrePods (AirPods); te pregunta por el modo Apple
@@ -1204,8 +1205,24 @@ check_calls() {
     esac
 }
 
-# Lo que falta de PACKAGES y AUR_PACKAGES, uno por línea y sin colores:
-# "repo nombre" o "aur nombre". Es para otro programa (update.sh y, a
+# ¿Falta el vidrio en vivo? Solo si lo quieres (Liquid Glass encendido, y no es
+# un equipo modesto que aún no ha elegido) y Hyprland contesta que no lo tiene:
+# nunca se instaló, o pacman actualizó Hyprland y hay que recompilarlo.
+# Sin hyprpm no se dice: ya sale él como paquete. No se usa `hyprpm list`, que
+# la primera vez pide sudo.
+hyprglass_missing() {
+    glass_switched_off && return 1
+    [[ ! -f "$GLASS_SWITCH" ]] && modest_machine && return 1
+    [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || return 1
+    command -v hyprpm >/dev/null || return 1
+
+    local plugins
+    plugins="$(hyprctl plugin list 2>/dev/null)" || return 1
+    [[ -n "$plugins" ]] && ! grep -qi hyprglass <<<"$plugins"
+}
+
+# Lo que falta de PACKAGES y AUR_PACKAGES, y los plugins de Hyprland, uno por
+# línea y sin colores: "repo nombre", "aur nombre" o "plugin nombre". Es para otro programa (update.sh y, a
 # través de él, Ajustes › Actualización de software), no para leerlo tú.
 print_missing() {
     local package
@@ -1215,6 +1232,9 @@ print_missing() {
     for package in $(missing_packages "${AUR_PACKAGES[@]}"); do
         echo "aur $package"
     done
+    if hyprglass_missing; then
+        echo "plugin hyprglass"
+    fi
 }
 
 check() {
@@ -1511,20 +1531,21 @@ check() {
 }
 
 usage() {
-    sed -n '3,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 
 # ── Principal ─────────────────────────────────────────────────────────
 
 main() {
-    local only_links=false only_check=false only_missing=false with_blueferry=false with_calls=false
+    local only_links=false only_check=false only_missing=false only_hyprglass=false with_blueferry=false with_calls=false
     local with_airpods=false with_taildrop=false with_gdrive=false with_glass=false arg
     for arg in "$@"; do
         case "$arg" in
             --links)     only_links=true ;;
             --check)     only_check=true ;;
             --missing)   only_missing=true ;;
+            --hyprglass) only_hyprglass=true ;;
             --blueferry) with_blueferry=true ;;
             --calls)     with_calls=true ;;
             --airpods)   with_airpods=true ;;
@@ -1541,6 +1562,11 @@ main() {
 
     if $only_check; then
         check
+        return
+    fi
+
+    if $only_hyprglass; then
+        install_hyprglass
         return
     fi
 

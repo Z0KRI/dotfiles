@@ -187,16 +187,18 @@ Singleton {
         // ~99 % arriba, ~60 % a la mitad, ~25 % abajo. `glassSolidUntil`
         // deja un tramo negro entero antes de empezar a bajar (0 = ninguno).
         readonly property real glassSolidUntil: 0.0
-        // Cuánto negro queda en la orilla libre (0 = vidrio limpio).
-        readonly property real glassEdgeAlpha: 0.22
+        // Cuánto negro queda en la orilla libre (0 = vidrio limpio). Más que
+        // en vivo (glassLiveEdgeAlpha): con un fondo de color fuerte, la foto
+        // teñía el cajón entero.
+        readonly property real glassEdgeAlpha: 0.45
         // El canto: qué tan ancho es (px) y cuánto dobla lo de atrás (px).
         // En 0: la orilla ya no hace de lente.
         readonly property real glassBevel: 56
         readonly property real glassRefraction: 0
         // Separación de colores en el canto, como un prisma (px). 0 = no.
         readonly property real glassAberration: 0
-        // Colores de atrás más vivos (1 = igual).
-        readonly property real glassSaturation: 1.5
+        // Colores de atrás más vivos (1 = igual). Sin avivar, por lo mismo.
+        readonly property real glassSaturation: 1.0
         // Lupa: todo el vidrio agranda lo de atrás (1 = igual).
         readonly property real glassMagnify: 1.0
         // Desenfoque de lo de atrás (0–1 de MultiEffect, sobre glassBlurMax).

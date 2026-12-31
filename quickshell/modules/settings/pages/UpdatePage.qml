@@ -12,7 +12,8 @@ pragma ComponentBehavior: Bound
 //   - la versión instalada (solo si hay otra más nueva: si no, ya lo dice la
 //     primera tarjeta);
 //   - las actualizaciones automáticas, con su ⓘ;
-//   - los paquetes que falten, con "Instalar";
+//   - los paquetes que falten, con "Instalar", y el plugin del vidrio en
+//     vivo (hyprglass), con su comando;
 //   - de dónde viene todo, y el "?" de ayuda.
 //
 // La página solo pinta y avisa: qué se puede y qué no lo decide
@@ -289,6 +290,20 @@ SettingsPage {
             PushButton {
                 text: "Copiar comando"
                 onClicked: SoftwareUpdate.copyInstallCommand()
+            }
+        }
+
+        SettingsRow {
+            visible: SoftwareUpdate.missingPlugins.length > 0
+            glyph: Theme.systemIcons.warning
+            title: "Falta Liquid Glass en vivo"
+            subtitle: "Sin el plugin " + SoftwareUpdate.missingPlugins.join(", ")
+                      + ", el vidrio es una foto fija. Se instala desde una terminal y pide tu contraseña: "
+                      + SoftwareUpdate.pluginCommand
+
+            PushButton {
+                text: "Copiar comando"
+                onClicked: SoftwareUpdate.copyPluginCommand()
             }
         }
     }

@@ -71,6 +71,10 @@ que no instala paquetes; `./update.sh` desde la terminal, tampoco.
 Si falta alguno, la misma página lo dice y lo instala con **Instalar**. Los del
 AUR van siempre desde la terminal, con `./install.sh`, para que los revises.
 
+También avisa si falta el plugin de Liquid Glass en vivo (hyprglass): nunca se
+instaló, o Hyprland se actualizó y hay que recompilarlo. Te da el comando para
+la terminal: `./install.sh --hyprglass`. Con Liquid Glass apagado no avisa.
+
 ## Estructura
 
 ```
