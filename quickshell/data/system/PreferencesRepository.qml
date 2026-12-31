@@ -67,14 +67,6 @@ Singleton {
     property alias firstDayOfWeek: adapter.firstDayOfWeek
 
     // ── Isla ────────────────────────────────────────────────
-    property alias islandVolume: adapter.islandVolume
-    property alias islandPlayer: adapter.islandPlayer
-    property alias islandAirPods: adapter.islandAirPods
-    property alias islandKeyboard: adapter.islandKeyboard
-    property alias islandPhone: adapter.islandPhone
-    property alias islandBrightness: adapter.islandBrightness
-    property alias islandBattery: adapter.islandBattery
-    property alias islandExpandOnHover: adapter.islandExpandOnHover
     // El reproductor desplegado enseña la letra (en vez de los controles).
     property alias islandLyrics: adapter.islandLyrics
 
@@ -167,14 +159,6 @@ Singleton {
             // el de tu región; 0 = domingo, 1 = lunes… Ajustes › Idioma y región.
             property int firstDayOfWeek: -1
 
-            property bool islandVolume: true
-            property bool islandPlayer: true
-            property bool islandAirPods: true
-            property bool islandKeyboard: true
-            property bool islandPhone: true
-            property bool islandBrightness: true
-            property bool islandBattery: true
-            property bool islandExpandOnHover: true
             property bool islandLyrics: false
 
             // ⌘ y ⌥ cambiadas en los teclados Apple (domain/keyboard/AppleKeyboard).

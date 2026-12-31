@@ -535,7 +535,7 @@ Con tus AirPods conectados:
   Ajustes › Bluetooth, la (i) junto a ellos lleva ahí.
 - **Isla dinámica**: al conectarlos enseña su nombre y su batería, y al cambiar
   de modo (también apretando el tallo) el modo nuevo. Se ensancha lo que pida
-  el texto. Se apaga en Ajustes › Isla.
+  el texto.
 
 La shell no habla con los AirPods directamente: lee y "pulsa" el menú de la
 bandeja de LibrePods (`quickshell/data/airpods/`). Lo que la shell no cubre
@@ -607,7 +607,7 @@ cable o Bluetooth: el kernel avisa y la shell lo escucha con `udevadm monitor`.
 
 **Isla**: al conectar un teclado Bluetooth (de cualquier marca), su nombre y su
 batería; al bajar de 20 % y de 10 %, el aviso en rojo. La batería la lee UPower
-(los teclados la mandan por HID, no por BlueZ). Se apaga en Ajustes › Isla.
+(los teclados la mandan por HID, no por BlueZ).
 
 En el arranque dual: el menú de GRUB no ve teclados Bluetooth (para elegir
 Windows, conéctalo con cable), y si lo emparejas en Windows y en Linux en la

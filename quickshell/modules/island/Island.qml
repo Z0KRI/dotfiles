@@ -94,15 +94,15 @@ Scope {
     // Usa `effectivePriority` y no `priority`: un ocupante desplegado se sube
     // solo por encima de todos mientras lo estés usando.
     //
-    // Un ocupante apagado en Ajustes (volumen, brillo, música, AirPods,
-    // teclado o iPhone) no compite: sigue vivo y sabiendo su estado, solo que no se le
-    // da la isla.
+    // Ningún ocupante se apaga en Ajustes: como en el iPhone, el volumen, la
+    // música o tu teclado salen siempre. Solo las notificaciones tienen sus
+    // reglas, en su propio dominio.
     readonly property var winner: {
         let best = null;
         const list = root.occupants;
         for (let i = 0; i < list.length; ++i) {
             const candidate = list[i];
-            if (!candidate.active || !IslandOccupants.allows(candidate.name))
+            if (!candidate.active)
                 continue;
             if (best === null
                     || candidate.effectivePriority > best.effectivePriority)
@@ -135,8 +135,7 @@ Scope {
             const candidate = list[i];
             if (candidate === root.winner
                     || !candidate.active
-                    || !candidate.compactable
-                    || !IslandOccupants.allows(candidate.name))
+                    || !candidate.compactable)
                 continue;
             if (best === null
                     || candidate.effectivePriority > best.effectivePriority)

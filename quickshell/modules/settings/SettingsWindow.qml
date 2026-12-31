@@ -65,7 +65,6 @@ AppWindow {
         displays: displaysPage,
         keyboard: keyboardPage,
         menubar: menuBarPage,
-        island: islandPage,
         airpods: airPodsPage,
         spotlight: spotlightPage,
         general: generalPage,
@@ -459,7 +458,6 @@ AppWindow {
     Component { id: displaysPage; DisplaysPage {} }
     Component { id: keyboardPage; KeyboardPage {} }
     Component { id: menuBarPage; MenuBarPage {} }
-    Component { id: islandPage; IslandPage {} }
     Component { id: airPodsPage; AirPodsPage {} }
     Component { id: spotlightPage; SpotlightPage {} }
     Component { id: generalPage; GeneralPage {} }

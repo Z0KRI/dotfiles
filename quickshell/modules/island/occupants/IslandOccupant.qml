@@ -133,10 +133,9 @@ QtObject {
     readonly property bool pointerInside: IslandState.hoveredOccupant === root.name
 
     onPointerInsideChanged: {
-        // `IslandOccupants.expandOnHover` es el interruptor de Ajustes, para
-        // todos a la vez; `root.expandOnHover`, lo que quiere cada ocupante
-        // (una llamada nunca se abre por hover). Tienen que estar los dos.
-        if (!root.expandable || !root.expandOnHover || !IslandOccupants.expandOnHover)
+        // Lo decide cada ocupante (la notificación de una llamada, por
+        // ejemplo, no se abre así).
+        if (!root.expandable || !root.expandOnHover)
             return;
 
         if (root.pointerInside) {

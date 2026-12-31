@@ -99,11 +99,6 @@ Singleton {
                 keywords: "barra ocultar reloj fecha hora escritorio app activa"
             },
             {
-                id: "island", title: "Isla dinámica", tint: Theme.window.tiles.black,
-                icon: Theme.systemIcons.island,
-                keywords: "isla notch musica volumen brillo reproductor airpods teclado iphone telefono"
-            },
-            {
                 id: "spotlight", title: "Spotlight", tint: Theme.window.tiles.gray,
                 icon: Theme.systemIcons.search,
                 keywords: "buscar launcher apps historial atajo archivos plocate portapapeles cliphist pegar web buscador google duckduckgo"
@@ -113,7 +108,7 @@ Singleton {
             {
                 id: "notifications", title: "Notificaciones", tint: Theme.window.tiles.red,
                 icon: Theme.systemIcons.bell,
-                keywords: "no molestar foco concentracion avisos apps historial repetidas duplicadas"
+                keywords: "no molestar foco concentracion avisos apps historial repetidas duplicadas isla"
             },
             {
                 id: "sound", title: "Sonido", tint: Theme.window.tiles.pink,
