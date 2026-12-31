@@ -447,6 +447,20 @@ contra 81 °C).
   `qs ipc call boost dump` (qué se pidió, qué se dio, por qué se negó y cuánto
   tardó). Las reglas y sus números están en `quickshell/domain/power/Boost.qml`.
 
+## Suspensión en la MacBook 12"
+
+Recién instalado Arch, la MacBook 12" (2017) se cuelga al suspender. Con
+`./install.sh --mac-sleep` (lo hace también el instalador completo) se arregla:
+
+- **Que despierte:** una regla de udev impide que el disco se quede sin
+  corriente mientras duerme.
+- **Que no se despierte sola:** con la tapa abierta, su sensor la despertaba a
+  los pocos segundos. Un gancho de systemd-sleep lo apaga solo en ese caso.
+
+Dormida con la tapa cerrada despierta al abrirla; con la tapa abierta («Reposo»
+en el menú), con el botón de encendido. Qué vio y qué hizo queda en
+`journalctl -t dotfiles-lid-wake`. Los archivos están en `systemd/mac-sleep`.
+
 ## Carga optimizada
 
 En **Ajustes › Batería › Salud de la batería (i)**: detiene la carga en 80 %.

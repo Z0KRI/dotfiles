@@ -1,0 +1,7 @@
+# La MacBook 12" (MacBook10,1) no despierta de la suspensión si a su disco se
+# le corta la corriente del todo (D3cold): se queda colgada y hay que apagarla
+# con el botón. Con esto el disco conserva la corriente mientras duerme.
+#
+# Lo instala ./install.sh --mac-sleep en /etc/udev/rules.d/.
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x106b", ATTR{device}=="0x2003", \
+  ATTR{[dmi/id]product_name}=="MacBook10,1", ATTR{d3cold_allowed}="0"

@@ -9,6 +9,7 @@
 #   ./install.sh --missing     solo lo que falta (paquetes y plugins), uno por línea (lo usa update.sh)
 #   ./install.sh --hyprglass   solo el plugin del vidrio en vivo: compilar y cargar (lo sugiere Ajustes)
 #   ./install.sh --charge-limit solo el tope de carga de la MacBook 12" 2017 (Ajustes › Batería › Carga optimizada)
+#   ./install.sh --mac-sleep   solo la suspensión de la MacBook 12" 2017 (que despierte, y que no se despierte sola)
 #   ./install.sh --blueferry   además instala o actualiza BlueFerry (iPhone)
 #   ./install.sh --calls       además prepara las llamadas del iPhone (oFono)
 #   ./install.sh --airpods     además LibrePods (AirPods); te pregunta por el modo Apple
@@ -597,6 +598,44 @@ install_charge_limit() {
     fi
 }
 
+# ── Suspensión en las MacBook ─────────────────────────────────────────
+#
+# Recién instalado Arch, esta Mac se cuelga al suspender. Hacen falta dos cosas
+# (cada archivo de systemd/mac-sleep explica la suya):
+#   - una regla de udev: que el disco no se quede sin corriente, o no despierta;
+#   - un gancho de systemd-sleep: que el sensor de la tapa no la despierte sola
+#     cuando duerme con la tapa abierta.
+#
+# Para quitarlo:
+#   sudo rm /etc/udev/rules.d/60-dotfiles-nvme-d3cold.rules \
+#           /usr/lib/systemd/system-sleep/dotfiles-lid-wake
+MAC_SLEEP_RULE=/etc/udev/rules.d/60-dotfiles-nvme-d3cold.rules
+MAC_SLEEP_HOOK=/usr/lib/systemd/system-sleep/dotfiles-lid-wake
+
+mac_sleep_installed() {
+    cmp -s "$DOTFILES/systemd/mac-sleep/60-dotfiles-nvme-d3cold.rules" "$MAC_SLEEP_RULE" \
+        && cmp -s "$DOTFILES/systemd/mac-sleep/dotfiles-lid-wake" "$MAC_SLEEP_HOOK"
+}
+
+install_mac_sleep() {
+    local disk
+    if ! mac_sleep_installed; then
+        sudo install -Dm644 "$DOTFILES/systemd/mac-sleep/60-dotfiles-nvme-d3cold.rules" "$MAC_SLEEP_RULE"
+        sudo install -Dm755 "$DOTFILES/systemd/mac-sleep/dotfiles-lid-wake" "$MAC_SLEEP_HOOK"
+        sudo udevadm control --reload
+    fi
+    # La regla vale al arrancar; para que valga ya, se pone a mano.
+    for disk in /sys/bus/pci/devices/*; do
+        [[ "$(cat "$disk/vendor" 2>/dev/null)" == 0x106b && "$(cat "$disk/device" 2>/dev/null)" == 0x2003 ]] || continue
+        [[ "$(cat "$disk/d3cold_allowed")" == 0 ]] || echo 0 | sudo tee "$disk/d3cold_allowed" >/dev/null
+    done
+    if mac_sleep_installed; then
+        ok "suspensión de la MacBook (despierta, y no se despierta sola)"
+    else
+        warn "no se pudo instalar la suspensión de la MacBook: no suspendas, se quedaría colgada"
+    fi
+}
+
 enable_services() {
     say "Servicios"
 
@@ -643,6 +682,7 @@ enable_services() {
 
     if limit_machine; then
         install_charge_limit
+        install_mac_sleep
     fi
 
     # El timer corre una vez al día: la primera vez no hay índice todavía y
@@ -1455,6 +1495,15 @@ check() {
         fi
     fi
 
+    if limit_machine; then
+        if mac_sleep_installed; then
+            ok "suspensión de la MacBook"
+        else
+            warn "suspensión de la MacBook sin instalar: al suspender se queda colgada (./install.sh --mac-sleep)"
+            problems=$((problems + 1))
+        fi
+    fi
+
     # Code solo lo dice con su accesibilidad encendida (ver code_accessibility).
     local code_dir
     for code_dir in "Code" "Code - OSS" "VSCodium"; do
@@ -1582,14 +1631,14 @@ check() {
 }
 
 usage() {
-    sed -n '3,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 
 # ── Principal ─────────────────────────────────────────────────────────
 
 main() {
-    local only_links=false only_check=false only_missing=false only_hyprglass=false only_limit=false with_blueferry=false with_calls=false
+    local only_links=false only_check=false only_missing=false only_hyprglass=false only_limit=false only_sleep=false with_blueferry=false with_calls=false
     local with_airpods=false with_taildrop=false with_gdrive=false with_glass=false arg
     for arg in "$@"; do
         case "$arg" in
@@ -1598,6 +1647,7 @@ main() {
             --missing)   only_missing=true ;;
             --hyprglass) only_hyprglass=true ;;
             --charge-limit) only_limit=true ;;
+            --mac-sleep) only_sleep=true ;;
             --blueferry) with_blueferry=true ;;
             --calls)     with_calls=true ;;
             --airpods)   with_airpods=true ;;
@@ -1625,6 +1675,12 @@ main() {
     if $only_limit; then
         limit_machine || die "este equipo no lo necesita o no está probado (ver quickshell/data/power/charge-limit.py)"
         install_charge_limit
+        return
+    fi
+
+    if $only_sleep; then
+        limit_machine || die "este equipo no lo necesita o no está probado (ver systemd/mac-sleep)"
+        install_mac_sleep
         return
     fi
 

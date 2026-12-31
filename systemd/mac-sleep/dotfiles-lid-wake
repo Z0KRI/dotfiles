@@ -1,0 +1,37 @@
+#!/bin/bash
+# El sensor de la tapa y la suspensión, en la MacBook 12" (MacBook10,1).
+#
+# En esta Mac, una vez que la tapa se cerró y se abrió, cada suspensión con la
+# tapa ABIERTA se despierta sola a los pocos segundos: la despierta el propio
+# sensor de la tapa (la señal GPE 0x6F de LID0). Así que antes de dormir:
+#
+#   - tapa abierta: el sensor no despierta (la despierta el botón de encendido;
+#     el teclado de estas Mac no puede);
+#   - tapa cerrada: sí, porque abrirla es justo lo que tiene que despertarla.
+#
+# Al volver se deja siempre activo: si no, una suspensión posterior con la tapa
+# cerrada no despertaría al abrirla.
+#
+# Lo instala ./install.sh --mac-sleep en /usr/lib/systemd/system-sleep/, y
+# systemd lo llama con "pre" o "post". Escribir LID0 en /proc/acpi/wakeup
+# ALTERNA el estado, por eso primero se mira cómo está. La causa la
+# encontraron los de github.com/Weegee/macbook91-hw-fixes-pub en la de 2016.
+[ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = "MacBook10,1" ] || exit 0
+
+wakes() { grep -qE '^LID0[[:space:]].*\*enabled' /proc/acpi/wakeup; }
+set_wake() {    # set_wake on|off
+    if [ "$1" = on ]; then wakes || echo LID0 > /proc/acpi/wakeup; else ! wakes || echo LID0 > /proc/acpi/wakeup; fi
+}
+# Lo que se vio y cómo quedó, al registro: `journalctl -t dotfiles-lid-wake`.
+note() { logger -t dotfiles-lid-wake "$1: tapa $lid, el sensor $(wakes && echo despierta || echo 'no despierta')"; }
+
+lid=$(awk '{print $2}' /proc/acpi/button/lid/LID0/state 2>/dev/null)
+case "${1:-}" in
+pre)
+    if [ "$lid" = open ]; then set_wake off; else set_wake on; fi
+    note "antes de dormir" ;;
+post)
+    set_wake on
+    note "al despertar" ;;
+esac
+exit 0
