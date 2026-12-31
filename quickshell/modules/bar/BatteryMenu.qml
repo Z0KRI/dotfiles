@@ -9,7 +9,7 @@ pragma ComponentBehavior: Bound
 //
 //   Batería                                   76 %
 //   Fuente de energía: Batería
-//   Cargar al 100 % esta vez     (enchufada y con carga optimizada)
+//   ( ) Cargar al 100 % esta vez     (enchufada y con carga optimizada)
 //   ──────────
 //   Modo de energía
 //   (◉) Bajo consumo   ( ) Automático   ( ) Alto rendimiento
@@ -51,16 +51,22 @@ FrameDrawer {
         wrapMode: Text.WordWrap
     }
 
-    // Un modo de energía: círculo con su ícono (azul el que está puesto) y
-    // el nombre. Toda la fila se toca.
+    // Una opción que está puesta o no: círculo con su ícono (azul si lo
+    // está) y el nombre. Toda la fila se toca. Así se ven los modos de
+    // energía y "Cargar al 100 % esta vez": de un vistazo se sabe cuál está
+    // activo, cosa que una fila de solo texto no dice.
     component ModeRow: Item {
         id: mode
 
-        required property var modelData
-        readonly property bool selected: BatteryHealth.energyMode === mode.modelData.value
+        property string icon: ""
+        property string label: ""
+        property bool selected: false
+
+        signal tapped()
 
         width: parent ? parent.width : implicitWidth
         height: root.ui.px(38)
+        opacity: mode.enabled ? 1 : 0.45
 
         Rectangle {
             anchors.fill: parent
@@ -85,7 +91,7 @@ FrameDrawer {
 
             Icon {
                 anchors.centerIn: parent
-                icon: mode.modelData.icon
+                icon: mode.icon
                 size: root.ui.text(14)
                 color: Theme.glass.content
                 font.family: Theme.font.icon
@@ -96,7 +102,7 @@ FrameDrawer {
             anchors.left: bubble.right
             anchors.leftMargin: root.ui.px(10)
             anchors.verticalCenter: parent.verticalCenter
-            text: mode.modelData.label
+            text: mode.label
             color: Theme.glass.content
             font.pixelSize: root.ui.window.fontBody
         }
@@ -107,7 +113,8 @@ FrameDrawer {
         }
 
         TapHandler {
-            onTapped: BatteryHealth.setEnergyMode(mode.modelData.value)
+            enabled: mode.enabled
+            onTapped: mode.tapped()
         }
     }
 
@@ -150,18 +157,20 @@ FrameDrawer {
 
     // Con carga optimizada, lo que UPower estima (hasta el 100 %) no vale.
     Caption {
-        visible: Battery.plugged && BatteryHealth.limited
-        text: BatteryHealth.held ? "Carga en espera: funciona con el cargador" : "La carga se detendrá en 80 %"
+        visible: Battery.plugged && (BatteryHealth.limited || BatteryHealth.fullOnce)
+        text: BatteryHealth.fullOnce ? "Esta vez carga hasta 100 %"
+            : (BatteryHealth.held ? "Carga en espera: funciona con el cargador" : "La carga se detendrá en 80 %")
         bottomPadding: root.ui.px(2)
     }
 
-    MenuItem {
+    // Apagado (gris) o encendido (azul), igual que en Ajustes.
+    ModeRow {
         visible: Battery.plugged && BatteryHealth.fullOnceSupported && BatteryHealth.optimized
         enabled: !BatteryHealth.applying
         icon: Theme.systemIcons.batteryLevel.full
-        text: BatteryHealth.fullOnce ? "Volver a detenerse en 80 %" : "Cargar al 100 % esta vez"
-        contentColor: Theme.glass.content
-        onTriggered: BatteryHealth.setFullOnce(!BatteryHealth.fullOnce)
+        label: "Cargar al 100 % esta vez"
+        selected: BatteryHealth.fullOnce
+        onTapped: BatteryHealth.setFullOnce(!BatteryHealth.fullOnce)
     }
 
     Separator {}
@@ -175,7 +184,16 @@ FrameDrawer {
     Repeater {
         model: BatteryHealth.energyModes
 
-        ModeRow {}
+        ModeRow {
+            id: modeRow
+
+            required property var modelData
+
+            icon: modeRow.modelData.icon
+            label: modeRow.modelData.label
+            selected: BatteryHealth.energyMode === modeRow.modelData.value
+            onTapped: BatteryHealth.setEnergyMode(modeRow.modelData.value)
+        }
     }
 
     Caption {
