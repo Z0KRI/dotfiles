@@ -2,7 +2,7 @@
 // las teclas multimedia de cualquier teclado). Hyprland atrapa la tecla y la
 // manda aquí por IPC; la shell hace el trabajo y la isla lo enseña.
 //
-//   qs ipc call brightness up|down     F1 / F2: brillo (gamma de hyprsunset)
+//   qs ipc call brightness up|down     F1 / F2: brillo
 //   qs ipc call media playPause|next|previous   F7 / F8 / F9
 //
 // El volumen (F10–F12) no pasa por aquí: lo cambia wpctl directo y la isla

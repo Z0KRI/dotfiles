@@ -1,7 +1,12 @@
-// CASO DE USO: brillo de la pantalla (gamma de hyprsunset).
+// CASO DE USO: brillo de la pantalla.
 // Reglas:
-//   - El deslizador va de 0 a 1, pero la pantalla nunca baja de 20%:
-//     con gamma se puede llegar a negro y quedarte sin ver nada.
+//   - En un portátil se baja la luz de verdad: gasta menos batería y los
+//     negros quedan más negros. Sin luz que mover (monitores de escritorio)
+//     se oscurece la imagen con la gamma de hyprsunset. Nunca las dos a la vez.
+//   - El deslizador va de 0 a 1, pero la pantalla nunca llega a negro: la
+//     luz se queda en 5 % y la gamma en 20 %.
+//   - La luz no baja en línea recta: el ojo nota mucho más los cambios en lo
+//     oscuro, así que los pasos de abajo son más pequeños.
 //   - Mientras arrastras se aplica como mucho cada 60 ms.
 //   - Se recuerda entre reinicios y se vuelve a aplicar al iniciar.
 //   - Las teclas de brillo (F1 y F2 del teclado Mac) suben o bajan un
@@ -22,6 +27,14 @@ Singleton {
     readonly property real value: PreferencesRepository.brightness
 
     readonly property int gamma: Math.round((root.minimum + root.value * (1 - root.minimum)) * 100)
+
+    // ¿Se mueve la luz de la pantalla, o solo se oscurece la imagen?
+    readonly property bool hardware: BacklightRepository.available
+
+    readonly property real minimumLight: 0.05
+    readonly property real curve: 1.7
+    readonly property int light: Math.round(BacklightRepository.maximum
+        * (root.minimumLight + Math.pow(root.value, root.curve) * (1 - root.minimumLight)))
 
     readonly property int steps: 16
 
@@ -49,7 +62,24 @@ Singleton {
             throttle.start();
     }
 
-    onGammaChanged: root.schedule()
+    function apply(): void {
+        if (!BacklightRepository.ready)
+            return;
+        if (root.hardware)
+            BacklightRepository.setLevel(root.light);
+        else
+            HyprsunsetRepository.setGamma(root.gamma);
+    }
+
+    onValueChanged: root.schedule()
+
+    Connections {
+        target: BacklightRepository
+
+        function onReadyChanged(): void {
+            root.schedule();
+        }
+    }
 
     Component.onCompleted: {
         root.schedule();
@@ -62,12 +92,18 @@ Singleton {
     Timer {
         id: throttle
         interval: 60
-        onTriggered: HyprsunsetRepository.setGamma(root.gamma)
+        onTriggered: root.apply()
     }
 
     Timer {
         id: retry
         interval: 3000
-        onTriggered: HyprsunsetRepository.setGamma(root.gamma)
+        onTriggered: {
+            root.apply();
+            // Con luz de verdad la imagen va sin oscurecer: quita la gamma
+            // que hubiera dejado puesta otra versión de la shell.
+            if (root.hardware)
+                HyprsunsetRepository.setGamma(100);
+        }
     }
 }

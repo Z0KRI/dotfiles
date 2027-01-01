@@ -6,7 +6,7 @@ pragma ComponentBehavior: Bound
 
 // Ajustes › Pantallas: acomodar tus monitores y, del que elijas, tamaño,
 // resolución, frecuencia, rotación, VRR, duplicar y encenderlo o apagarlo.
-// Abajo, brillo y luz nocturna (hyprsunset).
+// Abajo, brillo (la luz del portátil, o hyprsunset) y luz nocturna (hyprsunset).
 //
 // La página solo pinta y avisa. Las reglas (qué escala es válida, a dónde se
 // pega un monitor, la prueba de 15 s) son de Displays; la hoja de "¿Conservar
@@ -314,8 +314,11 @@ SettingsPage {
     // ── Brillo y luz nocturna ────────────────────────────────
     SettingsGroup {
         header: "Brillo"
-        footer: "Se ajusta por software con la gamma de hyprsunset, en todas las pantallas a "
-                + "la vez, y nunca baja de 20 % para que no te quedes a oscuras."
+        footer: Brightness.hardware
+            ? "Baja la luz de la pantalla del portátil, así que también ahorra batería. "
+              + "Los monitores externos no cambian."
+            : "Se ajusta por software con la gamma de hyprsunset, en todas las pantallas a "
+              + "la vez, y nunca baja de 20 % para que no te quedes a oscuras."
 
         SettingsRow {
             title: "Brillo"
