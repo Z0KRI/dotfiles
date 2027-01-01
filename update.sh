@@ -242,7 +242,8 @@ restart_shell() {
 
     # 9>&-: el candado (lock_update) no se hereda, o la shell nueva se quedaría
     # con él y ya no se podría volver a actualizar.
-    if qs -d >/dev/null 2>&1 9>&-; then
+    # MALLOC_CONF: ver hypr/hyprland.lua, donde arranca al iniciar sesión.
+    if MALLOC_CONF=thp:never qs -d >/dev/null 2>&1 9>&-; then
         ok "shell reiniciada"
     else
         warn "qs -d falló: arráncala a mano con qs -d"

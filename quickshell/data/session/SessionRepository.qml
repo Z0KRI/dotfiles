@@ -33,7 +33,7 @@ Singleton {
             "hyprctl dispatch 'hl.dsp.dpms(\"off\")' >/dev/null",
             "light 0",
             "sleep 1",
-            "while hyprctl monitors -j | grep -q '\"dpmsStatus\": false'; do sleep 1; done",
+            "while hyprctl monitors -j | grep -q '\"dpmsStatus\": false'; do sleep 2; done",
             "light \"$before\""
         ].join("\n")]);
     }
@@ -61,7 +61,8 @@ Singleton {
             "pkill -x qs; pkill -x quickshell",
             "for i in $(seq 50); do pgrep -x qs >/dev/null || pgrep -x quickshell >/dev/null || break; sleep 0.1; done",
             "pkill -9 -x qs; pkill -9 -x quickshell",
-            "qs -d >/dev/null 2>&1 || exit 1",
+            // MALLOC_CONF: ver hypr/hyprland.lua, donde arranca al iniciar sesión.
+            "MALLOC_CONF=thp:never qs -d >/dev/null 2>&1 || exit 1",
             "[ -n \"$1\" ] || exit 0",
             "for i in $(seq 30); do sleep 0.2; qs ipc call settings go \"$1\" >/dev/null 2>&1 && exit 0; done"
         ].join("\n"), "sh", reopen]);

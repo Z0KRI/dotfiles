@@ -23,7 +23,9 @@ Row {
     property real maxHeight: 16
 
     // Los datos de verdad llegan a 30 cuadros por segundo; entre uno y otro
-    // la barra se desliza este tiempo, para que no salte.
+    // la barra se desliza este tiempo, para que no salte. 0 = sin deslizar
+    // (un paso por dato): deslizando siempre hay una animación en marcha, y
+    // la ventana se pinta a la frecuencia del monitor.
     property int smoothing: 45
 
     readonly property bool live: root.levels && root.levels.length > 0
@@ -77,7 +79,7 @@ Row {
                 height: root.minHeight + (root.maxHeight - root.minHeight) * slot.level
 
                 Behavior on height {
-                    enabled: root.live
+                    enabled: root.live && root.smoothing > 0
                     NumberAnimation {
                         duration: root.smoothing
                     }

@@ -33,8 +33,20 @@ Singleton {
 
     readonly property int pollInterval: 400
 
-    // ¿Hay alguna flotante, en cualquier monitor?
-    readonly property bool any: Hyprland.toplevels.values.some(t => t?.lastIpcObject?.floating === true)
+    // ¿Hay alguna flotante A LA VISTA? Solo esas tienen esquinas que seguir:
+    // las de un escritorio que se ve ahora (o fijadas) y que no están en
+    // pantalla completa. Antes bastaba con que existiera una en cualquier
+    // escritorio, y el sondeo de abajo corría todo el día por una ventana que
+    // ni se veía.
+    readonly property bool any: {
+        const shown = Hyprland.monitors.values.map(m => m?.activeWorkspace?.id);
+        return Hyprland.toplevels.values.some(t => {
+            const ipc = t?.lastIpcObject;
+            if (!ipc || ipc.floating !== true || ipc.fullscreen || ipc.hidden || ipc.mapped === false)
+                return false;
+            return ipc.pinned === true || shown.indexOf(ipc.workspace?.id) >= 0;
+        });
+    }
 
     // Las de un monitor, con su caja en coordenadas de esa pantalla.
     function windowsOn(screen) {
@@ -63,9 +75,10 @@ Singleton {
     // ventanas.
     readonly property var refreshOn: [
         "openwindow", "closewindow", "movewindowv2", "changefloatingmode",
-        "activewindowv2", "workspacev2", "focusedmonv2", "fullscreen", "pin",
-        "windowtitlev2"
+        "activewindowv2", "workspacev2", "focusedmonv2", "fullscreen", "pin"
     ]
+    // "windowtitlev2" no: un título que cambia no mueve la ventana, y hay
+    // apps que lo cambian cada segundo (una terminal con un programa dentro).
 
     Connections {
         target: Hyprland

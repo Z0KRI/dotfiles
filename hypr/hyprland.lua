@@ -68,7 +68,13 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("hyprpm reload -n && hyprctl reload")
 
     -- Tu shell: barra, isla, Spotlight, Ajustes y notificaciones.
-    hl.exec_cmd("qs")
+    --
+    -- MALLOC_CONF=thp:never: que su memoria no use páginas enormes. Sin esto
+    -- crecía sola con las horas (de 200 MB a más de 400) sin pedir nada: su
+    -- reservador (jemalloc) devuelve al sistema lo que suelta, y el kernel,
+    -- al juntar la memoria en bloques de 2 MB, se lo volvía a rellenar. Quien
+    -- reinicie la shell debe lanzarla igual (update.sh, SessionRepository).
+    hl.exec_cmd("env MALLOC_CONF=thp:never qs")
 end)
 
 

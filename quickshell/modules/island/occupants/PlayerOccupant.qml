@@ -20,6 +20,7 @@ import qs.core.components.atoms
 import qs.core.components.molecules
 import qs.domain.media
 import qs.domain.island
+import qs.domain.power
 
 IslandOccupant {
     id: root
@@ -100,6 +101,11 @@ IslandOccupant {
                 anchors.right: parent.right
                 anchors.rightMargin: root.ui.px(10)
                 anchors.verticalCenter: parent.verticalCenter
+
+                // En una laptop, sin deslizar entre un dato y el siguiente:
+                // con eso la isla se pintaba a 60 cuadros por segundo
+                // mientras sonara algo, y así son los 30 que manda cava.
+                smoothing: Battery.present ? 0 : 45
 
                 Component.onCompleted: Visualizer.watch()
                 Component.onDestruction: Visualizer.unwatch()

@@ -20,6 +20,7 @@ import QtQuick
 import Quickshell
 import qs.data.ai
 import qs.data.hyprland
+import qs.data.session
 import qs.domain.time
 
 Singleton {
@@ -76,6 +77,20 @@ Singleton {
 
     function unwatch(): void {
         root.watchers = Math.max(0, root.watchers - 1);
+    }
+
+    // A qué ritmo se busca si hay un CLI corriendo (ver AiProcessRepository):
+    // rápido con Ajustes › Cuentas abierto, y nada con la pantalla bloqueada.
+    Binding {
+        target: AiProcessRepository
+        property: "attentive"
+        value: root.demo || root.watchers > 0
+    }
+
+    Binding {
+        target: AiProcessRepository
+        property: "paused"
+        value: LockRepository.locked
     }
 
     // Sin nada que enseñar en ningún monitor, no se consulta el uso.
