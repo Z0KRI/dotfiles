@@ -118,6 +118,7 @@ Singleton {
     // Todo el historial, sus miniaturas y sus datos.
     function wipe(): void {
         root.entries = [];
+        lister.last = "\u0000";   // lo que diga cliphist después manda
         root.thumbs = ({});
         root.meta = ({});
 
@@ -140,6 +141,7 @@ Singleton {
         // Se quitan de la lista ya, sin esperar a cliphist: si no, la fila
         // tardaría un instante en desaparecer.
         root.entries = root.entries.filter(entry => gone.indexOf(entry.line) < 0);
+        lister.last = "\u0000";   // lo que diga cliphist después manda
 
         Quickshell.execDetached(["sh", "-c",
             'printf "%s\\n" "$@" | cliphist delete', "sh"].concat(gone));
@@ -216,6 +218,8 @@ Singleton {
         id: lister
 
         property bool rerun: false
+        // La última lista, tal como la dio cliphist.
+        property string last: ""
 
         command: ["sh", "-c", "command -v cliphist >/dev/null 2>&1 || exit 127; cliphist list"]
 
@@ -225,7 +229,14 @@ Singleton {
 
         onExited: (exitCode, exitStatus) => {
             root.available = exitCode !== 127;
-            root.entries = root.available ? root.parse(listed.text) : [];
+            // Solo si cambió: el panel relee el historial cada vez que se
+            // abre, y asignar otra lista igual le hacía destruir y crear de
+            // nuevo todas sus filas a media animación.
+            const text = root.available ? String(listed.text || "") : "";
+            if (text !== lister.last || !root.loaded) {
+                lister.last = text;
+                root.entries = root.parse(text);
+            }
             root.loaded = true;
 
             if (lister.rerun) {
@@ -322,6 +333,14 @@ Singleton {
             + '  file="$dir/$id.$ext"\n'
             + '  [ -s "$file" ] || printf "%s\\n" "$line" | cliphist decode > "$file" 2>/dev/null\n'
             + '  if [ -s "$file" ]; then printf "%s\\t%s\\n" "$id" "$file"; else rm -f "$file"; fi\n'
+            + '  keep="$keep $id "\n'
+            + 'done\n'
+            // Las que ya no están entre las que se enseñan se borran: la
+            // carpeta vive en la RAM y nadie más las quitaba. Con 10 minutos
+            // de margen, por si acabas de abrir o compartir una vieja.
+            + 'for old in $(find "$dir" -maxdepth 1 -type f -mmin +10 2>/dev/null); do\n'
+            + '  name="${old##*/}"\n'
+            + '  case "$keep" in *" ${name%%.*} "*) ;; *) rm -f "$old" ;; esac\n'
             + 'done',
             "sh"].concat(images.map(entry => entry.line));
         thumbnailer.running = true;
@@ -341,7 +360,9 @@ Singleton {
                 if (tab > 0)
                     next[row.slice(0, tab)] = "file://" + row.slice(tab + 1);
             });
-            root.thumbs = next;
+            // Solo si cambió (ver lister).
+            if (JSON.stringify(next) !== JSON.stringify(root.thumbs))
+                root.thumbs = next;
         }
     }
 }

@@ -579,7 +579,10 @@ PanelWindow {
 
             anchors.fill: parent
             visible: false
-            captureSource: root.screen
+            // Solo con el vidrio de foto: con una fuente puesta, Quickshell
+            // toma una captura de la pantalla entera al crearse y la guarda
+            // (14 MB a 2304x1440) aunque nadie la use.
+            captureSource: root.photoGlass ? root.screen : null
             live: false
         }
 

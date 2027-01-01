@@ -99,7 +99,11 @@ Sheet {
             spacing: 0
 
             Repeater {
-                model: root.items
+                // Solo con la hoja a la vista (`visible` aguanta el
+                // desvanecido al cerrar). Ajustes declara tres de estas, y
+                // cerradas creaban igual sus filas cada vez que se abría la
+                // ventana: 120 idiomas y 144 regiones que nadie veía.
+                model: root.visible ? root.items : []
 
                 SettingsRow {
                     id: item

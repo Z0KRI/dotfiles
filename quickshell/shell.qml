@@ -1,6 +1,8 @@
 //@ pragma DropExpensiveFonts
 //@ pragma Env QSG_NO_DEPTH_BUFFER=1
 //@ pragma Env QSG_NO_STENCIL_BUFFER=1
+//@ pragma Env QSG_ATLAS_WIDTH=1024
+//@ pragma Env QSG_ATLAS_HEIGHT=1024
 
 // Pragmas (van antes de cualquier import):
 //   DropExpensiveFonts  fontconfig ignora las fuentes .woff/.woff2, que se
@@ -13,6 +15,13 @@
 //                       (`clip: true`) algo GIRADO, él o quien lo contiene:
 //                       se saldría de su caja. Los recortes rectos, los
 //                       redondos (ClippingRectangle) y las Shape sí.
+//   QSG_ATLAS_WIDTH, QSG_ATLAS_HEIGHT
+//                       Qt junta las imágenes chicas de cada ventana (íconos,
+//                       carátulas) en una sola textura, y la dimensiona según
+//                       la ventana: 4096x2048 (32 MB) en una a pantalla
+//                       completa, reservada entera al pintar la primera. Con
+//                       1024x1024 son 4 MB; las imágenes de más de 511 px, o
+//                       las que ya no quepan, van en su propia textura.
 //   UseQApplication     NO está a propósito: solo lo necesitan los menús
 //                       nativos de la bandeja. La bandeja sí se usa (para
 //                       LibrePods), pero su menú se lee desde QML, sin abrirlo.
