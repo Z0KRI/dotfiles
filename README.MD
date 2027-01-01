@@ -456,6 +456,9 @@ Recién instalado Arch, la MacBook 12" (2017) se cuelga al suspender. Con
   corriente mientras duerme.
 - **Que no se despierte sola:** con la tapa abierta, su sensor la despertaba a
   los pocos segundos. Un gancho de systemd-sleep lo apaga solo en ese caso.
+- **Que vuelva rápido:** el kernel tardaba hasta 14 s en volver a encender los
+  núcleos del procesador. El mismo gancho los apaga antes de dormir y los
+  enciende al despertar, que es inmediato.
 
 Dormida con la tapa cerrada despierta al abrirla; con la tapa abierta («Reposo»
 en el menú), con el botón de encendido. Qué vio y qué hizo queda en

@@ -1,5 +1,7 @@
 #!/bin/bash
-# El sensor de la tapa y la suspensión, en la MacBook 12" (MacBook10,1).
+# Lo que hace falta al dormir y al despertar, en la MacBook 12" (MacBook10,1).
+#
+# 1. El sensor de la tapa.
 #
 # En esta Mac, una vez que la tapa se cerró y se abrió, cada suspensión con la
 # tapa ABIERTA se despierta sola a los pocos segundos: la despierta el propio
@@ -12,6 +14,13 @@
 # Al volver se deja siempre activo: si no, una suspensión posterior con la tapa
 # cerrada no despertaría al abrirla.
 #
+# 2. Los núcleos del procesador.
+#
+# Al despertar, el kernel vuelve a encender los núcleos uno por uno, y en esta
+# Mac se atascaba en ello entre 1 y 14 segundos con la pantalla en negro. Con
+# el equipo ya despierto encenderlos es inmediato (21 ms, medido), así que se
+# apagan antes de dormir y se encienden al volver. El 0 no se puede apagar.
+#
 # Lo instala ./install.sh --mac-sleep en /usr/lib/systemd/system-sleep/, y
 # systemd lo llama con "pre" o "post". Escribir LID0 en /proc/acpi/wakeup
 # ALTERNA el estado, por eso primero se mira cómo está. La causa la
@@ -22,15 +31,23 @@ wakes() { grep -qE '^LID0[[:space:]].*\*enabled' /proc/acpi/wakeup; }
 set_wake() {    # set_wake on|off
     if [ "$1" = on ]; then wakes || echo LID0 > /proc/acpi/wakeup; else ! wakes || echo LID0 > /proc/acpi/wakeup; fi
 }
+cores() {       # cores 0|1
+    local core
+    for core in /sys/devices/system/cpu/cpu[1-9]*/online; do
+        echo "$1" > "$core"
+    done 2>/dev/null
+}
 # Lo que se vio y cómo quedó, al registro: `journalctl -t dotfiles-lid-wake`.
-note() { logger -t dotfiles-lid-wake "$1: tapa $lid, el sensor $(wakes && echo despierta || echo 'no despierta')"; }
+note() { logger -t dotfiles-lid-wake "$1: tapa $lid, el sensor $(wakes && echo despierta || echo 'no despierta'), núcleos $(cat /sys/devices/system/cpu/online)"; }
 
 lid=$(awk '{print $2}' /proc/acpi/button/lid/LID0/state 2>/dev/null)
 case "${1:-}" in
 pre)
     if [ "$lid" = open ]; then set_wake off; else set_wake on; fi
+    cores 0
     note "antes de dormir" ;;
 post)
+    cores 1
     set_wake on
     note "al despertar" ;;
 esac
